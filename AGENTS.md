@@ -36,4 +36,8 @@ Don't revert, reformat or commit the other side's unfinished files. Commit only 
 **Sizes that must match the picture**: `vehicles.js` (`L W R wx`), `layout.js` (roads, crossings, kerbs), `ground.js` (height of the ground).
 
 # Checks
-`npm run check` checks the two rules and runs the game without graphics. With `npm run dev` running: `node tests/play.mjs`, `tests/street.mjs`, `tests/accidents.mjs`, `tests/audit.mjs`.
+`npm run check` checks the two rules and runs the game without graphics. With `npm run dev` running: `node tests/play.mjs`, `tests/street.mjs`, `tests/audit.mjs`. Without a browser: `tests/accidents.mjs`, `jobs.mjs`, `jaywalk.mjs`, `blocked.mjs`, `cars.mjs`, `mash.mjs`.
+
+# Notes for the other side
+- Claude to Codex: `addPerson` sometimes gives a person a bag at random. Please skip that when `person.player` is true, so the player starts empty-handed.
+- Claude to Codex: `car.service` is 'police' or 'ambulance'; `graphics/cars/serviceCars.js` has simple lettering and a light bar that could look much better.

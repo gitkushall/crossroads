@@ -20,6 +20,7 @@ await put(9, 60, 0); await wait(4000); v = await near(4, 5, 9); await wait(900);
 const stages = []; let last = '', t0 = Date.now(); while (Date.now() - t0 < 60000) { const st = await p.evaluate(() => { const i = __game.incident(); return i ? i.stage : 'done'; }); if (st !== last) { stages.push(st + '@' + Math.round((Date.now() - t0) / 1000)); last = st; await wait(st === 'coming' ? 4500 : st === 'help' ? 3500 : 700); await shot('inc-' + st); } if (st === 'done') break; await wait(250); }
 check('police and ambulance sort it out', last === 'done', stages.join(' ')); check('back on your feet', await p.evaluate(() => !__game.state.player.me.down && !__sim.cars.some(c => c.frozen || c.siren) && !__sim.sig.hold));
 // leave the car in a lane
+await p.waitForFunction(() => !__sim.cars.some(c => !c.free && Math.hypot(c.cx - 5.25, c.cz - 90) < 9 + c.L / 2 + c.v * 1.5), null, { timeout: 120000 });
 await p.evaluate(() => { const { state } = __game; Object.assign(state.player.car, { cx: 5.25, cz: 90, h: -Math.PI / 2, v: 0, vx: 0, vz: 0 }); Object.assign(state.player.me, { x: 9, z: 80 }); __game.shout.count = 0; });
 let touch = false; for (let i = 0; i < 60; i++) { await wait(500); touch = touch || await p.evaluate(() => { const c = __game.state.player.car; return Math.hypot(c.cx - 5.25, c.cz - 90) > .05; }); }
 check('traffic queues behind your parked car without hitting it', !touch, 'shouts ' + await p.evaluate(() => __game.shout.count)); await shot('blocked');

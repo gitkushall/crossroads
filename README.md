@@ -1,6 +1,6 @@
 # Crossroads
-A free-roam city game in the browser. Double-click `Play.command`, or run `npm install` once and then `npm run dev`.
+A free-roam city game in the browser. Double-click `Play.command`. For editing, run `npm run dev`.
 
-- `src/world` streets, buildings, trees, sky · `src/traffic` signals and cars · `src/people` walkers
-- `src/view` cameras, car interior, on-screen panel · `src/game` player, collisions, population
-- `src/state.js` values shared between files · `tests` automatic checks (start the game first)
+`src/gameplay` rules, physics and AI · `src/graphics` everything you see · `src/shared` the interface between them. Read `AGENTS.md` before editing.
+
+Driving and walking feel: `src/gameplay/player/settings.js`.

@@ -9,6 +9,15 @@ export const DRIVE = {
   steerSpeed: 2.3,    // how quickly the wheel follows the keys
   steerCalm: 11,      // m/s at which steering is half as sharp
 };
+// How each car differs from the numbers above (1 = the same).
+export const CARS = {
+  hatch:  { engine: 1,    topSpeed: 1,    brake: 1,    tyre: 1.05, steerSpeed: 1.1 }, // nimble
+  sedan:  { engine: 1.12, topSpeed: 1.12, brake: 1.02, tyre: 1,    steerSpeed: 1 },   // quickest
+  taxi:   { engine: 1.05, topSpeed: 1.05, brake: 1.02, tyre: 1,    steerSpeed: 1 },
+  suv:    { engine: 1.02, topSpeed: 1,    brake: .95,  tyre: .9,   steerSpeed: .88 },
+  pickup: { engine: .95,  topSpeed: .95,  brake: .9,   tyre: .84,  steerSpeed: .82 }, // slides first
+  van:    { engine: .78,  topSpeed: .85,  brake: .88,  tyre: .82,  steerSpeed: .78 }, // slow and heavy
+};
 export const WALK = { walk: 1.65, run: 3.7, turn: 10, radius: .27 };
 export const LOOK = { mouse: .0023 };
 export const HIT = { knockdown: 2.4 }; // car speed towards you (m/s) that knocks you over

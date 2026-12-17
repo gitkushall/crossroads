@@ -1,4 +1,4 @@
-import { DRIVE as D } from './settings.js';
+import { CARS, DRIVE } from './settings.js';
 import { ground } from '../../shared/ground.js';
 import { PI, clamp } from '../../shared/layout.js';
 import { cars, state } from '../../shared/state.js';
@@ -20,7 +20,9 @@ freeCar.n = 0;
 // small circles round the outline stand in for the body
 const outline = c => { const r = .42, a = c.L / 2 - r, b = c.W / 2 - r, o = []; for (let i = 0; i < 7; i++) for (const s of [-1, 1]) o.push([a - i * a / 3, s * b, r]); o.push([a, 0, r], [-a, 0, r]); return o; };
 
+const FEEL = {}; for (const type in CARS) { FEEL[type] = { ...DRIVE }; for (const k in CARS[type]) FEEL[type][k] *= CARS[type][k]; }
 export function drive(c, dt, driver) {
+  const D = FEEL[c.type] || DRIVE;
   const grip = state.grip, gas = driver && on('up'), back = driver && on('down'), hand = driver ? on('space') : true, turn = driver ? +on('right') - +on('left') : 0;
   const h0 = c.h, v0 = c.v, ch = Math.cos(c.h), sh = Math.sin(c.h);
   let f = c.vx * ch + c.vz * sh, side = -c.vx * sh + c.vz * ch; // speed along and across the car
