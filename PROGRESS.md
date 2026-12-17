@@ -1,0 +1,40 @@
+# Gameplay progress (Claude's side)
+
+Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not listed here.
+
+## Phase 1: driving, walking, crashes, speed
+
+### What the audit found
+| Fault | State |
+|---|---|
+| Cars turned in jerks on 90, 120 and 144 Hz screens (the position was smoothed, the turning was not) | Fixed |
+| Braking and turning together used about 40% more grip than the tyres have | Fixed |
+| Pedals went from nothing to full in 1/60 s | Fixed |
+| The body leaned from a formula: no springs, no reaction to a kerb under one side | Fixed |
+| A spinning car's corners had no speed of their own, so side blows felt wrong; a flat hit could spin the car | Fixed |
+| A walker reached running speed at once and ran backwards as fast as forwards | Fixed |
+| The outside camera jumped when a wall came and went; the first-person view jumped at kerbs | Fixed |
+| Every wall in the city was checked for every part of every loose car | Fixed |
+| One error while drawing a picture froze the whole game for good | Fixed |
+
+### Done
+- [x] Tyres with a grip limit shared by braking, power and cornering; weight moves between the axles
+- [x] Front-, rear- and four-wheel drive; stability control; handbrake slides; help with catching a slide
+- [x] Steering that is quick in a car park and calm at speed
+- [x] Springs: dive, squat, lean, kerbs felt wheel by wheel
+- [x] Crashes between solid bodies with weight, spin, bounce and scraping
+- [x] Walking with weight; even motion on every screen; smoother cameras
+- [x] Tyre squeal
+- [x] `tests/physics.mjs`
+
+### Left for later
+- [ ] Wheels drawn at their own height on kerbs, and body heave (needs Codex: see AGENTS.md)
+- [ ] Skid marks and tyre smoke (needs Codex: `car.skid` is ready)
+- [ ] Frame rate measured on the user's own screen, plugged in
+
+## Next phases (not started)
+- [ ] Phase 2: traffic and people: driving behaviour, daily routines, talking to people and using objects
+- [ ] Phase 3: player and people: animations, faces, clothes, character customization
+- [ ] Phase 4: money: jobs, missions, progression, bank, shops, fuel, car parts, property
+- [ ] Phase 5: police, traffic laws, ambulances, buses and other public transport
+- [ ] Phase 6: menus, settings, save slots, phone and controller support

@@ -1,6 +1,6 @@
 import { CORNER } from '../../shared/island.js';
 import { SIDE, clamp } from '../../shared/layout.js';
-import { PARKED, WALLS, postsNear } from '../../shared/solids.js';
+import { PARKED, postsNear, wallsNear } from '../../shared/solids.js';
 import { cars, peds, shops } from '../../shared/state.js';
 import { EDGE } from './settings.js';
 
@@ -24,12 +24,12 @@ function edge(x, z, r) { // the last street lights; the city carries on but the 
   out.d = deep + r; return out;
 }
 // Calls hit(normalX, normalZ, depth, thing) for everything solid the circle touches.
-export function touching(x, z, r, hit, self) {
+export function touching(x, z, r, hit, self, near = cars) { // near: only these cars, if you already know which are close
   let q;
-  if (Math.min(Math.abs(x), Math.abs(z)) > SIDE - r) for (const w of WALLS) if ((q = circleRect(x, z, r, w[0], w[1], w[2], w[3]))) hit(q.x, q.z, q.d, 'wall');
+  if (Math.min(Math.abs(x), Math.abs(z)) > SIDE - r) for (const w of wallsNear(x, z)) if ((q = circleRect(x, z, r, w[0], w[1], w[2], w[3]))) hit(q.x, q.z, q.d, 'wall');
   for (const o of postsNear(x, z)) { const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz); if (d < o.rad + r && d > 1e-4) hit(dx / d, dz / d, o.rad + r - d, 'post'); }
   for (const c of PARKED) if ((q = circleCar(x, z, r, c))) hit(q.x, q.z, q.d, 'parked');
-  for (const c of cars) if (c !== self && (q = circleCar(x, z, r, c))) hit(q.x, q.z, q.d, c);
+  for (const c of near) if (c !== self && (q = circleCar(x, z, r, c))) hit(q.x, q.z, q.d, c);
   if ((q = edge(x, z, r))) hit(q.x, q.z, q.d, 'edge');
 }
 // Shops are holes in the buildings: a doorway, then a room as deep as the counter.

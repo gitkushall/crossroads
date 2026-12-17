@@ -88,7 +88,7 @@ function findGap(c) {
     const dx = o.cx - c.fx, dz = o.cz - c.fz, rr = look + o.L;
     if (dx * dx + dz * dz > rr * rr) continue;
     if (dx * ch + dz * sh < -o.L) continue;
-    const half = o.L / 2 + 1.3, mid = P.project(o.cx, o.cz, s - half, s + look + half, prj); if (mid && o.lcU === 1 && mid.d > half + hw + Math.max(hi, -lo)) continue; // nowhere near my path
+    const half = o.L / 2 + 1.3, mid = P.project(o.cx, o.cz, s - half, s + look + half, prj); if (!mid && P.far) continue; if (mid && o.lcU === 1 && mid.d > half + hw + Math.max(hi, -lo)) continue; // nowhere near my path
     const p = o.pts;
     for (let j = 0; j < 16; j += 2) {
       const r = P.project(p[j], p[j + 1], s, s + look, prj);

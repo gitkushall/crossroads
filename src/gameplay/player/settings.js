@@ -7,18 +7,25 @@ export const DRIVE = {
   tyre: 8.8,          // sideways grip, m/s²; less in rain
   steer: .6,          // most the front wheels turn, radians
   steerSpeed: 1.7,    // how quickly the wheel follows the keys
-  steerCalm: 11,      // m/s at which steering is half as sharp
+  gasSpeed: 4.5, brakeSpeed: 7, // how quickly a foot presses the pedal, per second
+  front: 1,           // share of the engine's push on the front wheels: 1 front-, 0 rear-, .5 four-wheel drive
+  nose: .58,          // share of the weight on the front wheels
+  tail: 1.06,         // rear grip compared with the front: above 1 it pushes wide before it spins
+  catch: .55,         // how much the wheel helps you catch a slide
+  calm: 5,            // strength of the stability control
 };
 // How each car differs from the numbers above (1 = the same).
 export const CARS = {
   hatch:  { engine: 1,    topSpeed: 1,    brake: 1,    tyre: 1.05, steerSpeed: 1.1 }, // nimble
-  sedan:  { engine: 1.12, topSpeed: 1.12, brake: 1.02, tyre: 1,    steerSpeed: 1 },   // quickest
+  sedan:  { engine: 1.12, topSpeed: 1.12, brake: 1.02, tyre: 1,    steerSpeed: 1,   front: 0, nose: .9 }, // quickest, rear-wheel drive
   taxi:   { engine: 1.05, topSpeed: 1.05, brake: 1.02, tyre: 1,    steerSpeed: 1 },
-  suv:    { engine: 1.02, topSpeed: 1,    brake: .95,  tyre: .9,   steerSpeed: .88 },
-  pickup: { engine: .95,  topSpeed: .95,  brake: .9,   tyre: .84,  steerSpeed: .82 }, // slides first
-  van:    { engine: .78,  topSpeed: .85,  brake: .88,  tyre: .82,  steerSpeed: .78 }, // slow and heavy
+  suv:    { engine: 1.02, topSpeed: 1,    brake: .95,  tyre: .9,   steerSpeed: .88, front: .5, nose: .93 }, // four-wheel drive
+  pickup: { engine: .95,  topSpeed: .95,  brake: .9,   tyre: .84,  steerSpeed: .82, front: 0, nose: .95, tail: .97 }, // light at the back: slides first
+  van:    { engine: .78,  topSpeed: .85,  brake: .88,  tyre: .82,  steerSpeed: .78, front: 0, nose: .9 }, // slow and heavy
 };
-export const WALK = { walk: 1.65, run: 3.7, turn: 10, radius: .27 };
+export const WALK = { walk: 1.65, run: 3.7, turn: 10, radius: .27,
+  speedUp: 8.5, slowDown: 13, // m/s²: a body has weight, it does not start or stop at once
+  back: .65, side: .85 };     // walking backwards and sideways is slower
 export const LOOK = { mouse: .0023 };
 export const HIT = { knockdown: 2.4 }; // car speed towards you (m/s) that knocks you over
 export const START_MONEY = 60;

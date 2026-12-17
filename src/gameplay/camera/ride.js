@@ -1,7 +1,7 @@
 import { walkingSurface } from '../../shared/ground.js';
 import { $, clamp, pick } from '../../shared/layout.js';
 import { walkOf } from '../../shared/signals.js';
-import { WALLS } from '../../shared/solids.js';
+import { wallsNear } from '../../shared/solids.js';
 import { cars, peds, state } from '../../shared/state.js';
 import { cam, clearView, goal } from './orbit.js';
 import { film } from './film.js';
@@ -36,9 +36,10 @@ export function rideLabel() {
   $('#rWhat').textContent = what;
 }
 export function clearView3(x, z, a, d) { // pull the camera in when a wall is in the way
-  for (let t = .6; t < d; t += .2) { const px = x - Math.cos(a) * t, pz = z - Math.sin(a) * t; if (WALLS.some(w => px > w[0] - .25 && px < w[2] + .25 && pz > w[1] - .25 && pz < w[3] + .25)) return Math.max(.8, t - .2); }
+  for (let t = .6; t < d; t += .2) { const px = x - Math.cos(a) * t, pz = z - Math.sin(a) * t; if (wallsNear(px, pz).some(w => px > w[0] - .25 && px < w[2] + .25 && pz > w[1] - .25 && pz < w[3] + .25)) return Math.max(.8, t - .2); }
   return d;
 }
+const follow = (dt, rate) => 1 - Math.exp(-dt * rate); // the same movement at any number of pictures per second
 // Where the viewer's eyes are. Graphics turns state.view into a real camera.
 export function rideView(dt) { lookThrough(dt); state.view = film(state.view); }
 function lookThrough(dt) {
@@ -51,21 +52,21 @@ function lookThrough(dt) {
     const gap = a => Math.atan2(Math.sin(a), Math.cos(a)), s = Math.min(dt, .05), n = 5.2;
     R.hv = (R.hv || 0) + (gap(w.h - R.h) * n * n - (R.hv || 0) * 2 * n) * s; R.h = w.h - clamp(gap(w.h - R.h - R.hv * s), -.42, .42);
     state.view = { from: 'driver', car: w, yaw: R.yaw + gap(R.h - w.h) + jolt * .05 * Math.sin(state.blinkT * 47), pitch: R.pitch - (w.L > 7 ? .14 : .1) - jolt * .07 * Math.cos(state.blinkT * 39), fov: R.fov, near: .07 }; return; }
-  let dh = w.h - R.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); R.h += dh * Math.min(1, dt * (R.inside ? 5 : 3));
+  let dh = w.h - R.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); R.h += dh * follow(dt, R.inside ? 5 : 3.4);
   const x = car ? w.cx : w.x, z = car ? w.cz : w.z, a = R.look != null ? R.look : R.h + R.yaw; let eye, at;
   if (R.inside) { // eyes sit just ahead of the face in the direction of the look
-    const bob = Math.min(1, w.sp / 1.15), y = walkingSurface(w) + 1.655 * w.size + (.016 + .016 * (w.run || 0)) * bob * Math.cos(2 * w.phase), side = .01 * bob * Math.cos(w.phase), p = R.pitch - .03 - (w.phone && R.idle > 2.5 ? .12 : 0);
+    const bob = Math.min(1, w.sp / 1.15), floor = R.floor = R.floor == null || Math.abs(walkingSurface(w) - R.floor) > .5 ? walkingSurface(w) : R.floor + (walkingSurface(w) - R.floor) * follow(dt, 11), y = floor + 1.655 * w.size + (.016 + .016 * (w.run || 0)) * bob * Math.cos(2 * w.phase), side = .01 * bob * Math.cos(w.phase), p = R.pitch - .03 - (w.phone && R.idle > 2.5 ? .12 : 0);
     eye = [x + Math.cos(a) * .17 * w.size - Math.sin(a) * side, y, z + Math.sin(a) * .17 * w.size + Math.cos(a) * side];
     at = [eye[0] + Math.cos(p) * Math.cos(a), y + Math.sin(p), eye[2] + Math.cos(p) * Math.sin(a)];
   } else {
-    const far = car ? w.L * .75 + 4.6 : w.down ? 5 : 3.4, dist = state.player ? clearView3(x, z, a, far) : far, hgt = car ? (w.L > 7 ? 3.4 : 1.5) : 1.35 * w.size, e = clamp(.24 - R.pitch, .04, 1.2);
+    const rush = R.rush = car ? (R.rush || 0) + (clamp(Math.abs(w.v) / 30, 0, 1) - (R.rush || 0)) * follow(dt, 1.6) : 0; // a little further back, and a wider view, at speed
+    const far = car ? w.L * .75 + 4.6 + rush * 1.6 : w.down ? 5 : 3.4, room = state.player ? clearView3(x, z, a, far) : far;
+    const dist = R.dist = R.dist == null || room < R.dist ? room : R.dist + (room - R.dist) * follow(dt, 3.5); // in at once when a wall is in the way, gently back out
+    const hgt = car ? (w.L > 7 ? 3.4 : 1.5) : 1.35 * w.size, e = clamp(.24 - R.pitch, .04, 1.2);
     eye = [x - Math.cos(a) * dist * Math.cos(e), hgt + dist * Math.sin(e), z - Math.sin(a) * dist * Math.cos(e)]; at = [x, hgt + jolt * .18 * Math.sin(state.blinkT * 51), z];
   }
-  state.view = { from: 'point', eye, at, up: [0, 1, 0], fov: R.fov, near: .07 };
+  state.view = { from: 'point', eye, at, up: [0, 1, 0], fov: R.fov + (car && !R.inside ? R.rush * 7 : 0), near: .07 };
 }
-// the simulation runs in fixed steps; draw everyone a fraction of a step ahead so eye-level motion is smooth
-export function nudge(list, x, z, vel) { for (const o of list) { o.ox = o[x]; o.oz = o[z]; const [vx, vz] = vel(o); o[x] += vx * state.acc; o[z] += vz * state.acc; } }
-export function unnudge(list, x, z) { for (const o of list) { o[x] = o.ox; o[z] = o.oz; } }
 document.querySelectorAll('#roles button').forEach(b => b.addEventListener('click', () => startRide(b.dataset.r)));
 $('#rNext').addEventListener('click', () => state.ride && startRide(state.ride.role)); $('#rCam').addEventListener('click', toggleInside); $('#rExit').addEventListener('click', leaveRide);
 addEventListener('keydown', e => { if (!state.ride || state.player || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); if (k === 'n') startRide(state.ride.role); else if (k === 'c') toggleInside(); else if (k === 'escape') leaveRide(); });

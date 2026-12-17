@@ -34,4 +34,10 @@ export function siren(c, live) { // two-tone, moving with the vehicle
   if (!s) { const o = ac.createOscillator(), q = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner(); o.type = 'square'; q.type = 'lowpass'; q.frequency.value = 1500; g.gain.value = 0; o.connect(q); q.connect(g); g.connect(p); p.connect(out); o.start(); s = { o, g, p }; sirens.set(c, s); }
   const a = at(c.cx, c.cz), t = ac.currentTime, hi = t % 1.1 < .55; s.o.frequency.setTargetAtTime((hi ? 660 : 495) * (c.type === 'van' ? .9 : 1), t, .01); s.g.gain.setTargetAtTime(.09 * a.gain * 1.6, t, .08); s.p.pan.setTargetAtTime(a.pan, t, .05);
 }
-export function hush() { for (const [, s] of sirens) s.o.stop(); sirens.clear(); }
+let squeal = null;
+export function skid(c, level) { // tyres sliding: quiet at first, louder the more they slide
+  const loud = level > .12 && audible() ? Math.min(1, (level - .12) * 1.3) * Math.min(1, Math.hypot(c.vx, c.vz) / 9) : 0;
+  if (!squeal) { if (!loud) return; const n = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner(); n.buffer = hiss; n.loop = true; q.type = 'bandpass'; q.Q.value = 5; g.gain.value = 0; n.connect(q); q.connect(g); g.connect(p); p.connect(out); n.start(); squeal = { n, q, g, p }; }
+  const a = at(c.cx, c.cz), t = ac.currentTime; squeal.q.frequency.setTargetAtTime(state.grip < 1 ? 480 : 820 + 260 * level, t, .05); squeal.g.gain.setTargetAtTime((state.grip < 1 ? .35 : .6) * loud * a.gain, t, .04); squeal.p.pan.setTargetAtTime(a.pan, t, .05);
+}
+export function hush() { if (squeal) { squeal.n.stop(); squeal = null; } for (const [, s] of sirens) s.o.stop(); sirens.clear(); }

@@ -14,7 +14,7 @@ import { build, draw, renderer, scene, camera } from './graphics/index.js';
 import { start, update } from './gameplay/index.js';
 
 let last = 0;
-function frame(t) { const dt = (t - last) / 1000 || 0; last = t; update(Math.min(.1, dt), () => draw(dt)); requestAnimationFrame(frame); }
+function frame(t) { requestAnimationFrame(frame); /* first, so one bad picture cannot freeze the game */ const dt = (t - last) / 1000 || 0; last = t; update(Math.min(.1, dt), () => draw(dt)); }
 setTimeout(() => {
   build(); start();
   window.__game = { state, game, incident, shout, shops, WALLS, PARKED, HOME, GARAGES, postsNear, camera }; // for the tests

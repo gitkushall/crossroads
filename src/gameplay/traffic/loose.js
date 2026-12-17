@@ -23,7 +23,7 @@ export function stepLoose(dt) {
       else {
         const s = r.s, sd = r.sd, off = gap(o.h - o.path.hAt(s));
         if (Math.abs(sd) < .6 && Math.abs(off) < .14) { // close enough: back to being traffic
-          Object.assign(o, { free: false, loose: null, hazard: false, s, off0: sd, off: sd, lcU: .02, lcCool: 12, v: Math.max(0, o.v), a: 0, stopDec: null, next: null, y: 0, tilt: 0, gap: 1e9 }); continue;
+          Object.assign(o, { free: false, loose: null, hazard: false, s, off0: sd, off: sd, lcU: .02, lcCool: 12, v: Math.max(0, o.v), a: 0, stopDec: null, next: null, y: 0, tilt: 0, twist: 0, skid: 0, heave: 0, wheelY: null, bodyY: undefined, gap: 1e9 }); continue;
         }
         o.path.at(s + 7, at); const turn = gap(Math.atan2(at.z - o.cz, at.x - o.cx) - o.h), room = clearAhead(o); ai = { gas: o.v < 3.2 && room > 2, back: room < 1.2, hand: false, turn: clamp(turn * 2.2, -1, 1) };
         if (Math.abs(turn) > 1.3) { ai.gas = false; ai.back = o.v > -1.6; ai.turn = -Math.sign(turn); } // facing the wrong way: back round first

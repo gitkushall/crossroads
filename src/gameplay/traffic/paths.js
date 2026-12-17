@@ -35,9 +35,12 @@ export class Path {
     const { X, Z, H } = this;
     const i0 = Math.max(0, Math.ceil(s0 / DS)), i1 = Math.min(this.n - 1, Math.floor(s1 / DS));
     if (i1 <= i0) return null;
-    let bi = i0, bd = 1e18;
-    for (let i = i0; i <= i1; i += 4) { const dx = px - X[i], dz = pz - Z[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
-    if (bd > 400) return null;
+    let bi = -1, bd = 400.0001, near = 20.001; // further than 20 m from the path does not count
+    for (let i = i0; i <= i1;) { // every fourth point, jumping over stretches that are certainly further away than the best so far
+      const dx = px - X[i], dz = pz - Z[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; near = Math.sqrt(d); i += 4; continue; }
+      const skip = Math.floor((Math.sqrt(d) - near) / DS - .01); i += skip > 7 ? skip - skip % 4 : 4;
+    }
+    this.far = bi < 0; if (this.far) return null; // far: nowhere near this stretch, not even close to its ends
     const a = Math.max(i0, bi - 4), b = Math.min(i1, bi + 4);
     for (let i = a; i <= b; i++) { const dx = px - X[i], dz = pz - Z[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
     const dx = px - X[bi], dz = pz - Z[bi], c = Math.cos(H[bi]), sn = Math.sin(H[bi]);

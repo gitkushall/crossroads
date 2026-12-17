@@ -17,10 +17,10 @@ export function person(o, x, z, h) {
 export function stepPlayer(p, dt, hitBy) {
   const R = state.ride, dir = R && R.look != null ? R.look : p.h;
   let f = +on('up') - +on('down'), s = +on('right') - +on('left'); const busy = p.down || state.player.shopping || visuals.mapOpen();
-  const len = busy ? 0 : Math.hypot(f, s), sp = len ? (on('run') ? WALK.run : WALK.walk) / len : 0;
+  const len = busy ? 0 : Math.hypot(f, s), facing = R && R.inside ? (f < 0 ? WALK.back : f === 0 ? WALK.side : 1) : 1, sp = len ? (on('run') ? WALK.run : WALK.walk) * facing / len : 0; // from outside you turn to face the way you go
   const tx = (Math.cos(dir) * f - Math.sin(dir) * s) * sp, tz = (Math.sin(dir) * f + Math.cos(dir) * s) * sp, k = Math.min(1, dt * WALK.turn);
   if (p.down) { const v = Math.hypot(p.vx, p.vz), s = v > 0 ? Math.max(0, v - 7.5 * dt) / v : 0; p.vx *= s; p.vz *= s; } // sliding to a stop
-  else { p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k; }
+  else { const ax = (tx - p.vx) * k, az = (tz - p.vz) * k, a = Math.hypot(ax, az), most = (Math.hypot(tx, tz) > Math.hypot(p.vx, p.vz) ? WALK.speedUp : WALK.slowDown) * dt, q = a > most ? most / a : 1; p.vx += ax * q; p.vz += az * q; }
   p.x += p.vx * dt; p.z += p.vz * dt;
   p.still = !len; p.speed = on('run') ? WALK.run * .8 : 1.6; p.lean = .02;
   if (R && R.inside) p.face = dir;

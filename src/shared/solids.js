@@ -10,3 +10,12 @@ export function postsNear(x, z) {
   for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = POSTS.get((i + a) + ',' + (j + b)); if (l) out.push(...l); }
   return out;
 }
+// The walls round a point, without looking at every building in the city. The index rebuilds itself when walls are added.
+const CELL = 16, NONE = []; let index = new Map(), known = -1, newest = null;
+export function wallsNear(x, z) {
+  if (known !== WALLS.length || newest !== WALLS[known - 1]) {
+    index = new Map(); known = WALLS.length; newest = WALLS[known - 1];
+    for (const w of WALLS) for (let i = Math.floor((w[0] - 2) / CELL); i <= Math.floor((w[2] + 2) / CELL); i++) for (let j = Math.floor((w[1] - 2) / CELL); j <= Math.floor((w[3] + 2) / CELL); j++) { const k = i * 4096 + j; const l = index.get(k); if (l) l.push(w); else index.set(k, [w]); }
+  }
+  return index.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)) || NONE;
+}
