@@ -519,7 +519,7 @@ export function makePedMesh(p) {
   const topT = p.uniform ? "polo" : pick(fem ? ['tee', 'tee', 'blouse', 'long', 'jacket', 'hoodie'] : ['tee', 'tee', 'shirt', 'long', 'jacket', 'hoodie', 'polo']);
   const botT = p.uniform ? "pants" : kid ? pick(['jeans', 'shorts', 'pants', fem ? 'skirt' : 'shorts']) : fem ? pick(['jeans', 'jeans', 'pants', 'skirt', 'dress', 'shorts']) : pick(['jeans', 'jeans', 'pants', 'pants', 'shorts', 'chinos']);
   const shirtC = p.uniform || pick(SHIRTS), jacketC = pick(JACKETS), dressC = pick(DRESSES);
-  const pantsC = botT === 'jeans' ? pick(DENIM) : botT === 'chinos' ? pick([0xb9ad94, 0x8a7a5a, 0x5a6a4a]) : botT === 'skirt' ? pick([...DRESSES, 0x222222]) : pick(PANTS);
+  const pantsC = p.trousers || (botT === 'jeans' ? pick(DENIM) : botT === 'chinos' ? pick([0xb9ad94, 0x8a7a5a, 0x5a6a4a]) : botT === 'skirt' ? pick([...DRESSES, 0x222222]) : pick(PANTS));
   const topC = botT === 'dress' ? dressC : (topT === 'jacket' || topT === 'hoodie') ? (topT === 'hoodie' ? pick(SHIRTS) : jacketC) : shirtC;
   const sleeveLong = ['long', 'jacket', 'hoodie', 'shirt'].includes(topT) || (botT === 'dress' && Math.random() < .3);
   const shoeC = pick(SHOES), tights = (botT === 'skirt' || botT === 'dress') && Math.random() < .35;

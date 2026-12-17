@@ -19,7 +19,7 @@ canvas.addEventListener('pointerdown', e => {
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); mid0 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
 });
 canvas.addEventListener('pointermove', e => {
-  const p = ptrs.get(e.pointerId); if (!p) return;
+  const p = ptrs.get(e.pointerId); if (!p || state.player) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
   if (state.ride) {
     if (ptrs.size === 1) { const s = .0045 * state.ride.fov / 64, lim = state.ride.inside ? 2.6 : 99; state.ride.idle = 0; state.ride.yaw = clamp(state.ride.yaw - dx * s, -lim, lim); state.ride.pitch = clamp(state.ride.pitch + dy * s, -1.1, state.ride.inside ? .9 : .2); }

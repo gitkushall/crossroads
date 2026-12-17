@@ -1,3 +1,4 @@
+import { WALLS } from '../game/solids.js';
 import { resize } from './camera.js';
 import { clearView } from './camera.js';
 import { smooth01 } from '../core/layout.js';
@@ -35,19 +36,24 @@ export function leaveRide() {
 function toggleInside() { if (!state.ride) return; state.ride.inside = !state.ride.inside; state.ride.yaw = state.ride.pitch = 0; seat(); rideLabel(); }
 const TYPE_NAME = { sedan: 'a saloon', hatch: 'a hatchback', suv: 'an SUV', pickup: 'a pickup', van: 'a van', taxi: 'a taxi', bus: 'a bus', truck: 'a truck' };
 export function rideLabel() {
+  if (state.player) return;
   const w = state.ride.who; let what;
   $('#rWho').textContent = state.ride.role === 'car' ? 'Driving ' + TYPE_NAME[w.type] : 'On foot'; $('#rCam').textContent = state.ride.inside ? 'Outside view' : 'First person';
   if (state.ride.role === 'car') { const before = w.s < w.path.stopS; what = Math.round(w.v * 3.6) + ' km/h, ' + (w.lcU < 1 ? 'changing lane' : w.v < .2 ? (before ? 'waiting' : 'giving way') : w.s - w.L < w.path.boxS + 20 && w.want !== 'S' ? (w.want === 'L' ? 'turning left' : 'turning right') + (before ? ' ahead' : '') : 'straight on'); }
   else { const n = w.wp[w.i]; what = w.crossing ? (walkOf(w.crossArm) === 'walk' ? 'Crossing' : 'Crossing, hurry up') : n && n.cross != null && w.sp < .25 ? 'Waiting to cross' : 'Walking'; }
   $('#rWhat').textContent = what;
 }
+function clearView3(x, z, a, d) { // pull the camera in when a wall is in the way
+  for (let t = .6; t < d; t += .2) { const px = x - Math.cos(a) * t, pz = z - Math.sin(a) * t; if (WALLS.some(w => px > w[0] - .25 && px < w[2] + .25 && pz > w[1] - .25 && pz < w[3] + .25)) return Math.max(.8, t - .2); }
+  return d;
+}
 const rA = new T.Vector3(), rB = new T.Vector3(), rQ = new T.Quaternion();
 let dialT0 = 0;
 export function rideCam(dt) {
   const R = state.ride, w = R.who, car = R.role === 'car';
-  const over = car ? cars.indexOf(w) < 0 || w.s > w.path.len - 70 : peds.indexOf(w) < 0 || w.i >= w.wp.length - 1 && Math.hypot(w.x, w.z) > 85;
+  const over = state.player ? false : car ? cars.indexOf(w) < 0 || w.s > w.path.len - 70 : peds.indexOf(w) < 0 || w.i >= w.wp.length - 1 && Math.hypot(w.x, w.z) > 85;
   if (over && !R.swap) { R.swap = true; fade(() => { if (state.ride === R && !board(R.role, w)) leaveRide(); }); }
-  R.idle += dt; if (R.idle > 2.5 && R.inside) { const f = Math.exp(-dt * 2); R.yaw *= f; R.pitch *= f; } // eyes drift back to the road
+  R.idle += dt; if (R.idle > 2.5 && (R.inside || state.player && car)) { const f = Math.exp(-dt * 2); R.yaw *= f; R.pitch *= f; } // eyes drift back to the road
   if (camera.fov !== R.fov) { camera.fov = R.fov; camera.updateProjectionMatrix(); }
   const g = w.m.grp; g.updateMatrixWorld(true);
   if (car && R.inside) {
@@ -62,13 +68,13 @@ export function rideCam(dt) {
     if ((dialT0 += dt) > .07) { dialT0 = 0; drawDial(w, sky3.night); if (rideCam.n = !rideCam.n) drawNav(w, sky3.night); }
   } else {
     let dh = w.h - R.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); R.h += dh * Math.min(1, dt * (R.inside ? 5 : 3));
-    const x = car ? w.cx : w.x, z = car ? w.cz : w.z, a = R.h + R.yaw; camera.up.set(0, 1, 0);
+    const x = car ? w.cx : w.x, z = car ? w.cz : w.z, a = R.look != null ? R.look : R.h + R.yaw; camera.up.set(0, 1, 0);
     if (R.inside) { // eyes sit just ahead of the face in the direction of the look
       const bob = Math.min(1, w.sp / 1.15), y = g.position.y + 1.655 * w.size + .016 * bob * Math.cos(2 * w.phase), side = .01 * bob * Math.cos(w.phase), p = R.pitch - .03 - (w.phone && R.idle > 2.5 ? .12 : 0);
       camera.position.set(x + Math.cos(a) * .17 * w.size - Math.sin(a) * side, y, z + Math.sin(a) * .17 * w.size + Math.cos(a) * side);
       rA.set(Math.cos(p) * Math.cos(a), Math.sin(p), Math.cos(p) * Math.sin(a)).add(camera.position); camera.lookAt(rA);
     } else {
-      const dist = car ? w.L * .75 + 4.6 : 3.4, hgt = car ? (w.L > 7 ? 3.4 : 1.5) : 1.35 * w.size, e = clamp(.24 - R.pitch, .04, 1.2);
+      const dist = state.player ? clearView3(x, z, a, car ? w.L * .75 + 4.6 : w.down ? 5 : 3.4) : car ? w.L * .75 + 4.6 : 3.4, hgt = car ? (w.L > 7 ? 3.4 : 1.5) : 1.35 * w.size, e = clamp(.24 - R.pitch, .04, 1.2);
       camera.position.set(x - Math.cos(a) * dist * Math.cos(e), hgt + dist * Math.sin(e), z - Math.sin(a) * dist * Math.cos(e)); camera.lookAt(x, hgt, z);
     }
   }
@@ -107,7 +113,6 @@ export function atmosphere() {
 // the simulation runs in fixed steps; draw everyone a fraction of a step ahead so eye-level motion is smooth
 export function nudge(list, x, z, vel) { for (const o of list) { o.ox = o[x]; o.oz = o[z]; const [vx, vz] = vel(o); o[x] += vx * state.acc; o[z] += vz * state.acc; } }
 export function unnudge(list, x, z) { for (const o of list) { o[x] = o.ox; o[z] = o.oz; } }
-document.querySelectorAll('#roles button,#start .who button').forEach(b => b.addEventListener('click', () => startRide(b.dataset.r)));
-$('#watch').addEventListener('click', () => { $('#start').hidden = true; });
+document.querySelectorAll('#roles button').forEach(b => b.addEventListener('click', () => startRide(b.dataset.r)));
 $('#rNext').addEventListener('click', () => state.ride && startRide(state.ride.role)); $('#rCam').addEventListener('click', toggleInside); $('#rExit').addEventListener('click', leaveRide);
-addEventListener('keydown', e => { if (!state.ride || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); if (k === 'n') startRide(state.ride.role); else if (k === 'c') toggleInside(); else if (k === 'escape') leaveRide(); });
+addEventListener('keydown', e => { if (!state.ride || state.player || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); if (k === 'n') startRide(state.ride.role); else if (k === 'c') toggleInside(); else if (k === 'escape') leaveRide(); });

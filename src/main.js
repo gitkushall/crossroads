@@ -1,5 +1,5 @@
 import { resize } from './view/camera.js';
-import { state, cars, peds, sky3 } from './state.js';
+import { state, cars, peds, sky3, shops } from './state.js';
 import { $ } from './core/layout.js';
 import { renderer, camera, scene } from './core/renderer.js';
 import './core/build.js';
@@ -28,7 +28,14 @@ import { cam, goal, applyCam } from './view/camera.js';
 import { beamLight, seat } from './view/cabin.js';
 import { atmosphere, nudge, rideCam, unnudge, rearView, rideLabel, board } from './view/ride.js';
 import './view/controls.js';
-import { hud, label } from './view/hud.js';
+import { hud, label, updateSound } from './view/hud.js';
+import { drawGame } from './game/player.js';
+import * as game from './game/player.js';
+import { incident } from './game/emergency.js';
+import { shout } from './game/talk.js';
+import { WALLS, PARKED, HOME } from './game/solids.js';
+import { postsNear } from './world/furniture.js';
+import './game/menu.js';
 
 // ---------- build & run ----------
 addEventListener('resize', resize);
@@ -53,10 +60,10 @@ function frame(t) {
   for (const k of ['tx', 'tz', 'dist', 'az', 'phi']) cam[k] += (goal[k] - cam[k]) * f;
   updateSky(dt); atmosphere();
   nudge(cars, 'cx', 'cz', c => [Math.cos(c.h) * c.v, Math.sin(c.h) * c.v]); nudge(peds, 'x', 'z', p => [p.vx, p.vz]);
-  drawCars(); drawPeds(); if (state.ride) rideCam(dt); else { beamLight.visible = false; applyCam(); }
+  drawCars(); drawPeds(); drawGame(dt); if (state.ride) rideCam(dt); else { beamLight.visible = false; applyCam(); }
   drawStaff(); drawSignals(); drawNight(); unnudge(cars, 'cx', 'cz'); unnudge(peds, 'x', 'z'); rearView(); drawMirror();
   if ((hudT += dt) > .2) { hudT = 0; hud(); if (state.ride && !state.ride.swap) rideLabel(); }
-  renderer.render(scene, camera);
+  updateSound(state.ride, sky3); renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 setTimeout(() => {
@@ -65,6 +72,7 @@ setTimeout(() => {
   randomizeRates(); label(); populate();
   for (let i = 0; i < 240; i++) simStep(1 / 30);
   resize(); applyCam(); hud();
+  window.__game = { state, game, incident, shout, shops, WALLS, PARKED, HOME, postsNear, camera };
   window.__sim = { scene, board, seat, get ride() { return state.ride; }, sky3, renderer, stats, cars, peds, sig, simStep, goal, cam, get thru() { return state.thru; } };
   requestAnimationFrame(frame);
   const ld = $('#load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);

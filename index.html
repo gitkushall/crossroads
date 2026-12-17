@@ -43,7 +43,33 @@
 </div>
 <p id="hint">Drag to rotate · scroll or pinch to zoom · right-drag to pan</p>
 <div id="ride" hidden><div><strong id="rWho"></strong><span id="rWhat"></span></div><button id="rNext" title="Key: N">Switch</button><button id="rCam" title="Key: C">Outside view</button><button id="rExit" title="Key: Esc">Leave</button></div>
-<div id="start"><div><h2>Who do you want to be?</h2><div class="who"><button data-r="car"><b>Driver</b><span>Sit behind the wheel and ride through the junction.</span></button><button data-r="ped"><b>Pedestrian</b><span>Walk the pavement, wait for the signal and cross.</span></button></div><button id="watch">Just watch the city</button></div></div>
+<div id="start"><div class="menu">
+  <h2>Crossroads</h2>
+  <p>You live here. Walk anywhere, shop, take your car for a drive.</p>
+  <div class="pick" id="pickCar" role="group" aria-label="Your car"></div>
+  <div class="pick" id="pickPaint" role="group" aria-label="Colour"></div>
+  <button id="play">Play</button>
+  <button id="watch">Just watch the city</button>
+</div></div>
+<div id="game" hidden>
+  <canvas id="map" width="360" height="360"></canvas>
+  <div id="dash"><strong id="kmh"></strong><span id="cash"></span></div>
+  <p id="prompt" hidden></p>
+  <p id="news" hidden role="status"></p>
+  <div id="keys"></div>
+  <div id="shop" hidden><h3 id="shopName"></h3><div id="goods"></div><p>1, 2 or 3 to buy · E to leave the counter</p></div>
+</div>
+<div id="bubbles"></div>
+<div id="pause" hidden><div class="menu"><h2>Paused</h2><button id="resume">Keep playing</button><button id="carHome">Bring my car back</button><button id="meHome">Take me back to my car</button><button id="quit">Stop playing, watch the city</button></div></div>
+<div id="soundbar" role="group" aria-label="London street sounds">
+  <button type="button" id="sound" aria-label="Street sound" aria-pressed="false" aria-keyshortcuts="M" title="Toggle street sound (M)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M11 4 5.5 9H2v6h3.5l5.5 5Z"/><path class="muted" d="m16 9 6 6m0-6-6 6"/><path class="waves" d="M15 8a5.7 5.7 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+    </svg>
+    <span>Sound off</span>
+  </button>
+  <input type="range" min="1" max="100" value="72" id="volume" aria-label="Street volume" hidden>
+</div>
 <div id="load">Paving the roads…</div>
 <script type="module" src="/src/main.js"></script>
 </body>

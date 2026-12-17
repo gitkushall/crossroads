@@ -1,5 +1,5 @@
 import { state, cars, peds } from '../state.js';
-import { rnd, pick, LW, rot, clamp, PI, BOX } from '../core/layout.js';
+import { HALF, rnd, pick, LW, rot, clamp, PI, BOX } from '../core/layout.js';
 import { scene } from '../core/renderer.js';
 import { VT, BUSPAINT, PAINTS } from './carModels.js';
 import { PATHS, yieldFor, DS } from './paths.js';
@@ -56,18 +56,22 @@ export function spawnCar(k, sFront, forceRoute) {
 function pose(c) {
   const P = c.path; P.at(c.s - c.L * .2, tmpA); P.at(c.s - c.L * .8, tmpB);
   const ph = Math.atan2(tmpA.z - tmpB.z, tmpA.x - tmpB.x), h = ph + (c.latv ? Math.atan2(c.latv, Math.max(c.v, 2)) : 0);
-  const cx = (tmpA.x + tmpB.x) / 2 - Math.sin(ph) * c.off, cz = (tmpA.z + tmpB.z) / 2 + Math.cos(ph) * c.off;
+  const cx = (tmpA.x + tmpB.x) / 2 - Math.sin(ph) * (c.off + (c.give || 0)), cz = (tmpA.z + tmpB.z) / 2 + Math.cos(ph) * (c.off + (c.give || 0));
   c.h = h; c.cx = cx; c.cz = cz;
-  const fx = Math.cos(h), fz = Math.sin(h), hl = c.L / 2, hw = c.W / 2, p = c.pts;
+  place(c);
+}
+export function place(c) { // corners and mid-points of the body, used by everyone else to see this car
+  const { h, cx, cz } = c, fx = Math.cos(h), fz = Math.sin(h), hl = c.L / 2, hw = c.W / 2, p = c.pts;
   c.fx = cx + fx * hl; c.fz = cz + fz * hl;
   const set = (i, a, b) => { p[i] = cx + fx * a - fz * b; p[i + 1] = cz + fz * a + fx * b; };
   set(0, hl, 0); set(2, -hl, 0); set(4, hl, hw); set(6, hl, -hw); set(8, -hl, hw); set(10, -hl, -hw); set(12, 0, hw); set(14, 0, -hw);
 }
 let roadPeds = [];
+const AHEAD = [0, .8, 1.6, 2.6], QUICK = [0, .7]; // how far ahead drivers guess where someone is going; nobody can read the player's mind
 function findGap(c) {
   const P = c.path, s = c.s, look = Math.min(90, 24 + c.v * 4.5), hw = c.W / 2 + .3;
   const lo = Math.min(0, c.off), hi = Math.max(0, c.off); // mid lane change the car owns both lanes
-  let best = 1e9, bv = 0, lead = null;
+  let best = 1e9, bv = 0, lead = null; c.soft = false;
   const ch = Math.cos(c.h), sh = Math.sin(c.h);
   for (const o of cars) {
     if (o === c) continue;
@@ -82,9 +86,9 @@ function findGap(c) {
   }
   const pw = c.W / 2 + .7;
   for (const p of roadPeds) {
-    for (const t of [0, .8, 1.6, 2.6]) {
+    for (const t of p.quick ? QUICK : AHEAD) {
       const r = P.project(p.x + p.vx * t, p.z + p.vz * t, s, s + Math.min(look, 40), prj);
-      if (r && r.sd > lo - pw && r.sd < hi + pw) { const g = r.s - s - 1.0; if (g < best && !(p.soft && g < c.v * c.v / 4 + .5)) { best = Math.max(g, .01); bv = 0; lead = null; } }
+      if (r && r.sd > lo - pw && r.sd < hi + pw) { const g = r.s - s - 1.0; if (g < best && !(p.soft && g < c.v * c.v / 4 + .5)) { best = Math.max(g, .01); bv = 0; lead = null; c.soft = !!p.quick; } }
     }
   }
   c.lead = lead;
@@ -93,6 +97,11 @@ function findGap(c) {
 function leftClear(c) {
   const ok = (c.k + 2) % 4;
   for (const o of cars) {
+    if (o.free) { // the player is coming the other way
+      const [x, z] = rot(-c.k, o.cx, o.cz), v = rot(-c.k, Math.cos(o.h), Math.sin(o.h))[1] * o.v;
+      if (x < 1 && x > -HALF && z < 12 && v > 1 && (6 - z) / v < 6) return false;
+      continue;
+    }
     if (o.k !== ok || o.route === 'L') continue;
     const P = o.path;
     if (o.s - o.L > P.boxS + 18) continue;
@@ -153,7 +162,7 @@ function redTurnClear(c, carsOnly) { // after a full stop: nobody on my crosswal
   }
   return true;
 }
-function bodyMotion(c, dt, h0) { // sprung body: dives under braking, squats under power, leans out of corners
+export function bodyMotion(c, dt, h0) { // sprung body: dives under braking, squats under power, leans out of corners
   let dh = c.h - h0; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
   c.yaw += (dh / dt - c.yaw) * Math.min(1, dt * 10);
   const heavy = c.L > 7, w = heavy ? 6 : 8.5, z = .32;
@@ -170,9 +179,17 @@ export function stepCars(dt) {
   roadPeds = peds.filter(p => p.crossing);
   for (const p of peds) if (p.waiting && !p.crossing && p.wp[p.i].cross != null && walkOf(p.wp[p.i].cross) === 'walk') // about to step out: let them go if there is room to slow gently
     roadPeds.push({ x: p.x, z: p.z, vx: 1.3 * Math.cos(p.face), vz: 1.3 * Math.sin(p.face), soft: true, crossArm: -1 });
+  for (const p of peds) if ((p.player && !p.down && !p.inShop || p.script) && Math.min(Math.abs(p.x), Math.abs(p.z)) < HALF + .6) roadPeds.push({ x: p.x, z: p.z, vx: p.vx, vz: p.vz, quick: p.player, crossArm: -1 });
+    else if (p.down) roadPeds.push({ x: p.x, z: p.z, vx: 0, vz: 0, crossArm: -1 });
+  const siren = cars.find(c => c.siren);
   boxOcc[0] = boxOcc[1] = false;
-  for (const c of cars) if (!c.rtor && (Math.abs(c.fx) < BOX + .5 && Math.abs(c.fz) < BOX + .5 || Math.abs(c.cx) < BOX + 1.5 && Math.abs(c.cz) < BOX + 1.5)) boxOcc[c.k % 2] = true;
+  for (const c of cars) if (!c.rtor && (Math.abs(c.fx) < BOX + .5 && Math.abs(c.fz) < BOX + .5 || Math.abs(c.cx) < BOX + 1.5 && Math.abs(c.cz) < BOX + 1.5)) boxOcc[c.free ? +(Math.abs(Math.cos(c.h)) > .7) : c.k % 2] = true;
   for (const c of cars) {
+    if (c.free) continue; // driven by the player, or an emergency vehicle
+    if (siren || c.give) { // pull over to the right to let a siren through
+      const near = siren && Math.hypot(siren.cx - c.cx, siren.cz - c.cz) < 60 && Math.min(Math.abs(c.cx), Math.abs(c.cz)) < HALF, to = near ? (c.lane === 0 ? .55 : .3) : 0;
+      c.give = (c.give || 0) + clamp(to - (c.give || 0), -.5 * dt, .5 * dt) * Math.min(1, c.v / 2); if (!to && c.give < .01) c.give = 0;
+    }
     const axis = c.k % 2, sg = vehSig(axis);
     let [gap, vl] = findGap(c);
     const behind = c.lead ? gap : -1;
@@ -221,6 +238,7 @@ export function stepCars(dt) {
       const ss = c.s0 + Math.max(0, v * c.T / state.grip + v * (v - vl) / (2 * Math.sqrt(c.amax * c.b)));
       a -= c.amax * Math.pow(ss / Math.max(gap, .05), 2);
     }
+    if (c.frozen) { gap = .01; vl = 0; c.soft = true; }
     const need = gap < 200 ? Math.max(0, v * v - vl * vl) / (2 * Math.max(gap - c.s0 * .5, .1)) : 0; // braking it really takes to stop in time
     a = clamp(a, -Math.min(9, Math.max(2.6, need * 1.4)), c.amax);
     if (c.v < .05 && gap === behind && gap < c.s0 + 1.4 && vl < 1) a = Math.min(a, 0); // in a queue, wait for a real gap instead of shuffling
@@ -232,9 +250,9 @@ export function stepCars(dt) {
     c.gap = gap;
   }
   for (let i = cars.length - 1; i >= 0; i--) {
-    const c = cars[i];
+    const c = cars[i]; if (c.free) continue;
     c.v = Math.max(0, c.v + c.a * dt);
-    if (c.gap < .2 && c.v > 0) c.v = Math.min(c.v, .3);
+    if (c.gap < .2 && c.v > 0 && !c.soft) c.v = Math.min(c.v, .3);
     c.s += c.v * dt;
     if (c.lcU < 1) { // ease across the line; slower cars take longer
       c.lcU = Math.min(1, c.lcU + dt / 3.8 * Math.min(1, c.v / 8));

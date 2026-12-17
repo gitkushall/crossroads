@@ -34,11 +34,11 @@ function gauge(g, x, y, R, frac, ticks, label, unit, ink) {
   g.fillStyle = '#23282d'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill();
 }
 export function drawDial(w, night) {
-  const g = dialG, kmh = w.v * 3.6, ink = night > .3 ? '#ffe2b8' : '#eef2f5', gear = kmh < 18 ? 1 : kmh < 32 ? 2 : kmh < 48 ? 3 : 4, lo = [0, 14, 26, 40][gear - 1], hi = [24, 38, 54, 90][gear - 1];
+  const g = dialG, kmh = Math.abs(w.v) * 3.6, ink = night > .3 ? '#ffe2b8' : '#eef2f5', gear = kmh < 18 ? 1 : kmh < 32 ? 2 : kmh < 48 ? 3 : 4, lo = [0, 14, 26, 40][gear - 1], hi = [24, 38, 54, 90][gear - 1];
   const rpm = kmh < 1 ? .8 : 1.1 + 1.7 * clamp((kmh - lo) / (hi - lo), 0, 1) + Math.max(0, w.a) * .3; drawDial.rpm = (drawDial.rpm || .8) + (rpm - (drawDial.rpm || .8)) * .3;
   g.fillStyle = '#050607'; g.fillRect(0, 0, 640, 208); gauge(g, 122, 106, 96, drawDial.rpm / 8, [0, 1, 2, 3, 4, 5, 6, 7, 8], '', 'x1000 rpm', ink); gauge(g, 518, 106, 96, kmh / 160, [0, 20, 40, 60, 80, 100, 120, 140, 160], '', 'km/h', ink);
   g.fillStyle = ink; g.textAlign = 'center'; g.font = '800 62px Overpass,sans-serif'; g.fillText(Math.round(kmh), 320, 92); g.font = '600 17px Overpass,sans-serif'; g.fillText('km/h', 320, 130);
-  g.font = '800 20px Overpass,sans-serif'; g.fillText('D' + gear, 320, 164); g.fillStyle = '#39424a'; g.fillRect(262, 182, 116, 6); g.fillStyle = ink; g.fillRect(262, 182, 78, 6);
+  g.font = '800 20px Overpass,sans-serif'; g.fillText(w.v < -.1 ? 'R' : 'D' + gear, 320, 164); g.fillStyle = '#39424a'; g.fillRect(262, 182, 116, 6); g.fillStyle = ink; g.fillRect(262, 182, 78, 6);
   const arrow = (x, d, on) => { g.fillStyle = on ? '#2dff7a' : '#14241b'; g.beginPath(); g.moveTo(x + d * 17, 34); g.lineTo(x, 20); g.lineTo(x, 28); g.lineTo(x - d * 13, 28); g.lineTo(x - d * 13, 40); g.lineTo(x, 40); g.lineTo(x, 48); g.fill(); };
   arrow(264, -1, w.m.il.material === IND_ON); arrow(376, 1, w.m.ir.material === IND_ON); dialT.needsUpdate = true;
 }
@@ -47,10 +47,10 @@ export function drawNav(w, night) { // heading-up map of the real junction with 
   const g = navG, dark = night > .3, k = 2.1; g.fillStyle = dark ? '#10161d' : '#dfe4dc'; g.fillRect(0, 0, 480, 280); g.save(); g.translate(240, 196); g.rotate(-PI / 2 - w.h); g.scale(k, k); g.translate(-w.cx, -w.cz);
   g.fillStyle = dark ? '#1a222b' : '#cdd3c8'; for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) g.fillRect(x * (33 + i * 34) - 14, z * (33 + j * 34) - 14, 28, 28);
   g.strokeStyle = dark ? '#3d4a57' : '#ffffff'; g.lineWidth = 15; g.beginPath(); g.moveTo(-VIS, 0); g.lineTo(VIS, 0); g.moveTo(0, -VIS); g.lineTo(0, VIS); g.stroke();
-  const P = w.path; g.strokeStyle = '#2f8cff'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w.cx, w.cz); for (let i = Math.max(0, Math.ceil(w.s / DS)); i < Math.min(P.n, w.s / DS + 420); i += 4) g.lineTo(P.X[i], P.Z[i]); g.stroke(); g.restore();
+  const P = w.path; if (P) { g.strokeStyle = '#2f8cff'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w.cx, w.cz); for (let i = Math.max(0, Math.ceil(w.s / DS)); i < Math.min(P.n, w.s / DS + 420); i += 4) g.lineTo(P.X[i], P.Z[i]); g.stroke(); } g.restore();
   g.fillStyle = '#2f8cff'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(240, 178); g.lineTo(254, 212); g.lineTo(240, 204); g.lineTo(226, 212); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = 'rgba(12,16,20,.88)'; g.fillRect(0, 0, 480, 42); g.fillStyle = '#f1f4f6'; g.textBaseline = 'middle'; g.font = '600 22px Overpass,sans-serif'; g.textAlign = 'left'; g.fillText($('#hourV').textContent, 16, 22); g.textAlign = 'right'; g.fillText(sky3.rain > .3 ? '9°C  Rain' : dark ? '12°C' : '18°C', 464, 22);
-  const left = w.path.stopS - w.s; if (left > 5) { g.fillStyle = 'rgba(12,16,20,.88)'; g.fillRect(12, 54, 214, 44); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '600 20px Overpass,sans-serif'; g.fillText((w.want === 'L' ? 'Left' : w.want === 'R' ? 'Right' : 'Straight') + ' in ' + Math.round(left / 10) * 10 + ' m', 24, 77); }
+  const left = P ? P.stopS - w.s : 0; if (left > 5) { g.fillStyle = 'rgba(12,16,20,.88)'; g.fillRect(12, 54, 214, 44); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '600 20px Overpass,sans-serif'; g.fillText((w.want === 'L' ? 'Left' : w.want === 'R' ? 'Right' : 'Straight') + ' in ' + Math.round(left / 10) * 10 + ' m', 24, 77); }
   navT.needsUpdate = true;
 }
 function boxUV(geo, k) { const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) { const a = Math.abs(N.getX(i)), b = Math.abs(N.getY(i)), c = Math.abs(N.getZ(i)); if (b >= a && b >= c) U.setXY(i, P.getX(i) * k, P.getZ(i) * k); else if (a >= c) U.setXY(i, P.getZ(i) * k, P.getY(i) * k); else U.setXY(i, P.getX(i) * k, P.getY(i) * k); } return geo; }

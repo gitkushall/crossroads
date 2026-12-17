@@ -1,6 +1,7 @@
+import { WALLS, PARKED, HOME } from '../game/solids.js';
 import * as T from 'three';
 import { shops } from '../state.js';
-import { PI, rint, SHOP_FLOOR, pick, rnd, SIDE, rot, PLAZA, VIS } from '../core/layout.js';
+import { HALF, CURB_HEIGHT, clamp, PI, rint, SHOP_FLOOR, pick, rnd, SIDE, rot, PLAZA, VIS } from '../core/layout.js';
 import { GB, tex, grain, UBOX, col, UCYL, Q, UP, M, V, S } from '../core/build.js';
 import { addMesh, MAT, FACADE_MATS, LOT_MATS } from './materials.js';
 import { CARGEO, PAINTS, VT, WHEEL_LOW } from '../traffic/carModels.js';
@@ -9,7 +10,7 @@ import { CARGEO, PAINTS, VT, WHEEL_LOW } from '../traffic/carModels.js';
 const ROOFC = [0xb8b8b4, 0x9a9b98, 0xd2d0c8, 0x7b7d7c, 0x8c8478, 0xc9c1ad, 0x6f7a6a, 0xe0e0dc, 0x5f6466];
 // Street shops share a sign and mural atlas. Local +z points out toward the road.
 
-const trades = [
+export const trades = [
   ['Juniper', 'COFFEE   •   PASTRIES', '#20564b', '#efaf56'],
   ['Volt', 'AUDIO   &   ELECTRONICS', '#193755', '#65cbd4'],
   ['Marigold', 'CLOTHING   •   GOODS', '#8e3942', '#ffc47a'],
@@ -89,7 +90,7 @@ function market() {
         const {x,z}=pos(a,d);
         inside.put(round,x,y,z,angle,w,H,D,c);
       }
-      shops.push({...pos(u,0),nx,nz,paint,accent});
+      shops.push({...pos(u,0),nx,nz,paint,accent,trade:i,half:half-.12});
       box(inside,u,2,-3,width,4,.14,0xd1a67b);
       box(inside,u,SHOP_FLOOR-.04,-1.5,width,.08,3,0x987457);
       box(inside,u,3.55,-1.5,width,.12,3,0xfbe7cd);
@@ -184,6 +185,7 @@ export function buildCity(tree, staffShop) {
   const lots = { grass: new GB(), paver: new GB(), lot: new GB(), conc: new GB() };
   const flat = (b, x0, z0, x1, z1, y, c = 0xffffff, sc = 8) => b.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], [[x0 / sc, -z0 / sc], [x0 / sc, -z1 / sc], [x1 / sc, -z1 / sc], [x1 / sc, -z0 / sc]], c);
   const building = (x0, z0, x1, z1, h) => {
+    WALLS.push([x0, z0, x1, z1]);
     const wb = walls[Math.min(Math.abs(x0),Math.abs(x1),Math.abs(z0),Math.abs(z1))<16 ? pick([1,2]) : rint(0,2)], tint = new T.Color().setHSL(0, 0, rnd(.8, 1)).convertSRGBToLinear();
     for (const [[ax, az], [bx, bz]] of [[[x0, z1], [x1, z1]], [[x1, z1], [x1, z0]], [[x1, z0], [x0, z0]], [[x0, z0], [x0, z1]]]) {
       const length=Math.hypot(bx-ax,bz-az);
@@ -218,12 +220,14 @@ export function buildCity(tree, staffShop) {
         const t = pick(['sedan', 'sedan', 'hatch', 'suv', 'suv', 'pickup', 'van']), m = CARGEO[t];
         const [cx, cz] = P(a + 1.35, bc), ang = (alongX ? dir * PI / 2 : (dir > 0 ? 0 : PI)) + rnd(-.05, .05);
         Q.setFromAxisAngle(UP, ang); M.compose(V.set(cx, .03, cz), Q, S.set(1, 1, 1));
+        PARKED.push({ cx, cz: cz, h: -ang, L: VT[t].L, W: VT[t].W });
         parked.add(m.body, M, col(pick(PAINTS))); parked.add(m.detail, M); parked.add(m.head, M, 0xd5dade); parked.add(m.tail, M, 0x5a1010);
         const v = VT[t], base = M.clone();
         for (const x of v.wx) for (const sz of [-1, 1]) { const w = new T.Matrix4().compose(new T.Vector3(x, v.R, sz * (v.W / 2 - .12)), new T.Quaternion().setFromAxisAngle(UP, sz < 0 ? PI : 0), new T.Vector3(v.R, v.R, v.R)); parked.add(WHEEL_LOW, w.premultiply(base)); }
       }
     }
   };
+  let home = false;
   for (let q = 0; q < 4; q++) {
     const xs = [SIDE + .6]; while (xs[xs.length - 1] < 175) xs.push(xs[xs.length - 1] + rnd(16, 34));
     const zs = [SIDE + .6]; while (zs[zs.length - 1] < 175) zs.push(zs[zs.length - 1] + rnd(16, 34));
@@ -231,7 +235,11 @@ export function buildCity(tree, staffShop) {
       const [ax, az] = rot(q, xs[i], zs[j]), [bx, bz] = rot(q, xs[i + 1], zs[j + 1]);
       const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
       const near = Math.max(xs[i], zs[j]) < 110, t = Math.random();
-      if (t < .64 || ((i===0 || j===0) && Math.max(xs[i],zs[j])<55)) {
+      if (q === 0 && i === 0 && !home && zs[j] > 52) { // an open car park where the player's own car waits
+        home = true; flat(lots.lot, x0, z0, x1, z1, .03, 0xffffff, 4);
+        HOME.x = x0 + 4.5; HOME.z = (z0 + z1) / 2; const lamp = (HOME.z - 2) % 32; HOME.z += lamp < 5 ? 5 : lamp > 27 ? -5 : 0; // no lamp post in the driveway
+        HOME.z = clamp(HOME.z, z0 + 3, z1 - 3); flat(lots.lot, HALF + .05, HOME.z - 2.6, x0, HOME.z + 2.6, CURB_HEIGHT + .004, 0xffffff, 4);
+      } else if (t < .64 || ((i===0 || j===0) && Math.max(xs[i],zs[j])<55)) {
         const sb = rnd(.6, 3);
         flat(lots.conc, x0, z0, x1, z1, PLAZA, 0xffffff, 4);
         const h = Math.max(xs[i], zs[j]) < 40 ? rnd(7, 32) : rnd(6, 48) * (Math.random() < .2 ? 1.3 : 1);

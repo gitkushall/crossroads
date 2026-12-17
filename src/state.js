@@ -5,6 +5,7 @@ export const state = {
   blinkT: 0,             // simulation clock
   grip: 1,               // 1 dry .. ~.8 in rain
   trafficMul: 1, crowdMul: 1, pedRate: .8,
+  player: null,          // the game in progress, or null when just watching
   hidden: null, envRT: null, thru: 0,
 };
 export const cars = [], peds = [], shops = [];

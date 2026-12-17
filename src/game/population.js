@@ -1,3 +1,4 @@
+import { stepGame } from './player.js';
 import { state, shops, cars, peds } from '../state.js';
 import { rnd, ARM } from '../core/layout.js';
 import { scene } from '../core/renderer.js';
@@ -29,4 +30,4 @@ function spawning(dt) {
   pedNext.t -= dt;
   if (pedNext.t <= 0) { if (peds.length < 230) spawnPed(false); pedNext.t = -Math.log(1 - Math.random()) / Math.max(.02, state.pedRate * state.crowdMul); }
 }
-export function simStep(dt) { stepSignal(dt); spawning(dt); stepCars(dt); stepPeds(dt); state.blinkT += dt; }
+export function simStep(dt) { stepSignal(dt); spawning(dt); stepGame(dt); stepCars(dt); stepPeds(dt); state.blinkT += dt; }

@@ -28,8 +28,9 @@ export function spawnPed(init) {
   const w = wp[p.i]; p.h = Math.atan2(w.z - p.z, w.x - p.x);
   peds.push(p); return p;
 }
-function keepClear(p, dt) { // people step around a vehicle body instead of walking through it
+function keepClear(p, dt, onlyFree) { // people step around a vehicle body instead of walking through it
   for (const c of cars) {
+    if (onlyFree && !c.free) continue;
     const dx = p.x - c.cx, dz = p.z - c.cz;
     if (dx * dx + dz * dz > 64) continue;
     const ch = Math.cos(c.h), sh = Math.sin(c.h), a = dx * ch + dz * sh, b = -dx * sh + dz * ch;
@@ -61,7 +62,7 @@ function steer(p, tx, tz) {
     near.push([x, z, o.vx, o.vz, bodyR(p) + bodyR(o) + (roomy ? .4 : .1), o.still ? 1 : 2, bold * (p.crossing && !o.crossing ? .5 : 1)]); // a walker will do half the dodging
   }
   for (const o of postsNear(p.x, p.z)) near.push([o.x - p.x, o.z - p.z, 0, 0, o.rad + bodyR(p) + .08, 1, 1]);
-  const boxes = p.crossing ? cars.filter(c => Math.abs(c.cx - p.x) < 7 && Math.abs(c.cz - p.z) < 7).map(c => [c.cx, c.cz, Math.cos(c.h), Math.sin(c.h), c.L / 2 + .35, c.W / 2 + .35, c.v]) : [];
+  const boxes = p.crossing || state.player ? cars.filter(c => (p.crossing || c.free) && Math.abs(c.cx - p.x) < 7 && Math.abs(c.cz - p.z) < 7).map(c => [c.cx, c.cz, Math.cos(c.h), Math.sin(c.h), c.L / 2 + .35, c.W / 2 + .35, c.v]) : [];
   let best = 1e9, bx = 0, bz = 0;
   const test = (vx, vz, extra) => {
     let cost = extra + Math.hypot(vx - tx, vz - tz) + .3 * Math.hypot(vx - p.vx, vz - p.vz);
@@ -84,7 +85,7 @@ function steer(p, tx, tz) {
   test(0, 0, .15);
   p.goX = bx; p.goZ = bz;
 }
-const claim = p => p.still ? .3 : (p.crossing ? 2.5 : 1) + 2 * (p.pushy || 0); // who gives way: people waiting make room for people coming through
+const claim = p => p.down ? 9 : p.still ? .3 : (p.crossing ? 2.5 : 1) + 2 * (p.pushy || 0); // who gives way: people waiting make room for people coming through
 function push(p, x, z, deep, cap, share = 1) { // x,z: unit vector away from the thing touched
   const m = Math.min(deep, cap); p.x += x * m; p.z += z * m;
   const into = p.vx * x + p.vz * z; if (into < 0) { p.vx -= x * into * share; p.vz -= z * into * share; }
@@ -100,7 +101,7 @@ function keepApart(dt) { // bodies are solid: whatever the steering did, nobody 
   }
   for (const p of peds) {
     for (const o of postsNear(p.x, p.z)) { const x = p.x - o.x, z = p.z - o.z, R = o.rad + bodyR(p), d = Math.hypot(x, z); if (d < R && d > 1e-4) push(p, x / d, z / d, R - d, 2.5 * dt); }
-    const over = p.crossing ? 0 : intoRoad(p.x, p.z) + .2; // a crowd at the kerb never shoves anyone into the road
+    const over = p.crossing || p.move ? 0 : intoRoad(p.x, p.z) + .2; // a crowd at the kerb never shoves anyone into the road
     if (over > 0) { const ax = Math.abs(p.x), az = Math.abs(p.z); let x, z;
       if (ax < ARC && az < ARC) { const d = Math.hypot(ARC - ax, ARC - az); x = (ARC - ax) / d * Math.sign(p.x); z = (ARC - az) / d * Math.sign(p.z); }
       else if (ax < az) { x = Math.sign(p.x) || 1; z = 0; } else { x = 0; z = Math.sign(p.z) || 1; }
@@ -122,6 +123,7 @@ function carsClear(p, arm, ahead) { // look before stepping out: is a car still 
 export function stepPeds(dt) {
   for (let i = peds.length - 1; i >= 0; i--) {
     const p = peds[i], w = p.wp[p.i];
+    if (p.move) { p.move(dt); continue; } // the player, police and medics
     const dx = w.x - p.x, dz = w.z - p.z, d = Math.hypot(dx, dz);
     let want = p.speed * (p.crossing && walkOf(p.crossArm) !== 'walk' ? 1.3 : 1), stop = false;
     if(w.visit && d<(w.tol||.24)) {
@@ -162,7 +164,7 @@ export function stepPeds(dt) {
   }
   keepApart(dt);
   for (const p of peds) {
-    const stop = p.still; if (p.crossing) keepClear(p, dt);
+    const stop = p.still; if (p.crossing || p.script) keepClear(p, dt); else if (state.player && !p.player) keepClear(p, dt, true);
     const sp = Math.hypot(p.vx, p.vz);
     p.held = !stop && sp < .25 ? (p.held || 0) + dt : 0;
     p.pushy = clamp((p.pushy || 0) + (!stop && sp < .45 * p.speed ? dt : -dt * .6), 0, 3); // the longer someone is stuck, the more they squeeze through

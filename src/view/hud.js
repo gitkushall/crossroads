@@ -1,4 +1,8 @@
-import { state, sky3, cars, peds } from '../state.js';
+import { createStreetAudio } from '../audio/street.js';
+import { camera } from '../core/renderer.js';
+import { pedHeads } from '../world/furniture.js';
+import { IND_ON } from '../traffic/carModels.js';
+import { state, sky3, cars, peds, shops } from '../state.js';
 import { $, rnd } from '../core/layout.js';
 import { newGreen, vehSig, untilChange, walkOf } from '../traffic/signals.js';
 import { randomizeRates, clearAll, populate, simStep } from '../game/population.js';
@@ -7,6 +11,7 @@ import { leaveRide, board } from './ride.js';
 import { setView } from './controls.js';
 
 // ---------- HUD ----------
+export const updateSound = createStreetAudio({ camera, cars, peds, shops, pedHeads, walkOf, indicatorOn: IND_ON, heelPhase: .5, isPaused: () => state.speed === 0 });
 document.querySelectorAll('#views button').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
 document.querySelectorAll('#speeds button').forEach(b => b.addEventListener('click', () => {
   state.speed = +b.dataset.s; document.querySelectorAll('#speeds button').forEach(x => x.classList.toggle('on', x === b));
