@@ -1,3 +1,4 @@
+import { glazing, occupiedTrim } from './trim.js';
 import * as T from 'three';
 import { PI } from '../../shared/layout.js';
 import { cars, state } from '../../shared/state.js';
@@ -15,6 +16,12 @@ export function makeCarMesh(c) {
   const det = new T.Mesh(g.detail, MAT.car); det.castShadow = true; det.receiveShadow = true;
   const tail = new T.Mesh(g.tail, TAIL_OFF), il = new T.Mesh(g.il, IND_OFF), ir = new T.Mesh(g.ir, IND_OFF);
   grp.add(body, det, tail, il, ir, new T.Mesh(g.head, HEAD)); scene.add(grp);
+  if(g.glass) {
+    const pane=new T.Mesh(g.glass,glazing);
+    grp.add(pane);
+    det.geometry=occupiedTrim(c.type,VT[c.type],c.id,g.bare);
+    det.userData.exterior={pane,trim:det.geometry,bare:g.bare};
+  }
   c.m = { grp, tail, il, ir }; if (c.service) dressService(c);
 }
 const wheels = new T.InstancedMesh(WHEEL_GEO, MAT.wheel, 1300);

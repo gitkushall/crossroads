@@ -1,5 +1,7 @@
+import { paintRoute } from './islandMap.js';
+import { chart } from '../../shared/island.js';
 import * as T from 'three';
-import { $, DS, PI, VIS, clamp, rnd } from '../../shared/layout.js';
+import { $, DS, PI, clamp, rnd } from '../../shared/layout.js';
 import { sky3, state } from '../../shared/state.js';
 import { VT } from '../../shared/vehicles.js';
 import { CAR_CL, IND_ON, TR, smooth } from '../cars/carModels.js';
@@ -42,10 +44,10 @@ export function drawDial(w, night) {
   arrow(264, -1, w.m.il.material === IND_ON); arrow(376, 1, w.m.ir.material === IND_ON); dialT.needsUpdate = true;
 }
 const navC = document.createElement('canvas'); navC.width = 480; navC.height = 280; const navG = navC.getContext('2d'), navT = new T.CanvasTexture(navC); navT.encoding = T.sRGBEncoding;
-export function drawNav(w, night) { // heading-up map of the real junction with this car's route
+export function drawNav(w, night) { // heading-up map of the island with this car's route
   const g = navG, dark = night > .3, k = 2.1; g.fillStyle = dark ? '#10161d' : '#dfe4dc'; g.fillRect(0, 0, 480, 280); g.save(); g.translate(240, 196); g.rotate(-PI / 2 - w.h); g.scale(k, k); g.translate(-w.cx, -w.cz);
-  g.fillStyle = dark ? '#1a222b' : '#cdd3c8'; for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) g.fillRect(x * (33 + i * 34) - 14, z * (33 + j * 34) - 14, 28, 28);
-  g.strokeStyle = dark ? '#3d4a57' : '#ffffff'; g.lineWidth = 15; g.beginPath(); g.moveTo(-VIS, 0); g.lineTo(VIS, 0); g.moveTo(0, -VIS); g.lineTo(0, VIS); g.stroke();
+  chart(g,dark);
+  if(state.player?.car===w) paintRoute(g);
   const P = w.path; if (P) { g.strokeStyle = '#2f8cff'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w.cx, w.cz); for (let i = Math.max(0, Math.ceil(w.s / DS)); i < Math.min(P.n, w.s / DS + 420); i += 4) g.lineTo(P.X[i], P.Z[i]); g.stroke(); } g.restore();
   g.fillStyle = '#2f8cff'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(240, 178); g.lineTo(254, 212); g.lineTo(240, 204); g.lineTo(226, 212); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = 'rgba(12,16,20,.88)'; g.fillRect(0, 0, 480, 42); g.fillStyle = '#f1f4f6'; g.textBaseline = 'middle'; g.font = '600 22px Overpass,sans-serif'; g.textAlign = 'left'; g.fillText($('#hourV').textContent, 16, 22); g.textAlign = 'right'; g.fillText(sky3.rain > .3 ? '9°C  Rain' : dark ? '12°C' : '18°C', 464, 22);
@@ -157,7 +159,7 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
   for (const s of [-1, 1]) limb(me, shoulder(s), elbow(s), .058, .046, SHIRT);
   { const p = [[ex - .2, hip + .52, ez - .2], [ex - .07, hip + .36, ez - .09], [ex - .065, hip + .2, ez + .03], [ex - .1, hip + .05, ez + .17]]; for (let i = 0; i < 3; i++) limb(me, p[i], p[i + 1], .012, .012, 0x1b1c1e); } // seat belt
   const add = (b, m, k = 5) => { const o = new T.Mesh(boxUV(b.build(), k), m); o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
-  add(soft, intMat, 6); add(cloth, clothMat, 14); add(gloss, glossMat); add(metal, trimMat); add(me, clothMat, 10);
+  add(soft, intMat, 6); add(cloth, clothMat, 14); add(gloss, glossMat); add(metal, trimMat); const driver = [add(me, clothMat, 10)];
   // ---- steering wheel and hands (these turn)
   const wheel = new T.Group(), wb = new GB(), wm = new GB(), hb = new GB();
   wb.put(new T.TorusGeometry(R, .0155, 14, 56).toNonIndexed(), 0, 0, 0, PI / 2, 1, 1, 1, 0x222326);
@@ -172,10 +174,10 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
     for (let i = 0; i < 4; i++) { const k = -.034 + i * .0205, q = .0098 - (i === 3 ? .0015 : 0); limb(hb, P(-.022, .03, k), P(.01, .034, k), .011, q, SKIN); limb(hb, P(.01, .034, k), P(.029, .012, k), q, q * .95, SKIN); limb(hb, P(.029, .012, k), P(.024, -.012, k), q * .95, q * .85, SKIN); }
     limb(hb, P(-.032, .0, .012), P(-.028, -.018, -.016), .0135, .0115, SKIN); limb(hb, P(-.028, -.018, -.016), P(-.02, -.02, -.044), .0112, .0095, SKIN);
     return new T.Vector3(...P(-.055, .012, .055)); });
-  for (const [b, m] of [[wb, intMat], [wm, trimMat], [hb, skinMat]]) { const o = new T.Mesh(b === wb ? boxUV(b.build(), 8) : b.build(), m); o.castShadow = o.receiveShadow = true; wheel.add(o); }
+  for (const [b, m] of [[wb, intMat], [wm, trimMat], [hb, skinMat]]) { const o = new T.Mesh(b === wb ? boxUV(b.build(), 8) : b.build(), m); o.castShadow = o.receiveShadow = true; wheel.add(o); if (b === hb) driver.push(o); }
   const tilt = new T.Group(); tilt.position.set(wx, wy, ez); tilt.rotation.z = tiltA; tilt.add(wheel); grp.add(tilt);
   const armG = new GB(), seg = (y0, y1, r0, r1, c) => armG.put(new T.CylinderGeometry(r1, r0, y1 - y0, 22, 1).toNonIndexed(), 0, (y0 + y1) / 2, 0, 0, 1, 1, 1, c); seg(0, .8, .047, .034, SHIRT); seg(.78, .84, .037, .036, 0x3c4b5c); seg(.82, 1.02, .027, .023, SKIN);
-  const arm = armG.build(), arms = [-1, 1].map(() => { const m = new T.Mesh(arm, skinMat); m.castShadow = m.receiveShadow = true; grp.add(m); return m; });
+  const arm = armG.build(), arms = [-1, 1].map(() => { const m = new T.Mesh(arm, skinMat); m.castShadow = m.receiveShadow = true; grp.add(m); driver.push(m); return m; });
   // ---- mirrors
   const mir = new T.Group(); mir.position.set(Math.min(ex + .47, xf - tf + .12), roof - .085, ez + .3); mir.rotation.y = Math.atan2(ex - mir.position.x, ez - mir.position.z); mir.visible = !big;
   const shellM = new T.Mesh(rb(.25, .028, .072, .012, .008), glossMat2); shellM.position.set(0, -.036, -.016); mir.add(shellM);
@@ -192,7 +194,7 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
       void main(){ float a = 0.; for (int i = 0; i < 2; i++) { vec2 p = u * sz * (i == 0 ? 38. : 21.) + float(i) * 7.3, c = floor(p); float r = h(c), life = fract(t * .55 + r * 5.); vec2 q = fract(p) - .5 - (vec2(h(c + 3.1), h(c + 8.7)) - .5) * .5; float d = length(q) / (.1 + .16 * r);
         a += smoothstep(1., .55, d) * (.25 + .75 * smoothstep(0., 1., q.y / .2 + .5)) * step(.45, r) * (1. - life); } gl_FragColor = vec4(vec3(lit), min(a, 1.) * .38 * wet); }` }));
   drops.rotation.y = PI / 2; drops.position.set(.01, sh / 2, 0); scr.add(drops); drops.renderOrder = 5;
-  return INT[key] = { grp, wheel, tilt, grips, arms, wipers, drops, eye: new T.Vector3(ex, ey, ez), mir: mir.position.clone(), elbows: [-1, 1].map(s => new T.Vector3(...elbow(s))),
+  return INT[key] = { grp, driver, wheel, tilt, grips, arms, wipers, drops, eye: new T.Vector3(ex, ey, ez), mir: mir.position.clone(), elbows: [-1, 1].map(s => new T.Vector3(...elbow(s))),
     hole: [[-1, 0, 0, back - .02], [1, 0, 0, -(xf - .005)], [0, -1, 0, floor - .06], [0, 1, 0, -(roof + .3)], [0, 0, 1, -(hw + .004)], [0, 0, -1, -(hw + .004)]].map(([x, y, z, d]) => new T.Plane(new T.Vector3(x, y, z), d)) };
 }
 // the painted body is a solid shape: cut a cabin-sized hole in the one we are sitting in
@@ -205,6 +207,10 @@ export function seat(c) { // put the interior into the car we are sitting in, or
   state.hidden = null;
   if (c) {
     const [body, det] = c.m.grp.children, was = body.material; state.hidden = c; c.m.grp.add(interiorOf(c).grp); body.material = hollow(was); det.castShadow = false; if (c.type === 'bus') det.visible = false;
-    seat.undo = () => { body.material = was; det.castShadow = det.visible = true; };
+    const exterior=det.userData.exterior;
+    if(exterior) { exterior.pane.visible=false; det.geometry=exterior.bare; }
+    seat.undo = () => {
+      if(exterior) { exterior.pane.visible=true; det.geometry=exterior.trim; }
+      body.material = was; det.castShadow = det.visible = true; };
   }
 }

@@ -1,9 +1,14 @@
+import { updateDistricts } from './world/districts.js';
+import { updateMap, mapOpen } from './view/islandMap.js';
+import { buildHarbour } from './world/harbour.js';
 // Everything you can see (and the street sounds). Reads src/shared, never src/gameplay.
 import { walkOf } from '../shared/signals.js';
 import { cars, peds, shops, sky3, state } from '../shared/state.js';
 import { provide } from '../shared/visuals.js';
 import { drawCars, makeCarMesh, removeCarMesh } from './cars/carMeshes.js';
 import { IND_ON } from './cars/carModels.js';
+import { drawDamage, forgetDamage } from './cars/damage.js';
+import { drawDoors } from './cars/doors.js';
 import { drawServiceLights } from './cars/serviceCars.js';
 import { camera, renderer, scene } from './core/renderer.js';
 import { drawPeds } from './people/draw.js';
@@ -14,24 +19,25 @@ import { createStreetAudio } from './sound/street.js';
 import { atmosphere } from './view/atmosphere.js';
 import { applyView, rearView, resize, toScreen } from './view/camera.js';
 import { buildCity } from './world/city.js';
+import { buildGarages } from './world/garage.js';
 import { buildFurniture, pedHeads } from './world/furniture.js';
 import { buildMarkings, buildRoads, buildSidewalks } from './world/roads.js';
 import { drawSignals } from './world/signalLights.js';
-import { buildTrees } from './world/trees.js';
+import { buildTrees, cullTrees } from './world/trees.js';
 import { buildNight, drawMirror, drawNight, updateSky } from './world/weather.js';
 
-provide({ addCar: makeCarMesh, removeCar: removeCarMesh, addPerson: makePedMesh, removePerson: removePersonMesh, showPerson, giveBag, toScreen });
+provide({ updateMap, mapOpen, addCar: makeCarMesh, removeCar: c => { forgetDamage(c); removeCarMesh(c); }, addPerson: makePedMesh, removePerson: removePersonMesh, showPerson, giveBag, toScreen });
 const updateSound = createStreetAudio({ camera, cars, peds, shops, pedHeads, walkOf, indicatorOn: IND_ON, heelPhase: .5, isPaused: () => state.speed === 0 });
 
 // Builds the city once. Must also fill shared WALLS, PARKED, HOME, shops and posts, because the physics uses them.
 export function build() {
   buildRoads(); buildSidewalks(); buildMarkings(); buildFurniture();
-  const { plant, tree } = buildTrees(); buildCity(tree, staffShop); plant(); buildNight(); resize();
+  const { plant, tree } = buildTrees(); buildCity(tree, staffShop); buildHarbour(tree); plant(); buildGarages(); buildNight(); resize();
 }
 // Draws one picture. dt = seconds since the last one.
 export function draw(dt) {
-  adaptRes(dt * 1000); updateSky(Math.min(.1, dt)); atmosphere();
-  drawCars(); drawServiceLights(); drawPeds(); applyView(Math.min(.1, dt)); drawStaff(); drawSignals(); drawNight(); rearView(); drawMirror();
+  adaptRes(dt * 1000); updateSky(Math.min(.1, dt)); updateDistricts(); atmosphere();
+  drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt)); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); rearView(); drawMirror();
   updateSound(state.ride, sky3); renderer.render(scene, camera);
 }
 // keep motion smooth: trade a little sharpness for frame rate when the machine falls behind

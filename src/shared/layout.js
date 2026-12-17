@@ -7,7 +7,7 @@ export const PI = Math.PI;
 
 // ---------- layout (metres). x = east, z = south, y = up ----------
 export const LW = 3.5, HALF = 7, SWALK = 4, SIDE = HALF + SWALK, CURB_R = 5;
-export const CW_IN = 12.5, CW_OUT = 16.5, CW_MID = 14.5, STOP = 18, ARC = 12, ARM = 260, VIS = 460, BOX = 12.5;
+export const CW_IN = 12.5, CW_OUT = 16.5, CW_MID = 14.5, STOP = 18, ARC = 12, ARM = 408, VIS = 460, BOX = 12.5;
 export const LANES = [1.75, 5.25];
 export const CURB_HEIGHT = .15, PAINT_HEIGHT = .014, RAMP = 1.35, FLARE = .45;
 export const SHOP_FLOOR = .085, PLAZA = .02;

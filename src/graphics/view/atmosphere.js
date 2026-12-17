@@ -1,7 +1,6 @@
 // Haze, shadows and street lamps follow whoever we are looking through.
 import { smooth01 } from '../../shared/layout.js';
 import { sky3, state } from '../../shared/state.js';
-import { scene } from '../core/renderer.js';
 import { sun } from '../world/environment.js';
 import { LAMPS } from '../world/furniture.js';
 import { rainMesh, spots, sunDir } from '../world/weather.js';
@@ -17,7 +16,6 @@ function streetLights() { // riding: six real lights hop to the lamps nearest th
 }
 export function atmosphere() {
   streetLights(); // haze hides the far end of the street at eye level; shadows follow the viewer
-  const near = state.ride ? 110 : 260, far = state.ride ? 400 : 900; scene.fog.near = near - near * .65 * sky3.rain; scene.fog.far = far - far * .4 * sky3.rain;
   const w = state.ride && state.ride.who, x = w ? Math.round((w.cx != null ? w.cx : w.x) / 8) * 8 : 0, z = w ? Math.round((w.cz != null ? w.cz : w.z) / 8) * 8 : 0;
   sun.target.position.set(x, 0, z); sun.position.copy(sunDir); sun.position.x += x; sun.position.z += z;
   rainMesh.material.uniforms.dry.value = state.ride && state.ride.inside ? (state.ride.role === 'car' ? state.ride.who.L > 7 ? 2.4 : 1.9 : state.ride.who.umb ? 1 : .3) : 0;

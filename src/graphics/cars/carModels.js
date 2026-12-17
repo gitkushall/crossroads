@@ -1,3 +1,4 @@
+import { commercialTrim } from './trim.js';
 import { VT } from '../../shared/vehicles.js';
 import * as T from 'three';
 import { PI } from '../../shared/layout.js';
@@ -73,8 +74,8 @@ const makeWheel = fine => {
 export const WHEEL_GEO = makeWheel(true), WHEEL_LOW = makeWheel(false);
 function makeCarGeo(t) {
   const c = VT[t], L = c.L, W = c.W, body = new GB(), det = new GB(), tail = new GB(), head = new GB(), il = new GB(), ir = new GB();
-  const GLASS = 0x10161c, TYRE = 0x151515, LIGHT = 0xe9edf0, cl = t === 'bus' || t === 'truck' ? .38 : CAR_CL;
-  let lh;
+  const GLASS = 0x24343f, TYRE = 0x151515, LIGHT = 0xe9edf0, cl = t === 'bus' || t === 'truck' ? .38 : CAR_CL;
+  let lh, glass=null;
   if (t === 'bus') {
     body.add(rbox(L, W, c.hb, .4, .08), TR(0, cl, 0));
     det.add(rbox(L + .03, W + .03, 1.05, .41, .04), TR(0, cl + 1.35, 0), GLASS);
@@ -93,7 +94,7 @@ function makeCarGeo(t) {
   } else {
     body.add(bodyShell(c), TR(0, 0, 0));
     const top = cl + c.hb, cw = W - .2, hw = cw / 2, tw = hw * .86, xf = c.co + c.cl / 2, xr = c.co - c.cl / 2, yt = top + c.ch - .02;
-    det.add(cabin(c.cl, cw, c.ch, c.tf, c.tr), TR(c.co, top + c.ch / 2 - .02, 0), GLASS);
+    glass = cabin(c.cl,cw,c.ch,c.tf,c.tr).translate(c.co,top+c.ch/2-.02,0);
     const rl = c.cl - c.tf - c.tr + .06;
     body.add(rbox(rl, tw * 2 + .05, .07, .14, .03), TR(c.co + (c.tr - c.tf) / 2, yt - .035, 0));
     for (const sz of [-1, 1]) {
@@ -110,7 +111,7 @@ function makeCarGeo(t) {
     // grille, lower intakes, bumpers, number plates
     det.box(L / 2 - .02, c.hf - .25, 0, .06, .13, W * .42, 0x0d0e10); det.box(L / 2 - .01, cl + .12, 0, .05, .11, W * .66, 0x121315);
     det.box(-L / 2 + .02, cl + .1, 0, .06, .12, W * .7, 0x17181a);
-    det.box(L / 2 + .015, cl + .2, 0, .02, .11, .46, 0xeeeee8); det.box(-L / 2 - .005, cl + .34, 0, .02, .11, .46, 0xeeeee8);
+    det.box(L / 2 + .015, cl + .2, 0, .02, .11, .46, 0xeeeee8); det.box(-L / 2 - .005, cl + .34, 0, .02, .11, .46, 0xf1b52f);
     if (t === 'pickup') det.box(-L / 2 + 1.15, top + .006, 0, 1.95, .02, W - .36, 0x202122);
     if (t === 'taxi') { det.box(c.co + .1, top + c.ch + .1, 0, .28, .18, .75, 0xf7f7f2); det.box(c.co + .1, top + c.ch + .2, 0, .3, .02, .77, 0x1a1a1a); }
     lh = c.hf - .2;
@@ -125,12 +126,15 @@ function makeCarGeo(t) {
   const ind = (b, sz) => { b.box(L / 2 - .035, lh - .11, sz * (W / 2 - .32), .1, .05, .34, 0xffffff); b.box(-L / 2 + .03, ly - .11, sz * (W / 2 - .33), .1, .06, .34, 0xffffff); b.box(L / 2 - 1.5, lh - .02, sz * (W / 2 + .003), .2, .06, .02, 0xffffff); };
   ind(il, -1); ind(ir, 1);
   c.lh = lh; c.lt = ly;
-  return { head: head.build(), body: body.build(), detail: det.build(), tail: tail.build(), il: il.build(), ir: ir.build() };
+  commercialTrim(det,t,c);
+  const bare=det.build();
+  if(glass) det.add(glass,new T.Matrix4(),GLASS);
+  return { glass, bare, head: head.build(), body: body.build(), detail: glass ? det.build() : bare, tail: tail.build(), il: il.build(), ir: ir.build() };
 }
 export const CARGEO = {}; for (const t in VT) CARGEO[t] = makeCarGeo(t);
 const paintCache = new Map();
 export function paintMat(h) {
-  if (!paintCache.has(h)) paintCache.set(h, new T.MeshPhysicalMaterial({ color: col(h), metalness: .4, roughness: .4, clearcoat: 1, clearcoatRoughness: .06 }));
+  if (!paintCache.has(h)) paintCache.set(h, new T.MeshPhysicalMaterial({ color: col(h), metalness: .48, roughness: .32, clearcoat: .86, clearcoatRoughness: .14 }));
   return paintCache.get(h);
 }
 export const TAIL_OFF = new T.MeshStandardMaterial({ color: col(0x5a0b0b), roughness: .3 });
