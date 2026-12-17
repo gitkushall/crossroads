@@ -15,7 +15,8 @@ function detailed(geo, painted) { // enough points to bend; kept, because many c
 const paintOf = m => { let s = scuffed.get(m); if (!s) { s = m.clone(); s.vertexColors = true; s.roughness = Math.max(.5, m.roughness); s.clearcoat = (m.clearcoat || 0) * .5; scuffed.set(m, s); } return s; };
 const open = new WeakMap(); // the same paint with a hole for the cabin, for the car we are sitting in
 const cut = m => { let s = open.get(m); if (!s) { s = m.clone(); s.clippingPlanes = holePlanes; s.clipIntersection = true; s.clipShadows = true; open.set(m, s); } return s; };
-function wearPaint(c) { const m = paintMat(c.paint), worn = c.dents && c.dents.length ? paintOf(m) : m; c.m.grp.children[0].material = state.hidden === c ? cut(worn) : worn; }
+export const wornPaint = c => { const m = paintMat(c.paint); return c.dents && c.dents.length ? paintOf(m) : m; };
+function wearPaint(c) { const worn = wornPaint(c); c.m.grp.children[0].material = state.hidden === c ? cut(worn) : worn; }
 const noise = (x, y, z) => { const v = Math.sin(x * 12.99 + y * 78.23 + z * 37.72) * 43758.55; return v - Math.floor(v); };
 const wave = (x, y, z) => Math.sin(x * 4.1 + z * 2.9) * .5 + Math.sin(y * 5.3 - x * 2.7 + 1) * .3 + Math.sin(z * 6.1 + y * 3.1) * .3;
 function bend(geo, dents, scrape, painted) {
@@ -37,7 +38,7 @@ function repaint(c) {
   const m = c.m, parts = m.parts ||= m.grp.children.filter(o => o.isMesh && !o.userData.cabin).slice(0, 7).map(o => ({ o, geo: o.geometry, trim: o.userData.exterior && o.userData.exterior.trim }));
   m.dentId = c.dentId; const dents = c.dents || [];
   parts.forEach((p, i) => {
-    if (p.made) { p.made.dispose(); p.made = null; } const ext = p.o.userData.exterior, inside = ext && p.o.geometry === ext.bare, base = p.trim || p.geo;
+    if (p.made) { p.made.dispose(); p.made = null; } const ext = p.o.userData.exterior, inside = ext && p.o.geometry === ext.bare, base = dents.length && ext && c.cockpit ? ext.bare : p.trim || p.geo;
     if (!dents.length) { if (ext) ext.trim = base; if (!inside) p.o.geometry = base; p.o.visible = true; return; }
     p.made = bend(base, dents, i < 2, i === 0); if (ext) ext.trim = p.made; if (!inside) p.o.geometry = p.made;
   });

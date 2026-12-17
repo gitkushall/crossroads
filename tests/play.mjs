@@ -11,11 +11,11 @@ const putCar = (x, z, h, v = 0) => p.evaluate(([x, z, h, v]) => { const c = __ga
 await wait(800); await shot('menu'); await p.click('#play'); await wait(900); let s = await look(); await shot('foot'); check('starts on foot', s.mode === 'walk', JSON.stringify(s));
 await hold(['KeyW'], 1500); let t = await look(); check('walks', Math.hypot(t.x - s.x, t.z - s.z) > 1.2, JSON.stringify(t));
 await put(t.cx - 1, t.cz + 1.5); await wait(250); check('prompt by the car', (await p.textContent('#prompt')).includes('Get in'));
-await p.keyboard.press('KeyE'); await wait(700); s = await look(); check('gets in', s.mode === 'drive'); await shot('car');
+await p.keyboard.press('KeyE'); await wait(9000); s = await look(); check('gets in', s.mode === 'drive'); await shot('car');
 await hold(['KeyW'], 1500); t = await look(); check('drives off', s.cx - t.cx > 2, JSON.stringify(t)); await p.keyboard.press('KeyC'); await hold(['KeyW', 'KeyD'], 900); await shot('chase'); await hold(['Space'], 2500);
-s = await look(); check('stops', Math.abs(s.v) < .1, JSON.stringify(s)); await p.keyboard.press('KeyE'); await wait(800); t = await look(); check('gets out', t.mode === 'walk'); await shot('out');
+s = await look(); check('stops', Math.abs(s.v) < .1, JSON.stringify(s)); await p.keyboard.press('KeyE'); await wait(6000); t = await look(); check('gets out', t.mode === 'walk'); await shot('out');
 // solid things: fast car straight at a wall, a tree, a parked car, a moving-traffic car and a person
-await p.evaluate(() => { const P = __game.state.player; P.me.x = P.car.cx; P.me.z = P.car.cz + 1.6; }); await p.keyboard.press('KeyE'); await wait(700);
+await p.evaluate(() => { const P = __game.state.player; P.me.x = P.car.cx; P.me.z = P.car.cz + 1.6; }); await p.keyboard.press('KeyE'); await wait(9000);
 const w = await p.evaluate(() => { const G = __game, w = G.WALLS.filter(w => w[0] > 11 && w[0] < 15 && w[1] > 20 && w[3] - w[1] > 8 && w[3] < 160)[0]; return w; });
 const inside = () => p.evaluate(() => { const { WALLS, state } = __game, q = state.player.car.pts; let m = 0; for (let i = 0; i < 16; i += 2) for (const w of WALLS) m = Math.max(m, Math.min(q[i] - w[0], w[2] - q[i], q[i + 1] - w[1], w[3] - q[i + 1])); return m; });
 await p.evaluate(() => { document.querySelector('#crowd').value = .2; document.querySelector('#crowd').dispatchEvent(new Event('input')); });

@@ -3,7 +3,7 @@ import { start, game, state, cars, peds, run, check, done, input, emergency } fr
 import { GARAGES } from '../src/shared/solids.js';
 import { nearestGarage } from '../src/gameplay/player/garage.js';
 GARAGES.push({ x: -70, z: 25, nx: 0, nz: -1, name: 'Test Garage' }); start();
-const P = game.play('hatch', 0x8e1717); P.me.x = P.car.cx - 1.4; P.me.z = P.car.cz; input.test.press('use'); run(1); check('in the car', P.mode === 'drive');
+const P = game.play('hatch', 0x8e1717); P.me.x = P.car.cx - 1.4; P.me.z = P.car.cz; input.test.press('use'); run(9); check('in the car', P.mode === 'drive');
 const put = (x, z, h, v) => Object.assign(P.car, { cx: x, cz: z, h, vx: Math.cos(h) * v, vz: Math.sin(h) * v, v, twist: 0, wheel: 0 }), E = () => { const i = emergency.incident(); return i && i.stage; };
 for (const v of [1.5, 5, 10, 18]) { P.car.hurt = 0; P.car.dents = []; put(-8, 30, Math.PI, v); run(1.5); console.log(`     wall at ${v} m/s: ${Math.round(P.car.hurt * 100)}% damage, ${P.car.dents.length} dents`); }
 check('a fast crash does real damage', P.car.hurt > .5 && P.car.dents.length > 0);

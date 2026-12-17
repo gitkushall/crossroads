@@ -25,6 +25,7 @@ function knock(x, z, f, level, len) {
   g.gain.setValueAtTime(l, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); n.connect(q); q.connect(g); n.start(t, Math.random() * .4, len);
 }
 export const thud = (k, x, z) => knock(x, z, 260 + 500 * k, .5 + .9 * k, .16 + .2 * k);
+export const latch = (x, z) => { knock(x, z, 1500, .3, .05); };
 export const door = (x, z) => { knock(x, z, 420, .6, .12); };
 export function till() { if (!audible()) return; const t = ac.currentTime; [988, 1319].forEach((f, i) => { const g = ac.createGain(), o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f; g.connect(out); o.connect(g); envelope(g, .1 * volume(), t + i * .09, .06); o.start(t + i * .09); o.stop(t + .4); }); }
 const sirens = new Map();

@@ -4,6 +4,7 @@ import { walkOf } from '../../shared/signals.js';
 import { WALLS } from '../../shared/solids.js';
 import { cars, peds, state } from '../../shared/state.js';
 import { cam, clearView, goal } from './orbit.js';
+import { film } from './film.js';
 import { fade } from '../ui/fade.js';
 
 function choose(role, not) { // someone with a whole trip ahead of them
@@ -34,12 +35,13 @@ export function rideLabel() {
   else { const n = w.wp[w.i]; what = w.crossing ? (walkOf(w.crossArm) === 'walk' ? 'Crossing' : 'Crossing, hurry up') : n && n.cross != null && w.sp < .25 ? 'Waiting to cross' : 'Walking'; }
   $('#rWhat').textContent = what;
 }
-function clearView3(x, z, a, d) { // pull the camera in when a wall is in the way
+export function clearView3(x, z, a, d) { // pull the camera in when a wall is in the way
   for (let t = .6; t < d; t += .2) { const px = x - Math.cos(a) * t, pz = z - Math.sin(a) * t; if (WALLS.some(w => px > w[0] - .25 && px < w[2] + .25 && pz > w[1] - .25 && pz < w[3] + .25)) return Math.max(.8, t - .2); }
   return d;
 }
 // Where the viewer's eyes are. Graphics turns state.view into a real camera.
-export function rideView(dt) {
+export function rideView(dt) { lookThrough(dt); state.view = film(state.view); }
+function lookThrough(dt) {
   const R = state.ride, w = R.who, car = R.role === 'car';
   const over = state.player ? false : car ? cars.indexOf(w) < 0 || w.s > w.path.len - 70 : peds.indexOf(w) < 0 || w.i >= w.wp.length - 1 && Math.hypot(w.x, w.z) > 85;
   if (over && !R.swap) { R.swap = true; fade(() => { if (state.ride === R && !board(R.role, w)) leaveRide(); }); }
