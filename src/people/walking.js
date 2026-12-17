@@ -1,0 +1,173 @@
+import { state, peds, cars } from '../state.js';
+import { rnd, pick, ARC, CURB_R, HALF, rot, CW_IN, CW_OUT, SIDE, clamp } from '../core/layout.js';
+import { scene } from '../core/renderer.js';
+import { postsNear } from '../world/furniture.js';
+import { walkOf } from '../traffic/signals.js';
+import { EYES, makePedMesh } from './model.js';
+import { pedRoute, planVisit, purchase } from './routes.js';
+import { walkingStyle, movePose } from './gait.js';
+
+const roomAt = (x, z) => !peds.some(o => Math.hypot(o.x - x, o.z - z) < .95) && !postsNear(x, z).some(o => Math.hypot(o.x - x, o.z - z) < o.rad + .4);
+export function spawnPed(init) {
+  const wp = pedRoute();
+  const r = Math.random(), age = r < .07 ? 'kid' : r < .2 ? 'old' : 'adult', fem = Math.random() < .5;
+  const p = { wp, i: 1, x: wp[0].x, z: wp[0].z, vx: 0, vz: 0, h: 0, crossing: false, crossArm: -1, react: rnd(.3, 1.8), phase: rnd(0, 6),
+    age, fem, eye: pick(EYES), seed: rnd(0, 100),
+    size: age === 'kid' ? rnd(.6, .76) : (fem ? rnd(.9, 1.0) : rnd(.97, 1.08)) * (age === 'old' ? .97 : 1),
+    speed: age === 'old' ? rnd(.85, 1.15) : age === 'kid' ? rnd(1.0, 1.4) : rnd(1.1, 1.6), lean: age === 'old' ? rnd(.08, .2) : rnd(0, .04) };
+  if (init) {
+    const segs = []; for (let i = 1; i < wp.length; i++) if (!wp[i].endCross) segs.push(i);
+    for (let n = 0; n < 12; n++) {
+      const i = pick(segs), f = Math.random();
+      p.i = i; p.x = wp[i - 1].x + (wp[i].x - wp[i - 1].x) * f; p.z = wp[i - 1].z + (wp[i].z - wp[i - 1].z) * f;
+      if (roomAt(p.x, p.z)) break;
+    }
+  }
+  if (!roomAt(p.x, p.z)) return null;
+  makePedMesh(p); walkingStyle(p); planVisit(p,init);
+  const w = wp[p.i]; p.h = Math.atan2(w.z - p.z, w.x - p.x);
+  peds.push(p); return p;
+}
+function keepClear(p, dt) { // people step around a vehicle body instead of walking through it
+  for (const c of cars) {
+    const dx = p.x - c.cx, dz = p.z - c.cz;
+    if (dx * dx + dz * dz > 64) continue;
+    const ch = Math.cos(c.h), sh = Math.sin(c.h), a = dx * ch + dz * sh, b = -dx * sh + dz * ch;
+    const ea = c.L / 2 + .3 - Math.abs(a), eb = c.W / 2 + .3 - Math.abs(b);
+    if (ea <= 0 || eb <= 0) continue;
+    if (ea < eb) { const na = Math.sign(a) || 1; p.x += ch * na * ea; p.z += sh * na * ea; }
+    else { const nb = Math.sign(b) || 1; const e = (a > 0 && c.v < .5 ? 1 : -1) * 1.3 * dt; p.x += -sh * nb * eb + ch * e; p.z += ch * nb * eb + sh * e; } // round the nearer end of a stopped car, behind a moving one
+  }
+}
+const bodyR = p => .27 * p.size;
+function intoRoad(x, z) { // metres past the kerb line (negative = on the pavement)
+  const ax = Math.abs(x), az = Math.abs(z);
+  return ax < ARC && az < ARC ? Math.hypot(ARC - ax, ARC - az) - CURB_R : HALF - Math.min(ax, az);
+}
+function timeToTouch(rx, rz, vx, vz, R) { // r: from me to them, v: my speed relative to them
+  const c = rx * rx + rz * rz - R * R, b = rx * vx + rz * vz;
+  if (c <= 0) return b > 0 ? 0 : 1e9;
+  const a = vx * vx + vz * vz, q = b * b - a * c;
+  return b <= 0 || q <= 0 ? 1e9 : (b - Math.sqrt(q)) / a;
+}
+const TURNS = [0, .22, -.22, .48, -.48, .82, -.82, 1.3, -1.3, 1.9, -1.9], PACES = [1, .62, .28];
+// Look a few seconds ahead, try a fan of directions and speeds, and take the cheapest one.
+function steer(p, tx, tz) {
+  const bold = 1 / (1 + 2.5 * (p.pushy || 0)), want = Math.hypot(tx, tz), dir = Math.atan2(tz, tx), near = [];
+  const mine = state.ride && state.ride.inside && state.ride.who === p;
+  for (const o of peds) if (o !== p) {
+    const x = o.x - p.x, z = o.z - p.z; if (x * x + z * z > 20) continue;
+    const roomy = mine || state.ride && state.ride.inside && state.ride.who === o;
+    near.push([x, z, o.vx, o.vz, bodyR(p) + bodyR(o) + (roomy ? .4 : .1), o.still ? 1 : 2, bold * (p.crossing && !o.crossing ? .5 : 1)]); // a walker will do half the dodging
+  }
+  for (const o of postsNear(p.x, p.z)) near.push([o.x - p.x, o.z - p.z, 0, 0, o.rad + bodyR(p) + .08, 1, 1]);
+  const boxes = p.crossing ? cars.filter(c => Math.abs(c.cx - p.x) < 7 && Math.abs(c.cz - p.z) < 7).map(c => [c.cx, c.cz, Math.cos(c.h), Math.sin(c.h), c.L / 2 + .35, c.W / 2 + .35, c.v]) : [];
+  let best = 1e9, bx = 0, bz = 0;
+  const test = (vx, vz, extra) => {
+    let cost = extra + Math.hypot(vx - tx, vz - tz) + .3 * Math.hypot(vx - p.vx, vz - p.vz);
+    for (const [x, z, ox, oz, R, share, w] of near) {
+      const ux = share === 2 ? 2 * vx - p.vx - ox : vx - ox, uz = share === 2 ? 2 * vz - p.vz - oz : vz - oz;
+      const s = timeToTouch(x, z, ux, uz, R);
+      if (s < 3) cost += w * (s <= 0 ? 4 + 3 * (vx * x + vz * z) / (Math.hypot(x, z) || 1) : Math.min(7, 1.5 * (1 / s - 1 / 3)));
+      if (cost >= best) return;
+    }
+    const nx = p.x + vx * .7, nz = p.z + vz * .7;
+    for (const [cx, cz, ch, sh, hl, hw, cv] of boxes) for (const s of [.35, .9, 1.6]) {
+      const x = p.x + vx * s - cx - ch * cv * s, z = p.z + vz * s - cz - sh * cv * s;
+      if (Math.abs(x * ch + z * sh) < hl && Math.abs(z * ch - x * sh) < hw) { cost += 3.2 - s; break; }
+    }
+    if (p.crossing) { const l = rot(-p.crossArm, nx, nz)[1]; cost += 5 * Math.max(0, CW_IN + .2 - l, l - CW_OUT - .05); }
+    else cost += 6 * Math.max(0, intoRoad(nx, nz) + .35) + (p.wp[p.i].visit ? 0 : 4 * Math.max(0, Math.min(Math.abs(nx), Math.abs(nz)) - SIDE - .4));
+    if (cost < best) { best = cost; bx = vx; bz = vz; }
+  };
+  for (const a of TURNS) for (const k of PACES) test(Math.cos(dir + a) * want * k, Math.sin(dir + a) * want * k, a < 0 ? .07 : 0); // on a tie, pass on the right
+  test(0, 0, .15);
+  p.goX = bx; p.goZ = bz;
+}
+const claim = p => p.still ? .3 : (p.crossing ? 2.5 : 1) + 2 * (p.pushy || 0); // who gives way: people waiting make room for people coming through
+function push(p, x, z, deep, cap, share = 1) { // x,z: unit vector away from the thing touched
+  const m = Math.min(deep, cap); p.x += x * m; p.z += z * m;
+  const into = p.vx * x + p.vz * z; if (into < 0) { p.vx -= x * into * share; p.vz -= z * into * share; }
+}
+function keepApart(dt) { // bodies are solid: whatever the steering did, nobody overlaps
+  for (let i = 0; i < peds.length; i++) { const a = peds[i];
+    for (let j = i + 1; j < peds.length; j++) { const b = peds[j], x = b.x - a.x, z = b.z - a.z, R = bodyR(a) + bodyR(b);
+      if (x > R || x < -R || z > R || z < -R) continue;
+      const d = Math.hypot(x, z); if (d >= R) continue;
+      const ux = d > 1e-4 ? x / d : 1, uz = d > 1e-4 ? z / d : 0, fa = claim(b) / (claim(a) + claim(b));
+      push(a, -ux, -uz, (R - d) * fa, 2 * dt, fa); push(b, ux, uz, (R - d) * (1 - fa), 2 * dt, 1 - fa);
+    }
+  }
+  for (const p of peds) {
+    for (const o of postsNear(p.x, p.z)) { const x = p.x - o.x, z = p.z - o.z, R = o.rad + bodyR(p), d = Math.hypot(x, z); if (d < R && d > 1e-4) push(p, x / d, z / d, R - d, 2.5 * dt); }
+    const over = p.crossing ? 0 : intoRoad(p.x, p.z) + .2; // a crowd at the kerb never shoves anyone into the road
+    if (over > 0) { const ax = Math.abs(p.x), az = Math.abs(p.z); let x, z;
+      if (ax < ARC && az < ARC) { const d = Math.hypot(ARC - ax, ARC - az); x = (ARC - ax) / d * Math.sign(p.x); z = (ARC - az) / d * Math.sign(p.z); }
+      else if (ax < az) { x = Math.sign(p.x) || 1; z = 0; } else { x = 0; z = Math.sign(p.z) || 1; }
+      push(p, x, z, over, 1.5 * dt); }
+  }
+}
+function carsClear(p, arm, ahead) { // look before stepping out: is a car still rolling through my side of the crossing?
+  const me = rot(-arm, p.x, p.z)[0];
+  for (const c of cars) {
+    if (c.v < .6 || Math.abs(c.cx) > 34 || Math.abs(c.cz) > 34) continue;
+    const ch = Math.cos(c.h), sh = Math.sin(c.h);
+    for (const along of [-.5, 0, .5]) for (const s of [0, ahead / 2, ahead]) {
+      const q = along * c.L + c.v * s, [x, z] = rot(-arm, c.cx + ch * q, c.cz + sh * q);
+      if (z > CW_IN - .6 && z < CW_OUT + .6 && Math.abs(x - me) < 5.5) return false;
+    }
+  }
+  return true;
+}
+export function stepPeds(dt) {
+  for (let i = peds.length - 1; i >= 0; i--) {
+    const p = peds[i], w = p.wp[p.i];
+    const dx = w.x - p.x, dz = w.z - p.z, d = Math.hypot(dx, dz);
+    let want = p.speed * (p.crossing && walkOf(p.crossArm) !== 'walk' ? 1.3 : 1), stop = false;
+    if(w.visit && d<(w.tol||.24)) {
+      if(!w.tol) { stop=true; p.face=p.h; }
+      if(w.checkout) {
+        p.face=Math.atan2(-w.checkout.nz,-w.checkout.nx);
+        w.checkout.customer=p;
+        w.delay-=dt;
+        if(w.delay<=0) purchase(p,w.checkout);
+      }
+      if(!w.checkout || w.delay<=0) p.i++;
+    } else if(w.visit) {
+      if(!w.tol) want=Math.min(want,2*d);
+    } else if (w.cross != null && !p.crossing) {
+      if (d < .75 || p.waiting && d < 3.2 || p.held > .5 && d < 2.8) { // at the kerb, or behind the people already there
+        stop = p.waiting = true; const nx = p.wp[p.i + 1]; p.face = Math.atan2(nx.z - p.z, nx.x - p.x);
+        if (walkOf(w.cross) === 'walk') { p.react -= dt; if (p.react <= 0 && carsClear(p, w.cross, p.react > -2.5 ? 1.5 : .6)) { p.crossing = true; p.crossArm = w.cross; p.waiting = false; p.i++; } }
+        else p.react = rnd(.3, 1.8);
+      } else want = Math.min(want, d * .9 + .25);
+    } else {
+      const last = p.wp[p.i - 1], gone = last && d < 1.8 && (w.x - last.x) * dx + (w.z - last.z) * dz < 0; // stepped round someone and passed it
+      if (w.endCross ? intoRoad(p.x, p.z) < -.4 && (d < 1.8 || p.held > .5 && d < 4) : d < .7 || gone || p.held > 1.2 && d < 2) {
+        if (w.endCross) p.crossing = false;
+        p.i++;
+        if (p.i >= p.wp.length) { scene.remove(p.m.grp); p.m.grp.geometry.dispose(); p.m.grp.skeleton.dispose(); peds.splice(i, 1); continue; }
+      }
+    }
+    let tx = stop ? 0 : dx / (d || 1) * want, tz = stop ? 0 : dz / (d || 1) * want;
+    if (!stop && !p.crossing && !w.visit && p.pushy > 1.2 && Math.min(Math.abs(p.x), Math.abs(p.z)) < 9) { // wedged against a pole or a crowd: sidestep away from the kerb
+      if (Math.abs(p.x) < Math.abs(p.z)) tx += Math.sign(p.x) * want; else tz += Math.sign(p.z) * want;
+    }
+    const h = w.visit && p.shop, indoors = h && (p.x - h.x) * h.nx + (p.z - h.z) * h.nz < 1;
+    if (stop || indoors) { p.goX = tx; p.goZ = tz; p.think = 0; }
+    else if ((p.think = (p.think || 0) - dt) <= 0) { steer(p, tx, tz); p.think = rnd(.07, .12); }
+    p.still = stop;
+    const f = Math.min(1, dt * 6); p.vx += (p.goX - p.vx) * f; p.vz += (p.goZ - p.vz) * f;
+    p.x += p.vx * dt; p.z += p.vz * dt;
+  }
+  keepApart(dt);
+  for (const p of peds) {
+    const stop = p.still; if (p.crossing) keepClear(p, dt);
+    const sp = Math.hypot(p.vx, p.vz);
+    p.held = !stop && sp < .25 ? (p.held || 0) + dt : 0;
+    p.pushy = clamp((p.pushy || 0) + (!stop && sp < .45 * p.speed ? dt : -dt * .6), 0, 3); // the longer someone is stuck, the more they squeeze through
+    const th = stop && sp<.45 ? p.face : sp>.22 ? Math.atan2(p.vz,p.vx) : p.h;
+    let dh = th - p.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.h += dh * Math.min(1, dt * 7);
+    movePose(p,dt,sp,dh,stop);
+  }
+}

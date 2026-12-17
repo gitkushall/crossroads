@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crossroads</title>
+<meta name="claude:search" content="A realistic 3D traffic simulation of a four-way city junction seen from above like a satellite image. Cars, buses and trucks drive with physics-based acceleration and braking, stop at traffic lights, wait for gaps to turn left and yield to people on the zebra crossings, while pedestrians wait for the walk signal. Viewers can switch between satellite, aerial and street views, change speed and shuffle the random traffic and crowds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fade"></div>
+<div id="hud">
+  <header><h1>Crossroads</h1><button id="fold" aria-label="Hide panel" aria-expanded="true">–</button></header>
+  <p id="sub">A live junction in a random city.</p>
+  <div id="body">
+    <div class="sig">
+      <div class="row"><span class="lamp" id="lNS"><i class="r"></i><i class="y"></i><i class="g"></i></span><b>North–south</b><span class="walk" id="wNS"></span><em id="tNS">0</em></div>
+      <div class="row"><span class="lamp" id="lEW"><i class="r"></i><i class="y"></i><i class="g"></i></span><b>East–west</b><span class="walk" id="wEW"></span><em id="tEW">0</em></div>
+    </div>
+    <div class="stats">
+      <div><strong id="nCars">0</strong><span>vehicles</span></div>
+      <div><strong id="nPeds">0</strong><span>people</span></div>
+      <div><strong id="nThru">0</strong><span>passed</span></div>
+    </div>
+    <div class="lab">View</div>
+    <div class="seg" id="views"><button data-v="sat" class="on">Satellite</button><button data-v="aerial">Aerial</button><button data-v="street">Street</button></div>
+    <div class="seg" id="roles" style="margin-top:4px"><button data-r="car">Driver</button><button data-r="ped">Pedestrian</button></div>
+    <label class="lab" for="hour"><span>Time of day</span><span id="hourV"></span></label>
+    <input type="range" id="hour" min="0" max="24" step="0.1" value="14">
+    <div class="seg" id="wx"><button data-w="0" class="on">Clear</button><button data-w="1">Rain</button></div>
+    <div class="lab">Speed</div>
+    <div class="seg" id="speeds"><button data-s="0">Pause</button><button data-s="0.5">½×</button><button data-s="1" class="on">1×</button><button data-s="3">3×</button></div>
+    <label class="lab" for="traffic"><span>Traffic</span><span id="trafV"></span></label>
+    <input type="range" id="traffic" min="0.2" max="2" step="0.05" value="1">
+    <label class="lab" for="crowd"><span>Pedestrians</span><span id="crowdV"></span></label>
+    <input type="range" id="crowd" min="0.2" max="2" step="0.05" value="1">
+    <button id="shuffle">Shuffle everything</button>
+  </div>
+</div>
+<p id="hint">Drag to rotate · scroll or pinch to zoom · right-drag to pan</p>
+<div id="ride" hidden><div><strong id="rWho"></strong><span id="rWhat"></span></div><button id="rNext" title="Key: N">Switch</button><button id="rCam" title="Key: C">Outside view</button><button id="rExit" title="Key: Esc">Leave</button></div>
+<div id="start"><div><h2>Who do you want to be?</h2><div class="who"><button data-r="car"><b>Driver</b><span>Sit behind the wheel and ride through the junction.</span></button><button data-r="ped"><b>Pedestrian</b><span>Walk the pavement, wait for the signal and cross.</span></button></div><button id="watch">Just watch the city</button></div></div>
+<div id="load">Paving the roads…</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
