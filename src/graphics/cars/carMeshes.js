@@ -6,7 +6,7 @@ import { VT } from '../../shared/vehicles.js';
 import { CARGEO, HEAD, IND_OFF, IND_ON, TAIL_OFF, TAIL_ON, WHEEL_GEO, paintMat } from './carModels.js';
 import { dressService } from './serviceCars.js';
 import { M, Q, S, V } from '../core/build.js';
-import { scene } from '../core/renderer.js';
+import { camera, scene } from '../core/renderer.js';
 import { MAT } from '../world/materials.js';
 
 // ---------- vehicles: meshes ----------
@@ -24,21 +24,42 @@ export function makeCarMesh(c) {
   }
   c.m = { grp, tail, il, ir }; if (c.service) dressService(c);
 }
-const wheels = new T.InstancedMesh(WHEEL_GEO, MAT.wheel, 1300);
-wheels.castShadow = wheels.receiveShadow = true; wheels.frustumCulled = false; wheels.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(wheels);
+// Distant spokes cover less than a pixel. Use a single tyre with a
+// recessed-looking grey hub and retain the silhouette in the mirror.
+function distantWheel() {
+  const geo=new T.CylinderGeometry(1,1,.62,10).rotateX(PI/2);
+  const pos=geo.attributes.position, colours=[];
+  for(let i=0;i<pos.count;i++) {
+    const hub=Math.abs(geo.attributes.normal.getZ(i))>.9 && Math.hypot(pos.getX(i),pos.getY(i))<.5;
+    colours.push(...(hub ? [.34,.35,.36] : [.009,.01,.013]));
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(colours,3));
+  return geo;
+}
+const wheelBatches=[WHEEL_GEO,distantWheel()].map(geometry=>{
+  const batch=new T.InstancedMesh(geometry,MAT.wheel,1300);
+  batch.castShadow=batch.receiveShadow=true;
+  batch.frustumCulled=false;
+  batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  scene.add(batch);
+  return batch;
+});
 const wE = new T.Euler(0, 0, 0, 'YXZ');
 function drawWheels() {
-  let n = 0;
+  for(const batch of wheelBatches) batch.count=0;
+  const focal=camera.projectionMatrix.elements[5]*innerHeight*.5;
   for (const c of cars) {
+    const distance2=(camera.position.x-c.cx)**2+(camera.position.z-c.cz)**2+camera.position.y**2;
+    const wheels=wheelBatches[distance2>(VT[c.type].R*focal/6)**2 ? 1 : 0];
     const v = VT[c.type], ch = Math.cos(c.h), sh = Math.sin(c.h);
     v.wx.forEach((x, i) => { for (const sz of [-1, 1]) {
-      if (n >= 1300) return;
+      if (wheels.count >= wheels.instanceMatrix.count) return;
       const z = sz * (c.W / 2 - .12 * (v.R > .45 ? .7 : 1)), flip = sz < 0;
       wE.set(0, -c.h - (i === 0 ? c.steer : 0) + (flip ? PI : 0), flip ? c.spin : -c.spin);
-      M.compose(V.set(c.cx + ch * x - sh * z, v.R + (c.y || 0) + (c.tilt || 0) * x, c.cz + sh * x + ch * z), Q.setFromEuler(wE), S.set(v.R, v.R, v.R)); wheels.setMatrixAt(n++, M);
+      M.compose(V.set(c.cx + ch * x - sh * z, v.R + (c.y || 0) + (c.tilt || 0) * x, c.cz + sh * x + ch * z), Q.setFromEuler(wE), S.set(v.R, v.R, v.R)); wheels.setMatrixAt(wheels.count++, M);
     } });
   }
-  wheels.count = n; wheels.instanceMatrix.needsUpdate = true;
+  for(const batch of wheelBatches) batch.instanceMatrix.needsUpdate=true;
 }
 export function drawCars() {
   drawWheels();

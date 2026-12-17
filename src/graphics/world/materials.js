@@ -32,18 +32,27 @@ export function addMesh(geo, mat, cast = true, recv = true) { const m = new T.Me
 // Preserve the rough masonry and wooden mullions between panes.
 for (const [i, material] of FACADE_MATS.entries()) {
   material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
+    shader.vertexShader='varying vec3 facadePosition;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nfacadePosition=(modelMatrix*vec4(transformed,1.)).xyz;');
+    shader.fragmentShader = 'varying vec3 facadePosition;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
       #include <roughnessmap_fragment>
       vec2 bay = fract(vUv * 8.);
       bay.y = 1. - bay.y;
       bool pane = ${i === 0 ? 'min(min(bay.x,1.-bay.x),min(bay.y,1.-bay.y))>.025' :
         'abs(bay.x-.5)<.295 && abs(bay.x-.5)>.018 && abs(bay.y-.41)>.019 && bay.y>.22 && bay.y<.74'};
-      if (pane) roughnessFactor = .16;
+      float heightShade=smoothstep(0.,5.,facadePosition.y);
+      diffuseColor.rgb*=mix(vec3(.48,.51,.55),vec3(1.),heightShade);
+      if (pane) roughnessFactor = .19;
       // Vary the blind position and reflected light across the street.
       vec2 room=floor(vUv*8.);
       float roomLight=fract(sin(dot(room,vec2(93.31,28.52)))*8231.);
       if(pane) {
-        diffuseColor.rgb*=.79+.37*roomLight;
+        // Pale reflected sky above the darker opposite street wall.
+        vec3 eye=normalize(cameraPosition-facadePosition);
+        float skyBand=smoothstep(-.05,.68,-eye.y);
+        float daylight=clamp(1.-emissive.r,0.,1.);
+        diffuseColor.rgb*=.82+.34*roomLight;
+        diffuseColor.rgb+=vec3(.075,.115,.16)*skyBand*daylight*(.7+.3*roomLight);
         if (roomLight>.76 && bay.y<.23+.38*fract(7.*roomLight))
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.28,.21),.47);
       }

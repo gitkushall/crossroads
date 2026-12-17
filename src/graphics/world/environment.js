@@ -24,11 +24,12 @@ export const hemi = new T.HemisphereLight(0xdfeaff, 0x5b5245, 0.35); scene.add(h
 export const sun = new T.DirectionalLight(0xfff0d8, 2.4);
 export const sunTurn = rnd(-.5, .5);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+const resolution=Math.min(4096,renderer.capabilities.maxTextureSize);
+sun.shadow.mapSize.set(resolution,resolution);
 Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 125, bottom: -125, near: 50, far: 700 });
 renderer.shadowMap.type = T.PCFShadowMap;
 sun.shadow.radius = 1.65;
-sun.shadow.bias = -.00014;
+sun.shadow.bias = -.000075;
 sun.shadow.normalBias = .026;
 scene.add(sun); scene.add(sun.target);
 
@@ -55,6 +56,13 @@ export function wettable(m, paint=false) {
         float flakes=vn(groundPoint*24.)*.66+vn(groundPoint*4.7)*.34;
         diffuseColor.rgb*=mix(.85, .18+.75*smoothstep(.24,.42,flakes),closeDetail);
       ` : ''}
+    `).replace('#include <normal_fragment_maps>', `
+      #include <normal_fragment_maps>
+      // Relief from the existing anti-aliased grit. The water film smooths it.
+      vec2 gritSlope=vec2(dFdx(grain),dFdy(grain));
+      vec3 tangentNoise=vec3(gritSlope.x,gritSlope.y,0.);
+      normal=normalize(normal-tangentNoise*closeDetail*(.19-.14*uWet));
+      roughnessFactor=clamp(roughnessFactor+.14*stain-.23*uWet,.32,1.);
     `).replace('#include <tonemapping_fragment>', `
       if (uWet > .001) {
         float pud = smoothstep(.52, .68, vn(vWP.xz * .22) * .65 + vn(vWP.xz * .9) * .35) * step(abs(vWP.y), .1);
@@ -71,7 +79,7 @@ export function wettable(m, paint=false) {
       }
       vec2 atlasUV = vWP.xz / 800. + .5;
       vec3 localLight = texture2D(district, atlasUV).rgb;
-      float fade = 1. - smoothstep(240.,255.,max(abs(vWP.x),abs(vWP.z)));
+      float fade = 1. - smoothstep(382.,399.,max(abs(vWP.x),abs(vWP.z)));
       vec3 spill = vec3(1.,.54,.21)*localLight.g + vec3(.38,.66,1.)*localLight.b;
       gl_FragColor.rgb *= 1. - .54*localLight.r*fade;
       gl_FragColor.rgb += spill*nightLight*fade*(.045+.12*diffuseColor.rgb);
