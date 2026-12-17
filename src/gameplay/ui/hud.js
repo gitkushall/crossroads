@@ -1,0 +1,42 @@
+import { $, rnd } from '../../shared/layout.js';
+import { vehSig, walkOf } from '../../shared/signals.js';
+import { cars, peds, sky3, state } from '../../shared/state.js';
+import { setView } from '../camera/controls.js';
+import { board, leaveRide } from '../camera/ride.js';
+import { clearAll, populate, randomizeRates, simStep } from '../population.js';
+import { newGreen, untilChange } from '../traffic/signals.js';
+
+// ---------- HUD ----------
+document.querySelectorAll('#views button').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
+document.querySelectorAll('#speeds button').forEach(b => b.addEventListener('click', () => {
+  state.speed = +b.dataset.s; document.querySelectorAll('#speeds button').forEach(x => x.classList.toggle('on', x === b));
+}));
+$('#hour').addEventListener('input', e => { sky3.hour = +e.target.value; });
+document.querySelectorAll('#wx button').forEach(b => b.addEventListener('click', () => { sky3.wantRain = +b.dataset.w; document.querySelectorAll('#wx button').forEach(x => x.classList.toggle('on', x === b)); }));
+const trafficIn = $('#traffic'), crowdIn = $('#crowd');
+export const label = () => { $('#trafV').textContent = Math.round(state.trafficMul * 100) + '%'; $('#crowdV').textContent = Math.round(state.crowdMul * 100) + '%'; };
+trafficIn.addEventListener('input', () => { state.trafficMul = +trafficIn.value; label(); });
+crowdIn.addEventListener('input', () => { state.crowdMul = +crowdIn.value; label(); });
+$('#shuffle').addEventListener('click', () => {
+  state.trafficMul = +rnd(.5, 1.7).toFixed(2); state.crowdMul = +rnd(.5, 1.7).toFixed(2);
+  trafficIn.value = state.trafficMul; crowdIn.value = state.crowdMul; label();
+  randomizeRates(); newGreen(0); newGreen(1); const role = state.ride && state.ride.role; if (state.ride) leaveRide(); clearAll(); populate();
+  for (let i = 0; i < 90; i++) simStep(1 / 30);
+  if (role) board(role);
+});
+$('#fold').addEventListener('click', () => {
+  const f = $('#hud').classList.toggle('folded'); $('#fold').textContent = f ? '+' : '–';
+  $('#fold').setAttribute('aria-expanded', String(!f)); $('#fold').setAttribute('aria-label', f ? 'Show panel' : 'Hide panel');
+});
+if (innerWidth < 640) $('#fold').click();
+export function hud() {
+  for (const [axis, id] of [[0, 'NS'], [1, 'EW']]) {
+    const s = vehSig(axis);
+    $('#l' + id).querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', 'RYG'[i] === s));
+    $('#t' + id).textContent = Math.ceil(untilChange(axis)) + 's';
+    const w = walkOf(axis === 0 ? 1 : 0), el = $('#w' + id);
+    el.textContent = w === 'walk' ? 'walk' : w === 'flash' ? 'hurry' : '';
+    el.className = 'walk' + (w === 'walk' ? ' ok' : w === 'flash' ? ' fl' : '');
+  }
+  $('#nCars').textContent = cars.length; $('#nPeds').textContent = peds.length; $('#nThru').textContent = state.thru;
+}

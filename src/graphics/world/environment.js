@@ -1,0 +1,55 @@
+import * as T from 'three';
+import { rnd } from '../../shared/layout.js';
+import { col } from '../core/build.js';
+import { HORIZON, renderer, scene } from '../core/renderer.js';
+
+// ---------- environment ----------
+export const SKY = [ // sun elevation (deg), zenith, horizon
+  [-12, 0x03050c, 0x141a2a], [-5, 0x0e1a3a, 0x4a3f55], [0, 0x274a80, 0xd9825a], [7, 0x4a79b5, 0xe6bf98], [20, 0x5d8fc9, HORIZON]
+].map(([e, a, b]) => [e, col(a), col(b)]);
+export const skyGeo = new T.SphereGeometry(1400, 32, 32);
+skyGeo.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(skyGeo.attributes.position.count * 3), 3));
+const skyMat = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false });
+const sky = new T.Mesh(skyGeo, skyMat); scene.add(sky);
+export const pmrem = new T.PMREMGenerator(renderer), envScene = new T.Scene(); envScene.add(new T.Mesh(skyGeo, skyMat));
+export const envSun = new T.Mesh(new T.SphereGeometry(60, 12, 8), new T.MeshBasicMaterial({ color: 0xffffff })); envScene.add(envSun);
+ null;
+export const hemi = new T.HemisphereLight(0xdfeaff, 0x5b5245, 0.35); scene.add(hemi);
+export const sun = new T.DirectionalLight(0xfff0d8, 2.4);
+export const sunTurn = rnd(-.5, .5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 125, bottom: -125, near: 50, far: 700 });
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
+scene.add(sun); scene.add(sun.target);
+
+// shared by the wet-surface shader
+export const WET = { uWet: { value: 0 }, uRef: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uTime: { value: 0 } };
+export const reflective = new Set(); // ground materials: hidden while the mirror image is drawn
+export function wettable(m) {
+  reflective.add(m);
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, WET);
+    sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    sh.fragmentShader = `varying vec3 vWP; uniform float uWet, uTime; uniform sampler2D uRef; uniform vec2 uRes;
+      float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+    ` + sh.fragmentShader.replace('#include <tonemapping_fragment>', `
+      if (uWet > .001) {
+        float pud = smoothstep(.52, .68, vn(vWP.xz * .22) * .65 + vn(vWP.xz * .9) * .35) * step(abs(vWP.y), .1);
+        float cosT = clamp(dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)), 0., 1.);
+        float F = .07 + .93 * pow(1. - cosT, 4.);
+        // rain rings
+        vec2 cell = vWP.xz * 3., id = floor(cell); float ph = fract(uTime * 1.6 + h21(id) * 7.);
+        vec2 q = fract(cell) - .5; float ring = sin((length(q) - ph * .5) * 40.) * smoothstep(.1, 0., abs(length(q) - ph * .5)) * (1. - ph);
+        vec2 uv = gl_FragCoord.xy / uRes + ring * .006 * pud;
+        float spread = mix(.05, .004, pud), j = h21(gl_FragCoord.xy * .01) - .5; vec3 acc = vec3(0.);
+        for (int i = 0; i < 9; i++) { float o = (float(i) - 4. + j) / 4.; acc += min(texture2D(uRef, uv + vec2(o * spread * .12, o * spread)).rgb, vec3(1.6)); }
+        vec3 lit = gl_FragColor.rgb * mix(1., mix(.62, .42, pud), uWet);
+        gl_FragColor.rgb = lit + acc / 9. * F * mix(.5, 1., pud) * uWet;
+      }
+      #include <tonemapping_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'wet';
+  return m;
+}

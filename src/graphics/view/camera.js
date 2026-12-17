@@ -1,0 +1,55 @@
+// Turns state.view (plain numbers written by the gameplay) into the real camera, and brings the car interior to life.
+import * as T from 'three';
+import { clamp } from '../../shared/layout.js';
+import { peds, sky3, state } from '../../shared/state.js';
+import { VT } from '../../shared/vehicles.js';
+import { UP } from '../core/build.js';
+import { camera, renderer, scene } from '../core/renderer.js';
+import { beamLight, clothMat, drawDial, drawNav, holePlanes, intMat, interiorOf, rearCam, rearRT, seat, skinMat } from './cabin.js';
+import { WET } from '../world/environment.js';
+import { rainMesh } from '../world/weather.js';
+
+const rA = new T.Vector3(), rB = new T.Vector3(), V = new T.Vector3();
+export function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize);
+let seated = null, dialT0 = 0;
+export function applyView(dt) {
+  const v = state.view, R = state.ride, driver = v.from === 'driver' ? v.car : null;
+  if (driver !== seated) { seated = driver; seat(driver); }
+  const fov = v.fov || (innerWidth < innerHeight ? 50 : 35); if (camera.fov !== fov || camera.near !== v.near) { camera.fov = fov; camera.near = v.near; camera.updateProjectionMatrix(); }
+  if (driver) driverView(v, dt); else { camera.position.set(...v.eye); camera.up.set(...v.up); camera.lookAt(...v.at); }
+  camera.updateMatrixWorld(); const e = camera.matrixWorld.elements; Object.assign(state.ears, { x: camera.position.x, z: camera.position.z, rx: e[0], rz: e[2] });
+  const me = R && R.role === 'ped' ? R.who : null; // nobody's face fills the screen
+  for (const p of peds) p.m.grp.visible = p === me || !me || !R.inside || Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > .55;
+  if (me && me.umb) me.umb.position.y = R.inside ? .2 : 0;
+  rideLight(R && R.role === 'car' ? R.who : null);
+}
+function driverView({ car: w, yaw, pitch: p }, dt) {
+  const g = w.m.grp, I = interiorOf(w); g.updateMatrixWorld(true);
+  I.hole.forEach((p, i) => holePlanes[i].copy(p).applyMatrix4(g.matrixWorld)); camera.position.copy(I.eye).applyMatrix4(g.matrixWorld);
+  camera.up.set(0, 1, 0).applyQuaternion(g.quaternion);
+  rA.set(Math.cos(p) * Math.cos(yaw), Math.sin(p), Math.cos(p) * Math.sin(yaw)).applyQuaternion(g.quaternion).add(camera.position); camera.lookAt(rA);
+  I.wheel.rotation.x = clamp(w.steer * 4.5, -1.9, 1.9);
+  I.tilt.updateMatrix(); I.wheel.updateMatrix();
+  I.arms.forEach((m, i) => { rA.copy(I.grips[i]).applyMatrix4(I.wheel.matrix).applyMatrix4(I.tilt.matrix); rB.copy(rA).sub(I.elbows[i]); const l = rB.length(); m.position.copy(I.elbows[i]); m.quaternion.setFromUnitVectors(UP, rB.normalize()); m.scale.set(1, l, 1); });
+  const sweep = sky3.rain > .1 ? (.5 - .5 * Math.cos(WET.uTime.value * 4.2)) * 1.45 : 0; I.wipers.forEach(x => x.rotation.x = 1.52 - sweep); I.drops.visible = sky3.rain > .05; I.drops.material.uniforms.lit.value = .2 + .7 * (1 - sky3.night);
+  if ((dialT0 += dt) > .07) { dialT0 = 0; drawDial(w, sky3.night); if (driverView.n = !driverView.n) drawNav(w, sky3.night); }
+}
+function rideLight(driving) { // light inside the cabin, and our own headlamps on the road
+  intMat.emissive.setRGB(.011, .009, .007); intMat.emissiveIntensity = sky3.night; for (const m of [clothMat, skinMat]) { const n = sky3.night; m.emissive.setRGB(.045 - .033 * n, .044 - .034 * n, .042 - .034 * n); m.emissiveIntensity = 1; }
+  const n = driving ? sky3.night : 0; beamLight.visible = n > .25; beamLight.intensity = 1.5 * n;
+  if (beamLight.visible) { driving.m.grp.updateMatrixWorld(true); const lh = VT[driving.type].lh; beamLight.position.set(driving.L / 2 + .1, lh, 0).applyMatrix4(driving.m.grp.matrixWorld); beamLight.target.position.set(driving.L / 2 + 20, lh - 1.1, 0).applyMatrix4(driving.m.grp.matrixWorld); }
+}
+export function toScreen(x, y, z) { // where a point in the street lands on the screen
+  V.set(x, y, z); const distance = V.distanceTo(camera.position); V.project(camera);
+  return { x: (V.x + 1) / 2 * innerWidth, y: (1 - V.y) / 2 * innerHeight, distance, ahead: V.z < 1 };
+}
+let rearTick = 0;
+export function rearView() { // what the driver sees in the mirror: a small second render looking back
+  if (!state.ride || state.ride.role !== 'car' || !state.ride.inside || state.ride.who.L > 7 || rearTick++ % 2) return; // every other frame is plenty
+  const g = state.ride.who.m.grp, I = interiorOf(state.ride.who), wet = WET.uWet.value, rain = rainMesh.visible, auto = renderer.shadowMap.autoUpdate;
+  rearCam.position.set(-state.ride.who.L / 2 + .1, I.mir.y, 0).applyMatrix4(g.matrixWorld); rearCam.up.set(0, 1, 0); rA.set(-state.ride.who.L / 2 - 20, I.mir.y - 1, 0).applyMatrix4(g.matrixWorld); rearCam.lookAt(rA);
+  g.visible = false; WET.uWet.value = 0; rainMesh.visible = false; renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(rearRT); renderer.clear(); renderer.render(scene, rearCam); renderer.setRenderTarget(null);
+  g.visible = true; WET.uWet.value = wet; rainMesh.visible = rain; renderer.shadowMap.autoUpdate = auto;
+}

@@ -1,0 +1,14 @@
+// Everything that changes while the game runs and is shared between files.
+export const state = {
+  ride: null,            // who we are looking through: { role, who, inside, ... }
+  speed: 1, acc: 0,      // simulation speed, and time not yet simulated
+  blinkT: 0,             // simulation clock
+  grip: 1,               // 1 dry .. ~.8 in rain
+  trafficMul: 1, crowdMul: 1, pedRate: .8,
+  view: { from: 'point', eye: [0, 125, 0], at: [0, 0, 0], up: [0, 0, -1], fov: 0, near: 1 }, // where the camera is; gameplay writes it
+  ears: { x: 0, z: 0, rx: 1, rz: 0 }, // where the camera ended up; graphics writes it
+  player: null,          // the game in progress, or null when just watching
+  hidden: null, envRT: null, thru: 0,
+};
+export const cars = [], peds = [], shops = [];
+export const sky3 = { hour: 14, rain: 0, wantRain: 0, night: 0, shown: null };

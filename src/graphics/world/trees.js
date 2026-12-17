@@ -1,0 +1,124 @@
+import * as T from 'three';
+import { HALF, PI, SIDE, pick, rnd, rot } from '../../shared/layout.js';
+import { HOME, post } from '../../shared/solids.js';
+import { shops } from '../../shared/state.js';
+import { GB, M, Q, S, UP, col, grain, tex } from '../core/build.js';
+import { ANISO, scene } from '../core/renderer.js';
+import { vcMat } from './materials.js';
+
+// Layered sprays of leaves. Transparent gaps also cut out the shadow.
+function foliageMap() {
+  const map = tex(512, 512, g => {
+    g.lineCap = 'round';
+    function twig(x, y, angle, length, width) {
+      const X = x + length * Math.sin(angle), Y = y - length * Math.cos(angle);
+      g.strokeStyle = '#7a6542'; g.lineWidth = width;
+      g.beginPath(); g.moveTo(x,y); g.lineTo(X,Y); g.stroke();
+      if (width > 2) {
+        for (let i = 0; i < 7; i++) {
+          const t = .15 + i * .137;
+          twig(x+(X-x)*t, y+(Y-y)*t, angle + (i%2 ? 1 : -1)*rnd(.4,1.25),
+            length * rnd(.35,.52) * (1.25-.55*t), width*.48);
+        }
+      } else {
+        for (let i = 0; i < 10; i++) {
+          const t = rnd(.1,1.1), light = rnd(48,84);
+          g.save(); g.translate(x+(X-x)*t,y+(Y-y)*t);
+          g.rotate(angle + rnd(-1.65,1.65)); g.scale(rnd(.5,1.15),rnd(.6,1.2));
+          g.fillStyle = 'hsl('+rnd(64,100)+',42%,'+light+'%)';
+          g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(-19,-17,0,-38);
+          g.quadraticCurveTo(18,-20,0,0); g.fill();
+          g.strokeStyle = 'rgba(255,255,205,.3)'; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(0,0); g.lineTo(0,-30); g.stroke(); g.restore();
+        }
+      }
+    }
+    for (const a of [-.74,0,.74]) twig(256,478,a,270,6);
+  });
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
+  map.anisotropy = Math.min(4, ANISO);
+  return map;
+}
+
+export function buildTrees() {
+  const bark = tex(256,512,g => {
+    g.fillStyle = '#706357'; g.fillRect(0,0,256,512);
+    for (let i=0; i<2000; i++) {
+      const x=rnd(0,256), y=rnd(-90,512);
+      g.strokeStyle = Math.random()<.5 ? 'rgba(32,25,18,.28)' : 'rgba(202,187,153,.25)';
+      g.lineWidth=rnd(.4,3); g.beginPath(); g.moveTo(x,y);
+      g.lineTo(x+rnd(-3,3),y+22); g.lineTo(x+rnd(-4,4),y+rnd(32,88)); g.stroke();
+    }
+    grain(g,256,512,32);
+  });
+  const woodMat = vcMat({map:bark}), leaves = vcMat({
+    map:foliageMap(), side:T.DoubleSide, alphaTest:.33, roughness:1
+  });
+  const stem = new T.CylinderGeometry(.57,1,1,8,1,true).toNonIndexed();
+  const spray = new T.PlaneGeometry(1,1).translate(0,.44,0).toNonIndexed();
+  const variants = Array.from({length:9}, () => []);
+  function model(i) {
+    const wood = new GB(), crown = new GB();
+    const breadth = [1,.79,1.13][i%3], height = [1,1.26,.92][i%3];
+    function limb(a,b,r) {
+      const dir = b.clone().sub(a), mid = a.clone().lerp(b,.5);
+      Q.setFromUnitVectors(UP,dir.clone().normalize());
+      wood.add(stem,M.compose(mid,Q,S.set(r,dir.length()+.045,r)),0xffffff);
+    }
+    const foot = new T.Vector3(), base = new T.Vector3(.015,.42,0);
+    const fork = new T.Vector3(rnd(-.17,.17),2.25,rnd(-.17,.17));
+    limb(foot,base,.33); limb(base,fork,.205);
+    let start = fork;
+    for (let j=0;j<11;j++) {
+      const t=j/10, a=j*2.4+rnd(-.3,.3), radius=breadth*(1.65-.99*t)*rnd(.8,1.16);
+      const joint = new T.Vector3(.16*Math.cos(t*4),2.55+height*t*2.75,.14*Math.sin(t*5));
+      limb(start,joint,.14-.09*t);
+      const elbow = start.clone().add(new T.Vector3(radius*.55*Math.cos(a),rnd(.45,.85),radius*.55*Math.sin(a)));
+      limb(start,elbow,.092-.046*t);
+      start=joint;
+      for (const side of [-1,1]) {
+        const h=a+side*rnd(.36,.93);
+        const tip=elbow.clone().add(new T.Vector3(radius*.62*Math.cos(h),rnd(.5,1.03),radius*.62*Math.sin(h)));
+        limb(elbow,tip,.046-.019*t);
+        for (let k=0;k<8;k++) {
+          const yaw=k*2.4+h, tilt=rnd(.22,1.95), size=rnd(.95,1.6);
+          const origin=tip.clone().lerp(elbow,rnd(0,.46));
+          const light=(.43+.46*t+.22*Math.cos(tilt))*rnd(.84,1.14);
+          const tint=col(0x9fca75).multiplyScalar(light);
+          crown.put(spray,origin.x,origin.y,origin.z,yaw,size*rnd(.82,1.24),size,1,tint,tilt,rnd(-.38,.38));
+        }
+      }
+    }
+    return [wood.build(),crown.build()];
+  }
+  function tree(x,z,s) {
+    const matrix = new T.Matrix4().makeRotationY(rnd(0,PI*2));
+    matrix.scale(new T.Vector3(s,s*rnd(.94,1.08),s)).setPosition(x,0,z);
+    pick(variants).push({matrix,x,z,s,tint:col(pick([0xe2f5d6,0xfff6c3,0xc2e2ce,0xf5ffdc,0xcaddaa]))});
+  }
+  function plant() {
+    variants.forEach((all,i) => {
+      const items = all.filter(o => !(Math.abs(o.z - HOME.z) < 3.6 && o.x > HALF && o.x < HOME.x + 8) && !shops.some(h => { // keep shop doorways clear
+        const dx=o.x-h.x, dz=o.z-h.z, out=dx*h.nx+dz*h.nz, side=Math.abs(dx*h.nz-dz*h.nx);
+        return out>-.5 && out<6 && side<1.3;
+      }));
+      items.forEach(o => post(o.x,o.z,.29*o.s));
+      if (!items.length) return;
+      model(i).forEach((geo,part) => {
+        const mesh=new T.InstancedMesh(geo,part ? leaves : woodMat,items.length);
+        items.forEach(({matrix,tint},n) => {
+          mesh.setMatrixAt(n,matrix);
+          if (part) mesh.setColorAt(n,tint);
+        });
+        mesh.castShadow=mesh.receiveShadow=true;
+        mesh.frustumCulled=false; // instances span the city; the default test only checks the origin
+        scene.add(mesh);
+      });
+    });
+  }
+  for (let k = 0; k < 4; k++) for (const sx of [-1, 1]) for (let d = 26; d < 300; d += rnd(9, 15) * (d > 150 ? 1.5 : 1)) {
+    if (Math.abs((d - 34) % 32) < 3 || Math.abs((d - 34) % 32) > 29) continue;
+    const [x, z] = rot(k, sx * (SIDE - .9), d); tree(x, z, rnd(.8, 1.1));
+  }
+  return { plant, tree };
+}

@@ -1,0 +1,39 @@
+# Who works where
+
+Two assistants edit this game at the same time. Stay in your own folder and neither can break the other.
+
+| Folder | Owner | What is in it |
+|---|---|---|
+| `src/graphics/` | Codex | Models, materials, textures, buildings, trees, sky, light, rain, car interior, street sounds, rendering |
+| `src/gameplay/` | Claude | Driving and walking physics, traffic and people AI, controls, camera position, shops, emergencies, jobs, on-screen panels |
+| `src/shared/` | Both, carefully | The interface. Add to it freely; don't rename, remove or change the meaning of something without updating both sides |
+| `src/main.js`, `index.html`, `src/style.css`, `tests/` | Claude | Start-up, panels, checks |
+
+Two rules, checked by `npm run check`:
+1. `src/graphics` never imports `src/gameplay`, and `src/gameplay` never imports `src/graphics` or `three`. Both import `src/shared`.
+2. Gameplay decides, graphics shows. Graphics reads the shared data and never writes to it, except for the items marked "graphics writes" below.
+
+Don't revert, reformat or commit the other side's unfinished files. Commit only your own paths.
+
+# The interface
+
+`src/graphics/index.js` gives `main.js` two functions: `build()` once, then `draw(dt)` for every picture. New effects go in there, so `main.js` never needs to change.
+
+**Gameplay asks graphics** through `src/shared/visuals.js`: `addCar`, `removeCar`, `addPerson`, `removePerson`, `showPerson`, `giveBag`, `toScreen`. Graphics fills them in with `provide({...})`.
+
+**Data graphics can draw from** (`src/shared/state.js`)
+- `cars[]`: `cx cz y h` position and heading (+x is forward, h = 0 faces east), `pitch roll tilt`, `steer spin`, `v a` speed and acceleration, `type paint L W`, `brk` brake lights, `blinker` -1 left / 0 / 1 right, `hazard`, `service` 'police' or 'ambulance'
+- `peds[]`: `x z h face`, `vx vz sp`, walking pose (`phase motion step cycle turn glance`), `fallen` 0 to 1, `carry phone crossing inShop`, `age fem size`
+- `state`: `blinkT` game clock, `speed` (0 = paused), `grip`, `ride` whose eyes we look through, `view` where the camera should be
+- `sky3`: `hour`, `wantRain`, and `rain night` (graphics writes)
+- `signals.js`: `vehSig(axis)`, `walkOf(arm)`
+
+**Data graphics writes**
+- `state.ears`: where the camera ended up. `state.hidden`, `state.envRT`: graphics only
+- `car.m`, `person.m`: the models. `person.phone`, `person.carry`, `person.umb`: set while building a person
+- While building the city: `WALLS`, `PARKED`, `HOME`, `post(x, z, radius)` (`solids.js`) and `shops` (`state.js`). **Physics uses these. Move or add a building, tree, pole or parked car and its entry must move too, or players hit nothing, or walk through it.** A shop needs `x z nx nz half paint accent trade`.
+
+**Sizes that must match the picture**: `vehicles.js` (`L W R wx`), `layout.js` (roads, crossings, kerbs), `ground.js` (height of the ground).
+
+# Checks
+`npm run check` checks the two rules and runs the game without graphics. With `npm run dev` running: `node tests/play.mjs`, `tests/street.mjs`, `tests/accidents.mjs`, `tests/audit.mjs`.
