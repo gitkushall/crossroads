@@ -24,7 +24,7 @@ export function stepPlayer(p, dt, hitBy) {
   p.x += p.vx * dt; p.z += p.vz * dt;
   p.still = !len; p.speed = on('run') ? WALK.run * .8 : 1.6; p.lean = clamp(Math.hypot(p.vx, p.vz) - 2, 0, 1) * .12;
   if (R && R.inside) p.face = dir;
-  if (p.down ? Math.hypot(p.vx, p.vz) > .05 : !indoors(p)) for (let n = 0; n < 2; n++) touching(p.x, p.z, WALK.radius, (x, z, d, o) => {
+  if (p.down || !indoors(p)) for (let n = 0; n < 2; n++) touching(p.x, p.z, WALK.radius, (x, z, d, o) => {
     if (o && o.pts) { // a moving car
       const push = (Math.cos(o.h) * x + Math.sin(o.h) * z) * o.v;
       if (push > HIT.knockdown && !o.siren && !p.down) { hitBy(o, push, x, z); return; }

@@ -60,7 +60,7 @@ function solve(c) {
       c.vx -= nx * into * 1.15; c.vz -= nz * into * 1.15; // a little bounce
       c.h += clamp((px * nz - pz * nx) * -into * .006, -.05, .05);
       const rub = 1 - Math.min(.5, -into * .04); c.vx *= rub; c.vz *= rub;
-      if (into < -1) { thud(Math.min(1, -into / 9), c.cx, c.cz); if (other && !other.free) { other.v *= .4; shout(other, 'bump'); } }
+      if (into < -1) { c.bumps = (c.bumps || 0) + 1; thud(Math.min(1, -into / 9), c.cx, c.cz); if (other && !other.free) { other.v *= .4; shout(other, 'bump'); } }
     }
   }
 }

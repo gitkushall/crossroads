@@ -22,11 +22,11 @@ export function knockedDown(p, car, speed, nx, nz) {
   if (!car.free) car.frozen = true; news('You\'ve been hit. Help is on the way.', 5);
 }
 function move(e, dt) { // along the middle of the road; traffic has pulled over
-  const h0 = e.h, dir = I.dir, W = e.W / 2 + .15; let left = (e.stop - e.d) * dir, v = Math.sqrt(Math.max(0, 2 * 3 * left)); if (e.v > .5 && left > 8) v = Math.min(v, 16); else v = Math.min(v, 16);
-  for (const c of cars) if (c !== e) for (let j = 0; j < 16; j += 2) { const [x, z] = local(c.pts[j], c.pts[j + 1]), a = (z - e.d) * dir - e.L / 2; if (Math.abs(x) < W && a > -1 && a < 60) v = Math.min(v, Math.sqrt(Math.max(0, 2 * 6 * (a - 1.5)))); }
+  e.why = ''; const h0 = e.h, dir = I.dir, W = e.W / 2 + .08; let left = (e.stop - e.d) * dir, v = Math.sqrt(Math.max(0, 2 * 3 * left)); if (e.v > .5 && left > 8) v = Math.min(v, 16); else v = Math.min(v, 16);
+  for (const c of cars) if (c !== e) for (let j = 0; j < 16; j += 2) { const [x, z] = local(c.pts[j], c.pts[j + 1]), a = (z - e.d) * dir - e.L / 2; if (Math.abs(x) < W && a > -1 && a < 60) { const q = Math.sqrt(Math.max(0, 2 * 6 * (a - 1.5))); if (q < v) { v = q; e.why = `${c.type}${c.k}${c.route} s${c.s | 0} v${c.v.toFixed(1)} x${x.toFixed(1)} ${c.frozen ? 'frozen' : ''}`; } } }
   for (const p of peds) { const [x, z] = local(p.x, p.z), a = (z - e.d) * dir - e.L / 2; if (Math.abs(x) < W + .35 && a > -.5 && a < 40) v = Math.min(v, Math.sqrt(Math.max(0, 2 * 6 * (a - 1.5)))); }
   const was = e.v; e.v += clamp(v - e.v, -9 * dt, 3.6 * dt); e.a = (e.v - was) / dt; e.d += e.v * dt * dir; e.braking = e.a < -.5 || e.v < .2;
-  [e.cx, e.cz] = rot(I.k, 0, e.d); place(e); bodyMotion(e, dt, h0); return left < .4 || e.v < .05 && left < 2;
+  [e.cx, e.cz] = rot(I.k, 0, e.d); place(e); bodyMotion(e, dt, h0); e.held = e.v < .05 ? (e.held || 0) + dt : 0; return left < .4 || e.v < .05 && left < 2 || e.held > 2.5 && left < 50; // blocked close by: walk the rest
 }
 const go = s => { I.stage = s; I.wait = 0; };
 export function stepIncident(dt) {
@@ -45,7 +45,7 @@ export function stepIncident(dt) {
       const out = (e, along) => rot(k, -I.side * (e.W / 2 + .55), e.d + along), V = (x, z) => { const r = rot(k, x, z); return { x: r[0], z: r[1] }; }, round = V(-I.side * 1.4, I.ev[0].d + dir * (I.ev[0].L / 2 + .9)), [c, v] = I.ev, make = (o, at) => { const q = person(o, at[0], at[1], c.h); q.script = true; q.move = dt => scripted(q, dt); q.home = { x: at[0], z: at[1] }; q.round = round; q.via = [round]; q.pace = 2.6; I.crew.push(q); return q; };
       const s = I.side, z = local(p.x, p.z)[1], x = local(p.x, p.z)[0], spot = (a, b) => { const r = rot(k, x + a, z + b); return { x: r[0], z: r[1] }; };
       const m1 = make({ uniform: 0x1f7a4a, trousers: 0x17523a }, out(v, dir * 1.2)), m2 = make({ uniform: 0x1f7a4a, trousers: 0x17523a }, out(v, -dir * .6)), cop = make({ uniform: 0x1c2b4a, trousers: 0x14181f }, out(c, dir * .4));
-      m1.to = spot(.75, -dir * .55); m2.to = spot(-.75, -dir * .7); cop.to = spot(-s * 1.9, -dir * 1.6); for (const e of I.ev) e.quiet = true; go('help');
+      m1.to = spot(.75, -dir * .55); m2.to = spot(-.75, -dir * .7); cop.to = spot(-s * 1.9, -dir * 1.6); for (const e of I.ev) { e.quiet = true; e.v = e.a = 0; } go('help');
     }
   } else if (I.stage === 'help') {
     const there = I.crew.filter(q => q.there).length;

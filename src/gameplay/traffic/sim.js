@@ -188,8 +188,8 @@ export function stepCars(dt) {
   for (const c of cars) {
     if (c.free) continue; // driven by the player, or an emergency vehicle
     if (siren || c.give) { // pull over to the right to let a siren through
-      const near = siren && Math.hypot(siren.cx - c.cx, siren.cz - c.cz) < 60 && Math.min(Math.abs(c.cx), Math.abs(c.cz)) < HALF, to = near ? (c.lane === 0 ? .55 : .3) : 0;
-      c.give = (c.give || 0) + clamp(to - (c.give || 0), -.5 * dt, .5 * dt) * Math.min(1, c.v / 2); if (!to && c.give < .01) c.give = 0;
+      const near = siren && Math.hypot(siren.cx - c.cx, siren.cz - c.cz) < 60 && Math.min(Math.abs(c.cx), Math.abs(c.cz)) < HALF, to = near && !c.frozen ? (c.lane === 0 ? .7 : .3) : 0;
+      c.give = (c.give || 0) + clamp(to - (c.give || 0), -.5 * dt, .5 * dt) * clamp(c.v / 2, near ? .35 : 0, 1); if (!to && c.give < .01) c.give = 0;
     }
     const axis = c.k % 2, sg = vehSig(axis);
     let [gap, vl] = findGap(c);
