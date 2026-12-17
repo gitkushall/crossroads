@@ -1,7 +1,7 @@
 import { ARC, ARM, LANES, STOP, clamp, rot, DS } from '../../shared/layout.js';
 
 // ---------- paths ----------
-class Path {
+export class Path {
   constructor(pts) {
     const cum = [0];
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
@@ -49,8 +49,7 @@ class Path {
 }
 function bez(p0, p1, p2, p3, t) { const u = 1 - t; return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; }
 export const PATHS = [];
-for (let k = 0; k < 4; k++) {
-  const mk = (route, lane) => {
+export function routePoints(route, lane, ARM) { // through a junction at 0,0, arriving from +z
     const off = LANES[lane], pts = [[off, ARM], [off, ARC]];
     if (route === 'S') pts.push([off, -ARM]);
     else {
@@ -60,7 +59,11 @@ for (let k = 0; k < 4; k++) {
       for (let i = 1; i <= 30; i++) pts.push(bez(pts[1], c1, c2, P1, i / 30));
       pts.push([right ? ARM : -ARM, P1[1]]);
     }
-    const local = new Path(pts), world = new Path(pts.map(([x, z]) => rot(k, x, z)));
+    return pts;
+}
+for (let k = 0; k < 4; k++) {
+  const mk = (route, lane) => {
+    const pts = routePoints(route, lane, ARM), local = new Path(pts), world = new Path(pts.map(([x, z]) => rot(k, x, z)));
     world.LX = local.X; world.stopS = ARM - STOP; world.boxS = ARM - ARC; world.route = route; world.k = k;
     return world;
   };

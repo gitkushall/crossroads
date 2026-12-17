@@ -22,4 +22,11 @@ export const WALK = { walk: 1.65, run: 3.7, turn: 10, radius: .27 };
 export const LOOK = { mouse: .0023 };
 export const HIT = { knockdown: 2.4 }; // car speed towards you (m/s) that knocks you over
 export const START_MONEY = 60;
-export const EDGE = 225;               // where the city ends
+export { QUAY as EDGE } from '../../shared/island.js';               // where the city ends
+export const DAMAGE = {
+  from: 2.2,   // m/s: gentler bumps leave no mark
+  range: 17,   // m/s above that for the worst possible blow
+  repair: 85,  // what mending a wreck costs
+  tow: 25,
+};
+export const PRICES = { hatch: 45, taxi: 60, sedan: 75, van: 80, pickup: 90, suv: 110 }; // swapping your car at a garage

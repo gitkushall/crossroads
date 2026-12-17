@@ -26,6 +26,6 @@ await putCar(tree[0], tree[1] + 7, -Math.PI / 2, 15); await hold(['KeyW'], 1300)
 const gap = await p.evaluate(() => new Promise(r => { // aim at a walking person, full throttle
   const { state } = __game, P = state.player, q = __sim.peds.find(q => !q.move && !q.crossing && Math.abs(q.x) > 7.5 && Math.abs(q.x) < 9.6 && Math.abs(q.z) > 40 && Math.abs(q.z) < 100); if (!q) return r(null); const c = P.car, z = q.z + Math.sign(60) * 12; Object.assign(c, { cx: q.x, cz: z, h: -Math.PI / 2, vx: 0, vz: -9, v: 9 }); let m = 9, t = 0;
   const f = () => { const dx = q.x - c.cx, dz = q.z - c.cz, a = Math.abs(dx * Math.cos(c.h) + dz * Math.sin(c.h)) - c.L / 2, b = Math.abs(-dx * Math.sin(c.h) + dz * Math.cos(c.h)) - c.W / 2; m = Math.min(m, Math.max(a, b)); ++t < 200 ? requestAnimationFrame(f) : r(m); }; f(); }));
-check('never runs a person over', gap == null || gap > -.05, 'closest ' + (gap && gap.toFixed(2)));
+check('people get hit or jump aside, never passed through', gap == null || gap > -.35, 'closest ' + (gap && gap.toFixed(2)));
 check('still running', await p.evaluate(() => new Promise(r => { const a = __game.state.blinkT; setTimeout(() => r(__game.state.blinkT > a + .3), 1000); })));
 console.log('errors', errors.length); if (errors.length) bad++; await browser.close(); process.exit(bad ? 1 : 0);

@@ -6,7 +6,7 @@ const canvas = $('#c');
 
 const held = new Set(), pressed = new Map();
 const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', Space: 'space',
-  KeyE: 'use', KeyC: 'view', KeyH: 'horn', KeyQ: 'signL', KeyR: 'signR', Escape: 'pause', Digit1: 'one', Digit2: 'two', Digit3: 'three', KeyJ: 'job' };
+  KeyE: 'use', KeyC: 'view', KeyH: 'horn', KeyQ: 'signL', KeyR: 'signR', Escape: 'pause', Digit1: 'one', Digit2: 'two', Digit3: 'three', KeyJ: 'job', KeyT: 'tow', Digit4: 'four', Digit5: 'five', Digit6: 'six', Digit7: 'seven', Digit8: 'eight' };
 export const on = k => held.has(k);
 export const tap = (k, fn) => pressed.set(k, fn); // what to do once when a key goes down
 export const release = () => held.clear();

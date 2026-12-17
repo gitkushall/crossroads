@@ -1,17 +1,18 @@
 import { ARC, CURB_R, CW_IN, CW_OUT, HALF, SIDE, clamp, pick, rnd, rot } from '../../shared/layout.js';
 import { EYES } from '../../shared/looks.js';
 import { walkOf } from '../../shared/signals.js';
+import { junctions, roadDistance } from '../../shared/island.js';
 import { postsNear } from '../../shared/solids.js';
 import { cars, peds, state } from '../../shared/state.js';
 import { visuals } from '../../shared/visuals.js';
 import { movePose, walkingStyle } from './gait.js';
-import { pedRoute, planVisit, purchase } from './routes.js';
+import { crossingFrame, farAway, onward, outOfSight, pedRoute, planVisit, purchase } from './routes.js';
 
 const roomAt = (x, z) => !peds.some(o => Math.hypot(o.x - x, o.z - z) < .95) && !postsNear(x, z).some(o => Math.hypot(o.x - x, o.z - z) < o.rad + .4);
 export function spawnPed(init) {
-  const wp = pedRoute();
+  const { wps: wp, node } = pedRoute(init); if (wp.length < 2) return null;
   const r = Math.random(), age = r < .07 ? 'kid' : r < .2 ? 'old' : 'adult', fem = Math.random() < .5;
-  const p = { wp, i: 1, x: wp[0].x, z: wp[0].z, vx: 0, vz: 0, h: 0, crossing: false, crossArm: -1, react: rnd(.3, 1.8), phase: rnd(0, 6),
+  const p = { wp, node, i: 1, x: wp[0].x, z: wp[0].z, vx: 0, vz: 0, h: 0, crossing: false, crossArm: -1, react: rnd(.3, 1.8), phase: rnd(0, 6),
     age, fem, eye: pick(EYES), seed: rnd(0, 100),
     size: age === 'kid' ? rnd(.6, .76) : (fem ? rnd(.9, 1.0) : rnd(.97, 1.08)) * (age === 'old' ? .97 : 1),
     speed: age === 'old' ? rnd(.85, 1.15) : age === 'kid' ? rnd(1.0, 1.4) : rnd(1.1, 1.6), lean: age === 'old' ? rnd(.08, .2) : rnd(0, .04) };
@@ -42,8 +43,11 @@ function keepClear(p, dt, onlyFree) { // people step around a vehicle body inste
 }
 const bodyR = p => .27 * p.size;
 function intoRoad(x, z) { // metres past the kerb line (negative = on the pavement)
-  const ax = Math.abs(x), az = Math.abs(z);
-  return ax < ARC && az < ARC ? Math.hypot(ARC - ax, ARC - az) - CURB_R : HALF - Math.min(ax, az);
+  for (const [cx, cz] of junctions) { const ax = Math.abs(x - cx), az = Math.abs(z - cz); if (ax < ARC && az < ARC) return Math.hypot(ARC - ax, ARC - az) - CURB_R; }
+  return HALF - roadDistance(x, z);
+}
+function offRoad(x, z) { // the direction that leads away from the traffic
+  const e = .05, a = intoRoad(x - e, z) - intoRoad(x + e, z), b = intoRoad(x, z - e) - intoRoad(x, z + e), d = Math.hypot(a, b); return d > 1e-6 ? [a / d, b / d] : [1, 0];
 }
 function timeToTouch(rx, rz, vx, vz, R) { // r: from me to them, v: my speed relative to them
   const c = rx * rx + rz * rz - R * R, b = rx * vx + rz * vz;
@@ -77,8 +81,8 @@ function steer(p, tx, tz) {
       const x = p.x + vx * s - cx - ch * cv * s, z = p.z + vz * s - cz - sh * cv * s;
       if (Math.abs(x * ch + z * sh) < hl && Math.abs(z * ch - x * sh) < hw) { cost += 3.2 - s; break; }
     }
-    if (p.crossing) { const l = rot(-p.crossArm, nx, nz)[1]; cost += 5 * Math.max(0, CW_IN + .2 - l, l - CW_OUT - .05); }
-    else cost += 6 * Math.max(0, intoRoad(nx, nz) + .35) + (p.wp[p.i].visit ? 0 : 4 * Math.max(0, Math.min(Math.abs(nx), Math.abs(nz)) - SIDE - .4));
+    if (p.crossing) { const l = crossingFrame(p.crossArm, nx, nz)[1]; cost += 5 * Math.max(0, CW_IN + .2 - l, l - CW_OUT - .05); }
+    else cost += 6 * Math.max(0, intoRoad(nx, nz) + .35) + (p.wp[p.i].visit || p.wp[p.i].open ? 0 : 4 * Math.max(0, roadDistance(nx, nz) - SIDE - .4));
     if (cost < best) { best = cost; bx = vx; bz = vz; }
   };
   for (const a of TURNS) for (const k of PACES) test(Math.cos(dir + a) * want * k, Math.sin(dir + a) * want * k, a < 0 ? .07 : 0); // on a tie, pass on the right
@@ -102,19 +106,16 @@ function keepApart(dt) { // bodies are solid: whatever the steering did, nobody 
   for (const p of peds) {
     for (const o of postsNear(p.x, p.z)) { const x = p.x - o.x, z = p.z - o.z, R = o.rad + bodyR(p), d = Math.hypot(x, z); if (d < R && d > 1e-4) push(p, x / d, z / d, R - d, 2.5 * dt); }
     const over = p.crossing || p.move ? 0 : intoRoad(p.x, p.z) + .2; // a crowd at the kerb never shoves anyone into the road
-    if (over > 0) { const ax = Math.abs(p.x), az = Math.abs(p.z); let x, z;
-      if (ax < ARC && az < ARC) { const d = Math.hypot(ARC - ax, ARC - az); x = (ARC - ax) / d * Math.sign(p.x); z = (ARC - az) / d * Math.sign(p.z); }
-      else if (ax < az) { x = Math.sign(p.x) || 1; z = 0; } else { x = 0; z = Math.sign(p.z) || 1; }
-      push(p, x, z, over, 1.5 * dt); }
+    if (over > 0) push(p, ...offRoad(p.x, p.z), over, 1.5 * dt);
   }
 }
 function carsClear(p, arm, ahead) { // look before stepping out: is a car still rolling through my side of the crossing?
-  const me = rot(-arm, p.x, p.z)[0];
+  const me = crossingFrame(arm, p.x, p.z)[0];
   for (const c of cars) {
-    if (c.v < .6 || Math.abs(c.cx) > 34 || Math.abs(c.cz) > 34) continue;
+    if (c.v < .6 || Math.abs(c.cx - p.x) > 34 || Math.abs(c.cz - p.z) > 34) continue;
     const ch = Math.cos(c.h), sh = Math.sin(c.h);
     for (const along of [-.5, 0, .5]) for (const s of [0, ahead / 2, ahead]) {
-      const q = along * c.L + c.v * s, [x, z] = rot(-arm, c.cx + ch * q, c.cz + sh * q);
+      const q = along * c.L + c.v * s, [x, z] = crossingFrame(arm, c.cx + ch * q, c.cz + sh * q);
       if (z > CW_IN - .6 && z < CW_OUT + .6 && Math.abs(x - me) < 5.5) return false;
     }
   }
@@ -124,6 +125,7 @@ export function stepPeds(dt) {
   for (let i = peds.length - 1; i >= 0; i--) {
     const p = peds[i], w = p.wp[p.i];
     if (p.move) { p.move(dt); continue; } // the player, police and medics
+    if (farAway(p) && !p.crossing && !w.visit) { visuals.removePerson(p); peds.splice(i, 1); continue; }
     const dx = w.x - p.x, dz = w.z - p.z, d = Math.hypot(dx, dz);
     let want = p.speed * (p.crossing && walkOf(p.crossArm) !== 'walk' ? 1.3 : 1), stop = false;
     if(w.visit && d<(w.tol||.24)) {
@@ -148,12 +150,15 @@ export function stepPeds(dt) {
       if (w.endCross ? intoRoad(p.x, p.z) < -.4 && (d < 1.8 || p.held > .5 && d < 4) : d < .7 || gone || p.held > 1.2 && d < 2) {
         if (w.endCross) p.crossing = false;
         p.i++;
-        if (p.i >= p.wp.length) { visuals.removePerson(p); peds.splice(i, 1); continue; }
+        if (p.i >= p.wp.length) {
+          if (outOfSight(p) || !p.node) { visuals.removePerson(p); peds.splice(i, 1); continue; }
+          p.wp = [p.wp[p.i - 1]]; p.node = onward(p.node, p.wp, 2); p.i = 1; planVisit(p); // somebody is watching: keep walking
+        }
       }
     }
     let tx = stop ? 0 : dx / (d || 1) * want, tz = stop ? 0 : dz / (d || 1) * want;
-    if (!stop && !p.crossing && !w.visit && p.pushy > 1.2 && Math.min(Math.abs(p.x), Math.abs(p.z)) < 9) { // wedged against a pole or a crowd: sidestep away from the kerb
-      if (Math.abs(p.x) < Math.abs(p.z)) tx += Math.sign(p.x) * want; else tz += Math.sign(p.z) * want;
+    if (!stop && !p.crossing && !w.visit && p.pushy > 1.2 && roadDistance(p.x, p.z) < 9) { // wedged against a pole or a crowd: sidestep away from the kerb
+      const [ox, oz] = offRoad(p.x, p.z); tx += ox * want; tz += oz * want;
     }
     const h = w.visit && p.shop, indoors = h && (p.x - h.x) * h.nx + (p.z - h.z) * h.nz < 1;
     if (stop || indoors) { p.goX = tx; p.goZ = tz; p.think = 0; }

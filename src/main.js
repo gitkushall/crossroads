@@ -2,7 +2,7 @@
 import * as game from './gameplay/player/player.js';
 import { $ } from './shared/layout.js';
 import { sig } from './shared/signals.js';
-import { HOME, PARKED, WALLS, postsNear } from './shared/solids.js';
+import { GARAGES, HOME, PARKED, WALLS, postsNear } from './shared/solids.js';
 import { cars, peds, shops, sky3, state } from './shared/state.js';
 import { cam, goal } from './gameplay/camera/orbit.js';
 import { board } from './gameplay/camera/ride.js';
@@ -17,7 +17,7 @@ let last = 0;
 function frame(t) { const dt = (t - last) / 1000 || 0; last = t; update(Math.min(.1, dt), () => draw(dt)); requestAnimationFrame(frame); }
 setTimeout(() => {
   build(); start();
-  window.__game = { state, game, incident, shout, shops, WALLS, PARKED, HOME, postsNear, camera }; // for the tests
+  window.__game = { state, game, incident, shout, shops, WALLS, PARKED, HOME, GARAGES, postsNear, camera }; // for the tests
   window.__sim = { scene, board, get ride() { return state.ride; }, sky3, renderer, stats, cars, peds, sig, simStep, goal, cam, get thru() { return state.thru; } };
   requestAnimationFrame(frame);
   const ld = $('#load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);

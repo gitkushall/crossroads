@@ -1,10 +1,11 @@
 // Optional work. On foot: carry a parcel from one shop to another. At the wheel: drive a passenger.
+import { junctions, kerbPoint } from '../../shared/island.js';
 import { state, shops, peds } from '../../shared/state.js';
 import { HALF, rot, rnd, pick } from '../../shared/layout.js';
 import { HOME, postsNear } from '../../shared/solids.js';
 import { trades } from '../../shared/trades.js';
 import { visuals } from '../../shared/visuals.js';
-import { vehSig } from '../../shared/signals.js';
+import { signalAt } from '../../shared/signals.js';
 import { EDGE } from './settings.js';
 import { person, scripted, dropPerson } from './playerWalk.js';
 import { news } from '../ui/notices.js';
@@ -41,7 +42,7 @@ export function useCounter(s) {
 // ---- passengers
 function kerb(avoid) { // a clear bit of pavement beside the road
   for (let n = 0; n < 60; n++) {
-    const k = Math.floor(rnd(0, 4)), side = pick([-1, 1]), d = rnd(34, 165), [x, z] = rot(k, side * (HALF + 1.1), d), [rx, rz] = rot(k, side * 5.25, d);
+    const { x, z, rx, rz } = kerbPoint(Math.floor(rnd(0, 4)), pick([-1, 1]), rnd(34, 165));
     if (avoid && far({ x, z }, avoid) < 80 || far({ x, z }, HOME) < 16 || postsNear(x, z).some(o => Math.hypot(o.x - x, o.z - z) < o.rad + .6) || peds.some(p => Math.hypot(p.x - x, p.z - z) < .8)) continue;
     return { x, z, rx, rz };
   }
@@ -79,6 +80,11 @@ export function endJob() { if (J && J.kind === 'ride' && J.stage === 'pickup') d
 export function clearJobs() { endJob(); leaving.forEach(dropPerson); leaving.length = 0; }
 // ---- driving over a stop line on red
 export function watchLights(c) {
-  for (let k = 0; k < 4; k++) { const [x, z] = rot(-k, c.cx + Math.cos(c.h) * c.L / 2, c.cz + Math.sin(c.h) * c.L / 2); if (x < 0 || x > HALF || z < 10 || z > 30) continue; const was = c.line; c.line = z; if (was != null && was >= 17.6 && z < 17.6 && vehSig(k % 2) === 'R') { c.reds = (c.reds || 0) + 1; return true; } return false; }
+  const fx = c.cx + Math.cos(c.h) * c.L / 2, fz = c.cz + Math.sin(c.h) * c.L / 2;
+  for (let j = 0; j < junctions.length; j++) for (let k = 0; k < 4; k++) {
+    const [x, z] = rot(-k, fx - junctions[j][0], fz - junctions[j][1]); if (x < 0 || x > HALF || z < 10 || z > 30) continue;
+    const was = c.line; c.line = z; if (was != null && was >= 17.6 && z < 17.6 && signalAt(j, k % 2) === 'R') { c.reds = (c.reds || 0) + 1; return true; } return false;
+  }
   c.line = null; return false;
 }
+export const atRedLight = c => junctions.some(([a, b], j) => [0, 1, 2, 3].some(k => { const [x, z] = rot(-k, c.cx - a, c.cz - b); return z > 12 && z < (j ? 60 : 100) && x > 0 && x < HALF && signalAt(j, k % 2) !== 'G'; }));

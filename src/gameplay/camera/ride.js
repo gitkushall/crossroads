@@ -44,10 +44,11 @@ export function rideView(dt) {
   const over = state.player ? false : car ? cars.indexOf(w) < 0 || w.s > w.path.len - 70 : peds.indexOf(w) < 0 || w.i >= w.wp.length - 1 && Math.hypot(w.x, w.z) > 85;
   if (over && !R.swap) { R.swap = true; fade(() => { if (state.ride === R && !board(R.role, w)) leaveRide(); }); }
   R.idle += dt; if (R.idle > 2.5 && (R.inside || state.player && car)) { const f = Math.exp(-dt * 2); R.yaw *= f; R.pitch *= f; } // eyes drift back to the road
+  const jolt = car && w.jolt > .01 ? (w.jolt *= Math.exp(-dt * 4.5)) : 0; // a crash throws your head about
   if (car && R.inside) { // the head follows the car round gently: the bonnet swings first, then the view
     const gap = a => Math.atan2(Math.sin(a), Math.cos(a)), s = Math.min(dt, .05), n = 5.2;
     R.hv = (R.hv || 0) + (gap(w.h - R.h) * n * n - (R.hv || 0) * 2 * n) * s; R.h = w.h - clamp(gap(w.h - R.h - R.hv * s), -.42, .42);
-    state.view = { from: 'driver', car: w, yaw: R.yaw + gap(R.h - w.h), pitch: R.pitch - (w.L > 7 ? .14 : .1), fov: R.fov, near: .07 }; return; }
+    state.view = { from: 'driver', car: w, yaw: R.yaw + gap(R.h - w.h) + jolt * .05 * Math.sin(state.blinkT * 47), pitch: R.pitch - (w.L > 7 ? .14 : .1) - jolt * .07 * Math.cos(state.blinkT * 39), fov: R.fov, near: .07 }; return; }
   let dh = w.h - R.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); R.h += dh * Math.min(1, dt * (R.inside ? 5 : 3));
   const x = car ? w.cx : w.x, z = car ? w.cz : w.z, a = R.look != null ? R.look : R.h + R.yaw; let eye, at;
   if (R.inside) { // eyes sit just ahead of the face in the direction of the look
@@ -56,7 +57,7 @@ export function rideView(dt) {
     at = [eye[0] + Math.cos(p) * Math.cos(a), y + Math.sin(p), eye[2] + Math.cos(p) * Math.sin(a)];
   } else {
     const far = car ? w.L * .75 + 4.6 : w.down ? 5 : 3.4, dist = state.player ? clearView3(x, z, a, far) : far, hgt = car ? (w.L > 7 ? 3.4 : 1.5) : 1.35 * w.size, e = clamp(.24 - R.pitch, .04, 1.2);
-    eye = [x - Math.cos(a) * dist * Math.cos(e), hgt + dist * Math.sin(e), z - Math.sin(a) * dist * Math.cos(e)]; at = [x, hgt, z];
+    eye = [x - Math.cos(a) * dist * Math.cos(e), hgt + dist * Math.sin(e), z - Math.sin(a) * dist * Math.cos(e)]; at = [x, hgt + jolt * .18 * Math.sin(state.blinkT * 51), z];
   }
   state.view = { from: 'point', eye, at, up: [0, 1, 0], fov: R.fov, near: .07 };
 }

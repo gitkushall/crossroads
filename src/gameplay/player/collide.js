@@ -1,3 +1,4 @@
+import { CORNER } from '../../shared/island.js';
 import { SIDE, clamp } from '../../shared/layout.js';
 import { PARKED, WALLS, postsNear } from '../../shared/solids.js';
 import { cars, peds, shops } from '../../shared/state.js';
@@ -18,7 +19,7 @@ function circleCar(x, z, r, c) {
 function edge(x, z, r) { // the last street lights; the city carries on but the game does not
   if (Math.abs(x) > EDGE - r) { out.x = -Math.sign(x); out.z = 0; out.d = Math.abs(x) - EDGE + r; return out; }
   if (Math.abs(z) > EDGE - r) { out.x = 0; out.z = -Math.sign(z); out.d = Math.abs(z) - EDGE + r; return out; }
-  const deep = Math.min(Math.abs(x), Math.abs(z)) - 170; if (deep + r <= 0) return null;
+  const deep = Math.min(Math.abs(x), Math.abs(z)) - CORNER; if (deep + r <= 0) return null;
   if (Math.abs(x) < Math.abs(z)) { out.x = -Math.sign(x); out.z = 0; } else { out.x = 0; out.z = -Math.sign(z); }
   out.d = deep + r; return out;
 }
