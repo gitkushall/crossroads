@@ -16,6 +16,9 @@ export function dent(c, px, pz, nx, nz, speed) { // px, pz: where, from the midd
 export const power = c => c.hurt >= 1 ? 0 : 1 - .6 * clamp(((c.hurt || 0) - .25) / .75, 0, 1); // what is left of the engine
 export const repairCost = c => c.hurt ? Math.ceil(4 + c.hurt * DAMAGE.repair) : 0;
 export function mend(c) { c.hurt = 0; c.pull = 0; c.dents = []; c.dentId = (c.dentId || 0) + 1; }
+export function restore(c, was) { // exactly the car that was put away
+  if (!was) return; if (was.dents && was.dents.length) Object.assign(c, { hurt: was.hurt, pull: was.pull || 0, dents: was.dents.map(d => ({ ...d })), dentId: 1 }); else battered(c, was.hurt);
+}
 export function battered(c, hurt) { // a saved car comes back as you left it
-  if (!(hurt > .02)) return; const { L, W } = c; c.hurt = Math.min(1, hurt); c.dents = [{ a: L / 2, b: rnd(-.5, .5), na: -1, nb: 0, deep: .1 + .35 * hurt }]; if (hurt > .4) c.dents.push({ a: rnd(-1, 1), b: W / 2, na: 0, nb: -1, deep: .25 * hurt }); c.dentId = 1;
+  if (!(hurt > 0)) return; const { L, W } = c; c.hurt = Math.min(1, hurt); c.dents = [{ a: L / 2, b: rnd(-.5, .5), na: -1, nb: 0, deep: .1 + .35 * hurt }]; if (hurt > .4) c.dents.push({ a: rnd(-1, 1), b: W / 2, na: 0, nb: -1, deep: .25 * hurt }); c.dentId = 1;
 }

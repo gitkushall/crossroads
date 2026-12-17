@@ -5,7 +5,7 @@ import { WALLS } from '../../shared/solids.js';
 import { cars, peds, state } from '../../shared/state.js';
 import { cam, clearView, goal } from './orbit.js';
 import { film } from './film.js';
-import { fade } from '../ui/fade.js';
+import { dropFade, fade } from '../ui/fade.js';
 
 function choose(role, not) { // someone with a whole trip ahead of them
   let list = role === 'car' ? cars.filter(c => c !== not && c.s > 25 && c.s < c.path.stopS - 45) : peds.filter(p => p !== not && !p.crossing && p.wp.slice(p.i).some(w => w.cross != null) && Math.hypot(p.x, p.z) < 60);
@@ -21,7 +21,7 @@ export function board(role, not) {
 }
 function startRide(role) { $('#start').hidden = true; if (!$('#hud').classList.contains('folded')) $('#fold').click(); fade(() => board(role, state.ride && state.ride.who)); }
 export function leaveRide() {
-  if (!state.ride) return; clearTimeout(fade.t); $('#fade').style.opacity = 0;
+  dropFade(); if (!state.ride) return;
   const w = state.ride.who; state.ride = null; $('#ride').hidden = true; document.body.classList.remove('riding'); document.querySelectorAll('#roles button').forEach(b => b.classList.remove('on'));
   Object.assign(goal, { tx: clamp(w.cx != null ? w.cx : w.x, -130, 130), tz: clamp(w.cz != null ? w.cz : w.z, -130, 130), dist: 45, phi: .95 }); Object.assign(cam, goal);
 }

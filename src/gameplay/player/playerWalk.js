@@ -16,7 +16,7 @@ export function person(o, x, z, h) {
 }
 export function stepPlayer(p, dt, hitBy) {
   const R = state.ride, dir = R && R.look != null ? R.look : p.h;
-  let f = +on('up') - +on('down'), s = +on('right') - +on('left'); const busy = p.down || state.player.shopping;
+  let f = +on('up') - +on('down'), s = +on('right') - +on('left'); const busy = p.down || state.player.shopping || visuals.mapOpen();
   const len = busy ? 0 : Math.hypot(f, s), sp = len ? (on('run') ? WALK.run : WALK.walk) / len : 0;
   const tx = (Math.cos(dir) * f - Math.sin(dir) * s) * sp, tz = (Math.sin(dir) * f + Math.cos(dir) * s) * sp, k = Math.min(1, dt * WALK.turn);
   if (p.down) { const v = Math.hypot(p.vx, p.vz), s = v > 0 ? Math.max(0, v - 7.5 * dt) / v : 0; p.vx *= s; p.vz *= s; } // sliding to a stop

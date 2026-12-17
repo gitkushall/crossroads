@@ -68,7 +68,7 @@ export function stepJob(dt) {
     else { w.to = { x: J.at.x, z: J.at.z }; J.board = 0; }
   } else if (P.mode === 'drive' && beside(c, J.at)) {
     const to = J.at, side = doorOf(c, to), w = person({}, side.x, side.z, c.h); door(c.cx, c.cz); w.script = true; w.to = { x: to.x, z: to.z }; w.move = dt => { scripted(w, dt); w.gone = (w.gone || 0) + dt; if (w.gone > 7) w.leave = true; }; leaving.push(w);
-    const stars = Math.max(1, 5 - c.bumps - c.reds * 2 - (J.t > J.par * 1.6 ? 1 : 0)), tip = Math.round(J.fee * [0, 0, 0, .1, .3, .6][stars]);
+    const stars = Math.max(1, 5 - (c.bumps || 0) - (c.reds || 0) * 2 - (J.t > J.par * 1.6 ? 1 : 0)), tip = Math.round(J.fee * [0, 0, 0, .1, .3, .6][stars]);
     say(w, stars > 4 ? 'Perfect, thank you!' : stars > 2 ? 'Thanks. Bye!' : 'Never again!', 3.5); P.stars = [...(P.stars || []), stars].slice(-20);
     pay(J.fee + tip, `${stars} star${stars > 1 ? 's' : ''}. You earned $${J.fee}${tip ? ` and a $${tip} tip` : ''}.`);
   }
@@ -77,6 +77,11 @@ const leaving = []; // people who got out and walk out of the game once they are
 export function tidy(dt) { const me = state.player && (state.player.mode === 'drive' ? { x: state.player.car.cx, z: state.player.car.cz } : state.player.me);
   for (let i = leaving.length - 1; i >= 0; i--) { const w = leaving[i]; if (w.leave && (!me || far(w, me) > 35) || w.gone > 90) { dropPerson(w); leaving.splice(i, 1); } } }
 export function endJob() { if (J && J.kind === 'ride' && J.stage === 'pickup') dropPerson(J.who); J = null; }
+export function changedCar(old, c) { if (J && J.who === old) J.who = c; } // the passenger moves over too
+export function teleported(moved) { // no free lifts: a passenger gets out, a parcel's clock runs on. moved: the car, or metres walked for you
+  if (!J) return; if (typeof moved === 'number') { if (J.stage === 'carry') J.t += moved / 2.1; return; }
+  if (J.kind === 'ride' && J.stage === 'drive') { endJob(); news('Your passenger took another taxi.', 4); }
+}
 export function clearJobs() { endJob(); leaving.forEach(dropPerson); leaving.length = 0; }
 // ---- driving over a stop line on red
 export function watchLights(c) {

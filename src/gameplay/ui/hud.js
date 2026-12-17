@@ -4,13 +4,12 @@ import { cars, peds, sky3, state } from '../../shared/state.js';
 import { setView } from '../camera/controls.js';
 import { board, leaveRide } from '../camera/ride.js';
 import { clearAll, populate, randomizeRates, simStep } from '../population.js';
+import { setSpeed } from './speed.js';
 import { newGreen, untilChange } from '../traffic/signals.js';
 
 // ---------- HUD ----------
 document.querySelectorAll('#views button').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
-document.querySelectorAll('#speeds button').forEach(b => b.addEventListener('click', () => {
-  state.speed = +b.dataset.s; document.querySelectorAll('#speeds button').forEach(x => x.classList.toggle('on', x === b));
-}));
+document.querySelectorAll('#speeds button').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.s)));
 $('#hour').addEventListener('input', e => { sky3.hour = +e.target.value; });
 document.querySelectorAll('#wx button').forEach(b => b.addEventListener('click', () => { sky3.wantRain = +b.dataset.w; document.querySelectorAll('#wx button').forEach(x => x.classList.toggle('on', x === b)); }));
 const trafficIn = $('#traffic'), crowdIn = $('#crowd');

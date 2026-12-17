@@ -4,7 +4,7 @@ const { toCar, toWorld } = await import('../src/shared/cabinSpots.js'), { update
 const use = () => input.test.press('use'), count = P => peds.filter(p => p === P.me).length;
 const until = (f, s = 14) => { let t = 0; while (!f() && t < s) { run(1 / 60, () => game.drawGame(1 / 60)); t += 1 / 60; } return t; };
 for (const type of ['hatch', 'sedan', 'suv', 'pickup', 'van', 'taxi']) for (const side of [-1, 1]) {
-  const P = game.play(type, 0x8e1717), c = P.car; [P.me.x, P.me.z] = toWorld(c, 0, side * (c.W / 2 + .5)); run(.2);
+  localStorage.removeItem('crossroads-save'); const P = game.play(type, 0x8e1717), c = P.car; [P.me.x, P.me.z] = toWorld(c, 0, side * (c.W / 2 + .5)); run(.2);
   let inside = 0, open = 0; use(); const t = until(() => { open = Math.max(open, c.door || 0); if (P.me.seat && !P.me.seat.u) { const [a, b] = toCar(c, P.me.x, P.me.z); if (Math.abs(a) < c.L / 2 + .1 && Math.abs(b) < c.W / 2 + .1) inside++; } return P.mode === 'drive' && !P.busy; });
   const got = P.mode === 'drive' && open > .99 && !inside && !c.door && count(P) === 0 && state.rider === P.me;
   open = 0; use(); const t2 = until(() => { open = Math.max(open, c.door || 0); return P.mode === 'walk' && !P.busy; });
