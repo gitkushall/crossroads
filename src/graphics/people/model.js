@@ -1,3 +1,5 @@
+import { HAND, HAND_BONES, buildHand, poseHand } from './hands.js';
+import { prepareDistanceMesh } from './distance.js';
 import * as T from 'three';
 import { PI, clamp, pick, rint, rnd, smooth01 } from '../../shared/layout.js';
 import { GB, M, Q, S, UBOX, UCYL, UP, col, grain, tex } from '../core/build.js';
@@ -619,8 +621,8 @@ export function makePedMesh(p) {
   const skirtEnd=b.si.length;
   const torso=[[.965,.121,.182,0,.69],[.983,.123,.181],[1.02,.117,.17],
     [1.044,.109,.161,.002,.84],[1.067,.114,.16,.003],[1.14,.105,.15,.003],
-    [1.23,.11,.161,.004],[1.32,.119,.179,.005],[1.39,.106,.193],
-    [1.428,.089,.194],[1.453,.076,.161],[1.478,.063,.096],[1.49,.05,.057,0,.78]];
+    [1.23,.11,.161,.004],[1.32,.119,.179,.005],[1.385,.107,.193],
+    [1.418,.093,.19],[1.446,.079,.16],[1.474,.064,.105],[1.49,.05,.057,0,.78]];
   shell(2,0,torso.map(([y,x,w,o,c])=>{
     const belly=(1-smooth01(1.08,1.34,y))*(waist-build);
     return [y,x*(bulk+belly),w*(width+belly*.48),(o||0)+.042*belly,c];
@@ -660,24 +662,34 @@ export function makePedMesh(p) {
   portrait(p,b,P,skinC,hairC);
   // Sleeves taper into the wrist, with shared elbow weights on both sides of the fold.
   for(const sg of [-1,1]) {
-    const z=sg*sw,a=sg<0?10:12,f=a+1;
+    const z=sg*sw,a=sg<0?10:12,f=a+1,hand=sg<0?HAND.L:HAND.R,armStart=b.si.length;
     const arm=[[.878,.027,.023],[.922,.029,.026],[1.01,.041,.035],
       [1.084,.048,.042,-.003],[1.143,.041,.039,-.005,.84],[1.18,.045,.042],
-      [1.25,.053,.047,.004],[1.32,.056,.05],[1.39,.057,.052],
-      [1.42,.054,.049],[1.451,.033,.032],[1.46,.001,.001]];
+      [1.25,.053,.047,.004],[1.32,.056,.05],[1.37,.057,.052],
+      [1.403,.052,.048,-.002],[1.428,.04,.039,-.004],[1.444,.022,.023,-.004],[1.45,.001,.001,-.004]];
     shell(a,z,arm.map(([y,x,w,o,c])=>[y,x*(sleeveLong?1.11:1),w*(sleeveLong?1.12:1),o,c]),
       sleeveLong?topC:skinC,[f,1.15,.073],10,sleeveLong?.025:0);
+    const armEnd=b.si.length;
     if(!sleeveLong) shell(a,z,[[1.27,.058,.053,0,.75],[1.284,.063,.055],
-      [1.36,.065,.056],[1.407,.069,.064],[1.439,.059,.054],[1.46,.033,.035],[1.466,.001,.001]],topC);
+      [1.35,.063,.056],[1.385,.061,.056],[1.412,.052,.05,-.002],[1.434,.037,.038,-.004],[1.449,.018,.02,-.004],[1.454,.001,.001,-.004]],topC);
     else shell(f,z,[[.887,.034,.03],[.916,.036,.032],[.933,.034,.03]],trim);
-    shell(f,z,[[.809,.029,.015,.004],[.837,.038,.019,.004],[.874,.031,.021],[.91,.023,.019]],skinC,null,8);
-    for(let k=0;k<4;k++) P(f,PS_LO,.031-k*.017,.804+(k===3?.009:0),z-sg*.004,.009,.034,.011,skinC,-sg*.19);
-    P(f,PS_LO,.032,.839,z-sg*.017,.012,.029,.012,skinC,0,0,.45);
+    for(let i=armStart;i<b.si.length;i++) if(b.si[i]===a&&b.p[i*3+1]>1.33) { // the shoulder slopes into the chest and moves with both
+      b.p[i*3+2]-=sg*.034*smooth01(1.33,1.45,b.p[i*3+1]); soft.push([i,i+1,a,1.415,.045,2]);
+    }
+    for(let i=armStart;i<armEnd;i++) if(b.p[i*3+1]<1.075) soft.push([i,i+1,hand,.955,.105,f]); // the forearm turns with the hand
+    buildHand(b,P,soft,shell,sg,z,skinC,fem,{fore:f,hand,fingers:hand+1,tips:hand+2,thumb:hand+3},PS,PS_LO);
   }
   // ---- things people carry
-  p.phone = !p.uniform && !kid && Math.random() < .14;
-  if (p.phone) P(13, UBOX, .045, .835, sw, .012, .14, .07, 0x15171a);
-  const r = p.uniform ? 1 : Math.random();
+  p.phone = !p.player && !p.uniform && !kid && Math.random() < .14;
+  if (p.phone) { // lies across the palm, screen outwards, top leaning towards the thumb
+    const c=Math.cos(.62), s=Math.sin(.62), at=(y,x)=>[.012+x*c+y*s,.803+x*s-y*c]; const hand=HAND.R;
+    const [x,y]=at(.012,0), lit=pick([0xbfd6ea,0xe8ecef,0x9fb9d8,0x24303c]);
+    P(hand,UBOX,x,y,sw-.0215,.072,.148,.0085,0x15171a,0,0,.62);
+    P(hand,UBOX,x,y,sw-.0262,.066,.139,.0012,lit,0,0,.62);
+    const [hx,hy]=at(.068,0); P(hand,UBOX,hx,hy,sw-.0271,.062,.014,.0006,shade(lit,.62),0,0,.62);
+    for(let i=0;i<3;i++) { const [X,Y]=at(.035-i*.034,0); P(hand,UBOX,X,Y,sw-.0271,.054,.022,.0006,shade(lit,.8),0,0,.62); }
+  }
+  const r = p.uniform || p.player ? 1 : Math.random();
   if (r < .26) { const bc = pick(BAGS); P(2, PS, -.163, 1.255, 0, .095, .216, .143, bc); P(2, PS, -.23, 1.2, 0, .054, .108, .116, shade(bc,.76));
     for(const sg of [-1,1]) {
       const strap=[[.022,1.115,.146],[.085,1.23,.112],[.111,1.32,.096],
@@ -692,7 +704,7 @@ export function makePedMesh(p) {
     }
   }
   else if (r < .4 && fem) { const bc = pick(BAGS); P(2, PS, .0, .98, -(sw + .07), .144, .112, .054, bc); P(2, UBOX, .0, 1.22, -(sw + .04), .012, .42, .02, shade(bc, .8)); }
-  else if (r < .48 && !p.phone) { const bc = pick(BAGS); p.carry = true; P(13, UBOX, 0, .72, sw, .3, .22, .08, bc); P(13, UBOX, 0, .845, sw, .1, .04, .012, shade(bc, .8)); }
+  else if (r < .48 && !p.phone) { const bc = pick(BAGS); p.carry = true; P(HAND.R, UBOX, 0, .652, sw, .34, .23, .085, bc); P(HAND.R, UBOX, 0, .777, sw-.016, .12, .012, .014, shade(bc, .7)); for (const e of [-.055,.055]) P(HAND.R, UBOX, e, .77, sw-.016, .012, .03, .014, shade(bc, .7)); }
   // ---- skeleton
   const bones = BONES.map(([n]) => { const bn = new T.Bone(); bn.name = n; return bn; });
   BONES.forEach(([, par, off], i) => { bones[i].position.set(off[0], off[1], i === 10 ? -sw : i === 12 ? sw : off[2]); if (par >= 0) bones[par].add(bones[i]); });
@@ -717,9 +729,12 @@ export function makePedMesh(p) {
   const lids=new T.Bone(); lids.name='eyelids';
   lids.position.y=p.eyeHeight-1.50;
   bones[3].add(lids); bones.push(lids);
+  for(const [name,parent,at] of HAND_BONES) { const bone=new T.Bone(); bone.name=name; bone.position.set(...at); (typeof parent==='number'?bones[parent]:bones.find(q=>q.name===parent)).add(bone); bones.push(bone); }
+  prepareDistanceMesh(geometry);
   const mesh = new T.SkinnedMesh(geometry, MAT.ped);
   mesh.add(bones[0]); mesh.updateMatrixWorld(true);
   mesh.bind(new T.Skeleton(bones));
+  poseHand(bones,HAND.L,-1,{}); poseHand(bones,HAND.R,1,{});
   mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.scale.setScalar(p.size);
   if (kid) bones[3].scale.setScalar(1.18);

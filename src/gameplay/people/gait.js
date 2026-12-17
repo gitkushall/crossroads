@@ -1,4 +1,4 @@
-import { PI, clamp, rint, rnd } from '../../shared/layout.js';
+import { PI, clamp, rint, rnd, smooth01 } from '../../shared/layout.js';
 
 // Derived, looped 32-sample gait curves (metres/radians x 1000), CMU 07_01, 02_01, 35_01.
 // Pelvis lift/sway/yaw/roll, chest yaw/roll/lean, then for each side:
@@ -119,7 +119,10 @@ export function movePose(p,dt,sp,dh,waiting) {
   const moving=clamp((sp-.045)/.84,0,1);
   p.motion+=(moving-p.motion)*(1-Math.exp(-dt*9));
   // Increase step length as the walker speeds up. Do not march in place at a red light.
-  const reach=clamp(p.stride*(.55+.45*sp/p.speed),.27,.75);
+  const fast=smooth01(2.05,2.8,sp); // above a brisk walk people break into a run
+  p.run=(p.run||0)+(fast-(p.run||0))*(1-Math.exp(-dt*7));
+  const walk=clamp(p.stride*(.55+.45*sp/p.speed),.27,.8), jog=clamp(sp/p.size/(2.45+.1*sp),.6,1.6); // about 160 to 170 steps a minute
+  const reach=walk+(jog-walk)*p.run;
   p.step=reach;
   p.phase=(p.phase+PI*sp*dt/(p.size*reach))%(2*PI);
   p.sp=sp;
@@ -132,7 +135,7 @@ export function movePose(p,dt,sp,dh,waiting) {
     p.lookTarget=curb ? (p.lookTarget>0?-.91:.91) : Math.random()<.43?0:rnd(-.52,.52);
     p.lookTime=curb?rnd(.65,1.6):rnd(1.25,4.8);
   }
-  const down=p.phone && !p.crossing && !waiting && Math.abs(p.lookTarget)<.23;
+  const down=p.phone && !p.crossing && p.run<.2 && !waiting && Math.abs(p.lookTarget)<.23;
   p.phoneLift+=((down?1:0)-p.phoneLift)*(1-Math.exp(-dt*5));
   const look=clamp(p.lookTarget*(1-p.phoneLift)+p.turn*.78,-1.08,1.08);
   p.glance+=(look-p.glance)*(1-Math.exp(-dt*5.5));

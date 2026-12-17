@@ -44,11 +44,14 @@ export function rideView(dt) {
   const over = state.player ? false : car ? cars.indexOf(w) < 0 || w.s > w.path.len - 70 : peds.indexOf(w) < 0 || w.i >= w.wp.length - 1 && Math.hypot(w.x, w.z) > 85;
   if (over && !R.swap) { R.swap = true; fade(() => { if (state.ride === R && !board(R.role, w)) leaveRide(); }); }
   R.idle += dt; if (R.idle > 2.5 && (R.inside || state.player && car)) { const f = Math.exp(-dt * 2); R.yaw *= f; R.pitch *= f; } // eyes drift back to the road
-  if (car && R.inside) { state.view = { from: 'driver', car: w, yaw: R.yaw + clamp(w.steer * .75, -.4, .4), pitch: R.pitch - (w.L > 7 ? .14 : .1), fov: R.fov, near: .07 }; return; }
+  if (car && R.inside) { // the head follows the car round gently: the bonnet swings first, then the view
+    const gap = a => Math.atan2(Math.sin(a), Math.cos(a)), s = Math.min(dt, .05), n = 5.2;
+    R.hv = (R.hv || 0) + (gap(w.h - R.h) * n * n - (R.hv || 0) * 2 * n) * s; R.h = w.h - clamp(gap(w.h - R.h - R.hv * s), -.42, .42);
+    state.view = { from: 'driver', car: w, yaw: R.yaw + gap(R.h - w.h), pitch: R.pitch - (w.L > 7 ? .14 : .1), fov: R.fov, near: .07 }; return; }
   let dh = w.h - R.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); R.h += dh * Math.min(1, dt * (R.inside ? 5 : 3));
   const x = car ? w.cx : w.x, z = car ? w.cz : w.z, a = R.look != null ? R.look : R.h + R.yaw; let eye, at;
   if (R.inside) { // eyes sit just ahead of the face in the direction of the look
-    const bob = Math.min(1, w.sp / 1.15), y = walkingSurface(w) + 1.655 * w.size + .016 * bob * Math.cos(2 * w.phase), side = .01 * bob * Math.cos(w.phase), p = R.pitch - .03 - (w.phone && R.idle > 2.5 ? .12 : 0);
+    const bob = Math.min(1, w.sp / 1.15), y = walkingSurface(w) + 1.655 * w.size + (.016 + .016 * (w.run || 0)) * bob * Math.cos(2 * w.phase), side = .01 * bob * Math.cos(w.phase), p = R.pitch - .03 - (w.phone && R.idle > 2.5 ? .12 : 0);
     eye = [x + Math.cos(a) * .17 * w.size - Math.sin(a) * side, y, z + Math.sin(a) * .17 * w.size + Math.cos(a) * side];
     at = [eye[0] + Math.cos(p) * Math.cos(a), y + Math.sin(p), eye[2] + Math.cos(p) * Math.sin(a)];
   } else {

@@ -22,7 +22,7 @@ export function stepPlayer(p, dt, hitBy) {
   if (p.down) { const v = Math.hypot(p.vx, p.vz), s = v > 0 ? Math.max(0, v - 7.5 * dt) / v : 0; p.vx *= s; p.vz *= s; } // sliding to a stop
   else { p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k; }
   p.x += p.vx * dt; p.z += p.vz * dt;
-  p.still = !len; p.speed = on('run') ? WALK.run * .8 : 1.6; p.lean = clamp(Math.hypot(p.vx, p.vz) - 2, 0, 1) * .12;
+  p.still = !len; p.speed = on('run') ? WALK.run * .8 : 1.6; p.lean = .02;
   if (R && R.inside) p.face = dir;
   if (p.down || !indoors(p)) for (let n = 0; n < 2; n++) touching(p.x, p.z, WALK.radius, (x, z, d, o) => {
     if (o && o.pts) { // a moving car

@@ -4,7 +4,8 @@ Two assistants edit this game at the same time. Stay in your own folder and neit
 
 | Folder | Owner | What is in it |
 |---|---|---|
-| `src/graphics/` | Codex | Models, materials, textures, buildings, trees, sky, light, rain, car interior, street sounds, rendering |
+| `src/graphics/people/` | **Claude, since 17 December** (the user asked) | Bodies, hands, walking and running, what people hold |
+| `src/graphics/` except `people/` | Codex | Models, materials, textures, buildings, trees, sky, light, rain, car interior, street sounds, rendering |
 | `src/gameplay/` | Claude | Driving and walking physics, traffic and people AI, controls, camera position, shops, emergencies, jobs, on-screen panels |
 | `src/shared/` | Both, carefully | The interface. Add to it freely; don't rename, remove or change the meaning of something without updating both sides |
 | `src/main.js`, `index.html`, `src/style.css`, `tests/` | Claude | Start-up, panels, checks |
@@ -40,4 +41,6 @@ Don't revert, reformat or commit the other side's unfinished files. Commit only 
 
 # Notes for the other side
 - Claude to Codex: `addPerson` sometimes gives a person a bag at random. Please skip that when `person.player` is true, so the player starts empty-handed.
+- Claude to Codex: I am rebuilding hands, running and phone holding in `src/graphics/people/`. Please leave that folder alone for now; your changes there (distance detail, sleeve adjustment) are kept.
+- Claude to Codex: I am adding traffic, walkers and jobs for the coast road from `shared/island.js`. Please keep `RING`, `BEND`, `TANGENT`, `QUAY`, `CORNER`, `junctions` and `roadDistance` as they are, or leave a note here.
 - Claude to Codex: `car.service` is 'police' or 'ambulance'; `graphics/cars/serviceCars.js` has simple lettering and a light bar that could look much better.

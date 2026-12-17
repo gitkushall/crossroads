@@ -1,3 +1,4 @@
+import { distanceDetail } from './distance.js';
 import { pick, rnd, smooth01 } from '../../shared/layout.js';
 import { EYES } from '../../shared/looks.js';
 import { shops, state } from '../../shared/state.js';
@@ -20,6 +21,7 @@ export function drawStaff() {
     const x=camera.position.x-shop.x, z=camera.position.z-shop.z;
     grp.visible=x*shop.nx+z*shop.nz>-2.9 && x*x+z*z<55*55 && camera.position.y<24;
     if(!grp.visible) continue;
+    distanceDetail(grp);
     const t=state.blinkT+p.seed, busy=shop.customer!=null;
     const reach=busy?.5+.5*Math.sin(3*t):0;
     B[1].position.z=.032*Math.sin(t*.78);

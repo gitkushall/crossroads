@@ -6,7 +6,7 @@ export const DRIVE = {
   brake: 8.6, handbrake: 5, coast: .45,
   tyre: 8.8,          // sideways grip, m/s²; less in rain
   steer: .6,          // most the front wheels turn, radians
-  steerSpeed: 2.3,    // how quickly the wheel follows the keys
+  steerSpeed: 1.7,    // how quickly the wheel follows the keys
   steerCalm: 11,      // m/s at which steering is half as sharp
 };
 // How each car differs from the numbers above (1 = the same).
