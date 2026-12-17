@@ -1,3 +1,4 @@
+import { initLighting, lightFrame } from './lighting.js';
 import * as T from 'three';
 import { $, PI, clamp, smooth01 } from '../../shared/layout.js';
 import { cars, sky3, state } from '../../shared/state.js';
@@ -5,7 +6,7 @@ import { VT } from '../../shared/vehicles.js';
 import { HEAD, TAIL_OFF } from '../cars/carModels.js';
 import { M, Q, S, UP, V, col } from '../core/build.js';
 import { camera, renderer, scene } from '../core/renderer.js';
-import { SKY, WET, envScene, envSun, hemi, pmrem, reflective, skyGeo, sun, sunTurn } from './environment.js';
+import { SKY, WET, dome, envScene, envSun, hemi, pmrem, reflective, skyGeo, sun, sunTurn } from './environment.js';
 import { LAMPS, LAMP_MAT } from './furniture.js';
 import { FACADE_MATS } from './materials.js';
 import { glowTex } from './textures.js';
@@ -31,7 +32,20 @@ function pointCloud(n, size) {
 }
  null; // the car we are sitting in
 const carGlow = pointCloud(840, 1.5); let lampGlow, pools;
+// Only the batched façades go into the skyline probe, without traffic or mirrors.
+const skyline = [], skyFill = new T.HemisphereLight(0xe4eeff,0x987f69);
+let probeKey, probeDelay=0;
 export function buildNight() {
+  initLighting(reflective);
+  envScene.add(skyFill);
+  for (const mesh of scene.children) {
+    if (!FACADE_MATS.includes(mesh.material)) continue;
+    const m = mesh.material.clone();
+    m.metalness=0; m.roughness=1;
+    const proxy=new T.Mesh(mesh.geometry,m);
+    proxy.position.y=-2;
+    skyline.push(m); envScene.add(proxy);
+  }
   lampGlow = pointCloud(LAMPS.length, 3.4);
   pools = new T.InstancedMesh(GROUND_Q, addMat(glowTex, { color: col(0x5c4a30) }), LAMPS.length); pools.visible = false; pools.frustumCulled = false; scene.add(pools); reflective.add(pools.material);
   LAMPS.forEach(([x, y, z, real], i) => {
@@ -40,7 +54,9 @@ export function buildNight() {
     if (real) { const s = new T.SpotLight(col(0xffd7a0), 2.2, 34, 1.2, .8, 1.3); s.position.set(x, y, z); s.target.position.set(x, 0, z); s.visible = false; scene.add(s, s.target); spots.push(s); }
   });
 }
+let frameTime=0;
 export function drawNight() {
+  lightFrame(frameTime,sunDir);
   const on = sky3.night > .25 || sky3.rain > .3; beams.visible = sky3.night > .25; carGlow.visible = on; if (!on) return;
   const P = carGlow.geometry.attributes.position, C = carGlow.geometry.attributes.color, k = .35 + .65 * sky3.night; let n = 0, b = 0;
   for (const c of cars) {
@@ -72,43 +88,77 @@ function applySky() {
   let i = 0; while (i < SKY.length - 2 && el > SKY[i + 1][0]) i++;
   const f = clamp((el - SKY[i][0]) / (SKY[i + 1][0] - SKY[i][0]), 0, 1), top = SKY[i][1].clone().lerp(SKY[i + 1][1], f), hor = SKY[i][2].clone().lerp(SKY[i + 1][2], f);
   const day = smooth01(-8, 12, el), grey = new T.Color().setScalar(.012 + .34 * day); grey.b *= 1.08; top.lerp(grey.clone().multiplyScalar(.8), rain * .92); hor.lerp(grey, rain * .92);
+  const warmth = smooth01(-4,4,el)*(1-smooth01(5,22,el))*(1-rain);
+  hor.lerp(col(0xffd9b8), .48*warmth);
+  hor.lerp(col(0xb4c2d2),.55*smooth01(4.8,6,hour)*(1-smooth01(6.5,9,hour)));
+  top.lerp(col(0x356bb0),.48*day*(1-rain));
+  const u=dome.uniforms;
+  u.topColour.value.copy(top); u.horizon.value.copy(hor);
+  u.daylight.value=day; u.wet.value=rain; u.warmth.value=warmth;
+  u.lightDir.value.set(Math.cos(az)*Math.cos(el*PI/180),Math.sin(el*PI/180),Math.sin(az)*Math.cos(el*PI/180));
   const gnd = col(0x6b6a63).multiplyScalar(.04 + .96 * day).multiplyScalar(1 - .4 * rain);
   const P = skyGeo.attributes.position, C = skyGeo.attributes.color, c = new T.Color();
   for (let j = 0; j < P.count; j++) { const y = P.getY(j) / 1400; c.copy(hor); if (y > 0) c.lerp(top, Math.pow(y, .6)); else c.lerp(gnd, Math.min(1, -y * 4)); C.setXYZ(j, c.r, c.g, c.b); }
   C.needsUpdate = true;
-  scene.fog.color.copy(hor); scene.fog.near = 260 - 190 * rain; scene.fog.far = 900 - 400 * rain;
+  scene.fog.color.copy(hor);
   const up = smooth01(-1, 9, el), moon = up <= 0;
-  sun.intensity = moon ? .16 * (1 - .7 * rain) : 2.4 * up * (1 - .86 * rain);
+  sun.intensity = moon ? .16 * (1 - .7 * rain) : (2.12 + .48*warmth) * up * (1 - .9 * rain);
   if (moon) { sun.color.copy(col(0x9db8ff)); sun.position.set(120, 260, 90); }
   else { sun.color.copy(col(0xff9a55)).lerp(col(0xfff0d8), smooth01(2, 24, el)); sun.position.set(Math.cos(az) * Math.cos(er) * 300, Math.sin(er) * 300, Math.sin(az) * Math.cos(er) * 300); }
-  hemi.intensity = .1 + .25 * day + .2 * rain * day; hemi.color.copy(col(0x8fa6d8)).lerp(col(0xdfeaff), day);
+  sun.shadow.radius = 1.55 + .9*warmth + 1.2*rain;
+  hemi.groundColor.copy(col(0x8a7869)).lerp(col(0x604232),warmth);
+  hemi.intensity = .105 + .39 * day + .18 * rain * day; hemi.color.copy(col(0x8fa6d8)).lerp(col(0xdfeaff), day);
   sky3.night = 1 - smooth01(-3, 8, el); const n = sky3.night; sunDir.copy(sun.position);
   for (const s of spots) { s.visible = n > .05; s.intensity = 1.35 * n; }
-  LAMP_MAT.emissiveIntensity = 2.2 * n; HEAD.emissiveIntensity = Math.max(1.8 * n, rain); TAIL_OFF.emissive.copy(col(0xff0a06)); TAIL_OFF.emissiveIntensity = .3 * Math.max(n, rain);
-  for (const m of FACADE_MATS) m.emissiveIntensity = (m === FACADE_MATS[0] ? .3 : .6) * n;
+  LAMP_MAT.emissiveIntensity = 2.2 * n; HEAD.emissiveIntensity = Math.max(2.6 * n, rain); TAIL_OFF.emissive.copy(col(0xff0a06)); TAIL_OFF.emissiveIntensity = .51 * Math.max(n, rain);
+  for (const m of FACADE_MATS) m.emissiveIntensity = (m === FACADE_MATS[0] ? .62 : 1.24) * n;
   lampGlow.visible = pools.visible = n > .05; lampGlow.material.opacity = n; pools.material.opacity = n; beams.material.opacity = n;
-  renderer.toneMappingExposure = 1.05 + .25 * n;
+  beams.material.color.setRGB(.16,.149,.123);
   WET.uWet.value = rain; rainMesh.visible = rain > .02; rainMesh.material.uniforms.a.value = .3 * rain; rainMesh.material.uniforms.c.value.setScalar(.25 + .6 * day);
   state.grip = rain > .3 ? .8 : 1;
   envSun.position.copy(sun.position).normalize().multiplyScalar(900); envSun.material.color.copy(sun.color).multiplyScalar(moon ? .02 : up * (1 - .97 * rain));
-  const old = state.envRT; state.envRT = pmrem.fromScene(envScene, .02, 1, 3000); scene.environment = state.envRT.texture; if (old) old.dispose();
+  skyFill.intensity=.12+.92*day;
+  for(const mat of skyline) mat.emissiveIntensity=n;
   const hh = Math.floor(hour) % 24, mm = Math.floor(hour % 1 * 60); $('#hourV').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
 }
 export function updateSky(dt) { // glide to the chosen weather; only redo the sky when something moved
+  frameTime=dt;
   const d = sky3.wantRain - sky3.rain; sky3.rain = Math.abs(d) < .01 ? sky3.wantRain : sky3.rain + Math.sign(d) * Math.min(Math.abs(d), dt / 3);
   const key = sky3.hour.toFixed(2) + '/' + sky3.rain.toFixed(2); if (key !== sky3.shown) { sky3.shown = key; applySky(); }
+  // The reflection probe renders six views. Coalesce slider events and
+  // always catch up to the final setting, even after the user stops dragging.
+  probeDelay-=dt;
+  const probe=Math.round(sky3.hour*5)+'/'+Math.round(sky3.rain*4);
+  if(probe!==probeKey && probeDelay<=0) {
+    const old=state.envRT;
+    state.envRT=pmrem.fromScene(envScene,.018,1,3000);
+    scene.environment=state.envRT.texture;
+    old?.dispose();
+    probeKey=probe;
+    probeDelay=.18;
+  }
   if (state.speed > 0) WET.uTime.value += dt * Math.min(state.speed, 1);
 }
 // Mirror image for wet ground: flip the world about y = 0 and draw it from the same camera, so it lines up on screen
 const mirror = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType }), buf = new T.Vector2();
 let groundMeshes = null;
-let mirrorTick = 0;
+let mirrorTick=0, lastFov;
+const lastEye=new T.Vector3(), lastRotation=new T.Quaternion();
 export function drawMirror() {
-  if (sky3.rain < .02 || ++mirrorTick % 2 === 0) return; // alternates with the rear-view mirror
-  renderer.getDrawingBufferSize(buf); WET.uRes.value.copy(buf); const w = buf.x >> 1, h = buf.y >> 1; if (mirror.width !== w || mirror.height !== h) mirror.setSize(w, h);
+  if (sky3.rain < .02) { lastFov=undefined; return; }
+  renderer.getDrawingBufferSize(buf);
+  const w=buf.x>>1, h=buf.y>>1;
+  const resize=mirror.width!==w || mirror.height!==h;
+  const cut=lastFov===undefined || Math.abs(camera.fov-lastFov)>3 ||
+    lastEye.distanceToSquared(camera.position)>4 || Math.abs(lastRotation.dot(camera.quaternion))<.998;
+  // Normally alternate with the rear-view mirror. Never reuse a different viewpoint.
+  if (++mirrorTick%2===0 && !cut && !resize) return;
+  lastEye.copy(camera.position); lastRotation.copy(camera.quaternion); lastFov=camera.fov;
+  WET.uRes.value.copy(buf);
+  if (resize) mirror.setSize(w,h);
   if (!groundMeshes) groundMeshes = scene.children.filter(o => o.material && reflective.has(o.material));
-  const was = groundMeshes.map(o => o.visible), auto = renderer.shadowMap.autoUpdate; groundMeshes.forEach(o => o.visible = false); rainMesh.visible = false;
+  const was = groundMeshes.map(o => o.visible), showRain=rainMesh.visible; groundMeshes.forEach(o => o.visible = false); rainMesh.visible = false;
   sun.castShadow = false; WET.uRef.value = null; scene.scale.y = -1; scene.updateMatrixWorld(true);
   renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
-  scene.scale.y = 1; scene.updateMatrixWorld(true); sun.castShadow = true; WET.uRef.value = mirror.texture; rainMesh.visible = true; groundMeshes.forEach((o, i) => o.visible = was[i]);
+  scene.scale.y = 1; scene.updateMatrixWorld(true); sun.castShadow = true; WET.uRef.value = mirror.texture; rainMesh.visible = showRain; groundMeshes.forEach((o, i) => o.visible = was[i]);
 }

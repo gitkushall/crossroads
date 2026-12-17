@@ -153,7 +153,9 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
       let motion = 0;
       for (const c of cars) {
         const at = locate(c.cx,c.cz);
-        motion += Math.min(1,c.v/10);
+        // A queue contributes idle noise even while its speed is zero.
+        if(c!==driver && at.d<100) motion += (.26+.74*limit(Math.abs(c.v)/10))
+          *(.6+.4*at.focus)*(c.L>7 ? 1.65 : 1)/(1+(at.d/30)**2);
         if (at.d < 110 || c === driver)
           nearby.push({c,at,score:c===driver ? -1 : at.d-(motors.has(c)?3:0)});
       }
@@ -164,8 +166,8 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
         if(!motors.has(c)) motors.set(c,vehicle(c.type==='bus' || c.type==='truck',c.v));
         const m = motors.get(c), own = c === driver, v = Math.abs(c.v); // reversing sounds like driving
         const load = limit(c.a/2), rolling = limit(v/14);
-        const distance = own ? 1 : 1/(1+Math.pow(at.d/5.5,1.5));
-        const level = distance*(m.heavy?1.3:1)*(driver?1:.10+.9/(1+Math.pow(height/9,1.6)))*(driver?1:.35+.65*at.focus);
+        const distance = own ? 1 : 1/(1+Math.pow(at.d/7,1.5));
+        const level = distance*(m.heavy?1.3:1)*(driver?1:.10+.9/(1+Math.pow(height/9,1.6)))*(own ? 1 : .56+.44*at.focus);
         const toward = ((driver ? driver.v*Math.cos(driver.h) : 0)-v*Math.cos(c.h))*at.dx
                     + ((driver ? driver.v*Math.sin(driver.h) : 0)-v*Math.sin(c.h))*at.dz;
         const doppler = own ? 1 : 343/(343-toward/(at.d+1));
@@ -174,7 +176,7 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
         const rpm = 1 + [ .25,.15,.093 ][m.gear]*v + .52*load;
         ease(m.revs.playbackRate,rpm*m.tuning*doppler*(m.heavy ? .81 : 1.08),.14);
         ease(m.position.pan,own ? 0 : at.pan);
-        ease(m.air.frequency,own ? 1400 : 1200+8500*distance);
+        ease(m.air.frequency,own ? 1400 : 1000+9200*distance*(.5+.5*at.focus));
         // In the cabin more of the engine reaches the listener through the
         // chassis, while the bodywork attenuates air and contact noise.
         const underLoad = .21+.18*load+.06*rolling;
@@ -233,7 +235,7 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
       }
       if(door) return [door,door];
     }
-    function beginChat(pair, now) {
+    function beginChat(pair, now, crowd) {
       const indoors = pair[0]===pair[1];
       const key = pair.map(p=>p.fem?'f':'m').join('');
       const index = indoors ? 0 : order.findIndex(([type])=> type===key || type===key[1]+key[0]);
@@ -252,14 +254,16 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
         line.start(start,offset,length);
         start += length/speaker.rate + random(-.075,.13);
       }
-      conversation = {speakers,indoors,end:start};
-      nextChat = start + random(7,19);
+      // Pick one delivery level for the whole exchange.
+      const level=indoors ? .32 : Math.random()<.16+.32*crowd ? 1.32 : .68;
+      conversation = {speakers,indoors,end:start,level};
+      nextChat = start + random(8,20)*(1-.5*crowd);
     }
-    function chatter(near,listener,night,now,talkLevel) {
-      if(!listener && reel && now>=nextChat) {
+    function chatter(near,listener,night,now,crowd,inside) {
+      if(!inside && height<6 && reel && now>=nextChat) {
         nextChat = now+1;
         const pair = choosePair(near,night);
-        if(pair) beginChat(pair,now);
+        if(pair) beginChat(pair,now,crowd);
       }
       if(!conversation) return;
       const {speakers,indoors,end} = conversation;
@@ -269,22 +273,22 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
         const falloff = 1/(1+(at.d/4)**1.55);
         const present = indoors || (peds.includes(person) && person!==listener);
         ease(position.pan,at.pan);
-        ease(volume.gain,present && !indoors ? falloff*talkLevel*(.2+.8*at.focus) : 0);
+        ease(volume.gain,present && !inside && height<6 ? falloff*conversation.level*(.34+.66*at.focus) : 0);
         ease(air.frequency,indoors ? 1650 : 1200+6900*falloff);
       }
     }
 
     const contacts = new WeakMap();
-    function pavement(listener,night,now) {
+    function pavement(listener,night,now,inside) {
       let density = 0, voicesNear = 0;
       const near = [];
       for (const p of peds) {
         const at = locate(p.x,p.z);
-        density += 1/(1+(at.d/10)**2);
+        if(p!==listener && at.d<32) density += (.3+.7*at.focus)/(1+(at.d/8)**2);
         if(at.d>19) continue;
         if(p!==listener && p.age!=='kid' && !p.phone) near.push(p);
         if(p!==listener && at.d<8) voicesNear++;
-        if(at.d>6) continue;
+        if(inside || at.d>6) continue;
         const foot = Math.floor(p.phase/Math.PI + heelPhase)%2;
         const last = contacts.get(p);
         contacts.set(p,foot);
@@ -294,10 +298,8 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
         burst(outside,side,random(135,205),1.3*strength,.18,.009,.68);
         burst(outside,side,random(900,1900),.4*strength,.125,.005,.57);
       }
-      ease(murmur.gain,(.018+.065*limit(density/4))*(1-.54*night)*limit(peds.length/12),.4);
-      const crowd = limit(voicesNear/4);
-      const loud = Math.random() < .045 + .045*crowd;
-      chatter(near,listener,night,now,loud ? .35 + .28*crowd : .11 + .12*crowd);
+      ease(murmur.gain,inside ? 0 : .134*(1-Math.exp(-density/4))*(1-.54*night),inside ? .018 : .22);
+      chatter(near,listener,night,now,limit(voicesNear/6),inside);
     }
 
     // Each audible pedestrian signal follows its own crossing's walk phase.
@@ -317,6 +319,11 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
       ease(crossingPan.pan,side);
     }
 
+    let nextHorn=random(7,18);
+    const horn=texture(.32,t=>{
+      const a=2*Math.PI*t;
+      return limit(t/.014)*limit((.32-t)/.074)*(.52*Math.sin(405*a)+.38*Math.sin(498*a)+.16*Math.sin(810*a));
+    });
     let tick = -1, previousDriver, illuminated = false;
     function update(ride, sky) {
       const now = ac.currentTime;
@@ -327,17 +334,28 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
       basis = camera.matrixWorld.elements;
       forwardX = -basis[8]; forwardZ = -basis[10];
       // Keep the city audible from above, with individual sounds less distinct.
-      height = Math.min(22,Math.abs(ear.y-1.45));
+      height = Math.abs(ear.y-1.45);
       const driver = ride?.inside && ride.role==='car' ? ride.who : null;
       const listener = ride?.inside && ride.role==='ped' ? ride.who : null;
       const {rain:wet,night} = sky;
       ease(outside.frequency,driver ? 1100 : 16000/(1+height*.24),.14);
-      ease(street.gain,driver ? .57 : 1,.14);
+      ease(street.gain,driver ? .57 : .14+.86/(1+(height/24)**1.6),.12);
       const motion = traffic(driver,wet,height);
-      ease(distant.gain,(.028+.05*limit(motion/30))*(1-.39*night),.5);
+      ease(distant.gain,(.048+.14*(1-Math.exp(-motion/5)))*(1-.39*night),.5);
       ease(rain.gain,wet*.14,.2);
-      pavement(listener,night,now);
-      if(!driver && motion>0 && Math.random()<.0018) burst(outside,random(-.6,.6),random(390,560),.11,.42,.016,.75);
+      pavement(listener,night,now,!!driver);
+      if(now>nextHorn) {
+        nextHorn=now+random(8,24);
+        const source=cars.find(c=>c!==driver && c.v<3 && locate(c.cx,c.cz).d<70);
+        if(source && motion>1 && Math.random()<.36*(1-.6*night)) {
+          const at=locate(source.cx,source.cz);
+          const node=ac.createBufferSource();
+          node.buffer=horn;
+          node.playbackRate.value=source.L>7 ? .78 : random(.96,1.04);
+          node.connect(gain(pan(outside,at.pan),(.08+.09*at.focus)/(1+at.d/14)));
+          node.start();
+        }
+      }
       crossings();
       const lit = driver && (driver.m.il.material===indicatorOn || driver.m.ir.material===indicatorOn);
       if(driver && previousDriver===driver && lit!==illuminated)

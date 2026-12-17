@@ -1,6 +1,8 @@
+import { buildDistricts } from './districts.js';
+import { RING } from '../../shared/island.js';
 import { trades } from '../../shared/trades.js';
 import * as T from 'three';
-import { CURB_HEIGHT, HALF, PI, PLAZA, SHOP_FLOOR, SIDE, VIS, clamp, pick, rint, rnd, rot } from '../../shared/layout.js';
+import { CURB_HEIGHT, HALF, PI, PLAZA, SHOP_FLOOR, SIDE, clamp, pick, rint, rnd, rot } from '../../shared/layout.js';
 import { PAINTS } from '../../shared/looks.js';
 import { HOME, PARKED, WALLS } from '../../shared/solids.js';
 import { shops } from '../../shared/state.js';
@@ -8,13 +10,14 @@ import { VT } from '../../shared/vehicles.js';
 import { CARGEO, WHEEL_LOW } from '../cars/carModels.js';
 import { GB, M, Q, S, UBOX, UCYL, UP, V, col, grain, tex } from '../core/build.js';
 import { FACADE_MATS, LOT_MATS, MAT, addMesh } from './materials.js';
+import { registerBuilding, nightLight } from './lighting.js';
 
 // ---------- city blocks (built directly in world space) ----------
 const ROOFC = [0xb8b8b4, 0x9a9b98, 0xd2d0c8, 0x7b7d7c, 0x8c8478, 0xc9c1ad, 0x6f7a6a, 0xe0e0dc, 0x5f6466];
 // Street shops share a sign and mural atlas. Local +z points out toward the road.
 
 function market() {
-  const frames=new GB(), art=new GB(), inside=new GB(), glass=new GB();
+  const frames=new GB(), art=new GB(), interiors=[], glass=new GB();
   const atlas=tex(2048,2048,g=>{
     for (let i=0;i<trades.length;i++) {
       const [name,sub,bg,accent]=trades[i];
@@ -51,11 +54,35 @@ function market() {
       }
       g.restore();
     }
+    // Use the free strip below the shop signs for enamel signs and menus.
+    for(const [row,road] of ['FERNDALE ROAD','ALDER STREET'].entries()) {
+      g.save(); g.translate(0,1536+row*180);
+      g.fillStyle='#1c2834';g.fillRect(0,0,768,180);
+      g.fillStyle='#f8f6ef';g.fillRect(7,7,754,166);
+      g.fillStyle='#16202a';g.textAlign='center';g.font='bold 76px Arial';
+      g.fillText(road,341,101,634);
+      g.fillStyle='#aa3229';g.font='bold 41px Arial';g.fillText('SW9',698,103);
+      g.font='bold 24px Arial';g.fillText('LONDON   •   BOROUGH OF LAMBETH',384,149);
+      g.restore();
+    }
+    for(let i=0;i<6;i++) {
+      const x=i*168;
+      g.fillStyle='#111f26';g.fillRect(x,1900,166,146);
+      g.strokeStyle='#c8a374';g.lineWidth=3;g.strokeRect(x+6,1906,153,132);
+      g.textAlign='center';g.fillStyle='#ffedbc';g.font='bold 34px Georgia';
+      g.fillText(['Brew','Tech','Studio','Lunch','Books','Blooms'][i],x+82,1958,138);
+      g.fillStyle='#e5c293';g.font='bold 15px Arial';
+      g.fillText(['HOUSE BLEND','REPAIRS','NEW IN','DAILY MENU','NEW FICTION','FRESH CUT'][i],x+82,1991);
+      g.fillRect(x+35,2008,94,2);
+    }
     grain(g,2048,2048,12);
   });
-  const round=new T.SphereGeometry(1,9,6).toNonIndexed();
+  const round=new T.SphereGeometry(1,8,5).toNonIndexed();
+  const small=new T.SphereGeometry(1,5,3).toNonIndexed();
+  const fixtures=new GB();
   let serial=rint(0,5);
   function frontage(ax,az,bx,bz,h) {
+    const inside=new GB(); interiors.push(inside);
     const len=Math.hypot(bx-ax,bz-az), ux=(bx-ax)/len, uz=(bz-az)/len;
     const nx=-uz,nz=ux, angle=Math.atan2(nx,nz);
     const pos=(u,d)=>({x:ax+ux*u+nx*d,z:az+uz*u+nz*d});
@@ -71,10 +98,34 @@ function market() {
     for(const [y,H,D] of [[4,.23,.42],[4.2,.14,.59],[h-.53,.18,.38],[h-.22,.29,.64]])
       box(frames,len/2,y,0,len,H,D,stone);
     for(let j=.32;j<len;j+=.63) box(frames,j,h-.73,.1,.27,.23,.27,stone);
+    // Projecting stone sills follow the bays and floors used by the façade texture.
+    const bays=Math.round(len/3.25), floors=Math.max(1,Math.round((h-4)/3.5));
+    const bay=len/bays, storey=(h-4)/floors;
+    for(let row=0;row<floors;row++) {
+      const sill=4+storey*(row+.238);
+      for(let j=0;j<bays;j++) {
+        const a=(j+.5)*bay;
+        box(frames,a,sill,.074,bay*.78,.105,.24,0xc9b698);
+        if(row===0 && storey>2.9 && (j+Math.floor(len))%3===1) {
+          const span=bay*.81;
+          box(frames,a,sill-.075,.36,span,.14,.84,stone);
+          for(const height of [.12,.88]) box(frames,a,sill+height,.73,span,.045,.045,0x282c30);
+          for(let k=0;k<=12;k++) box(frames,a+span*(k/12-.5),sill+.45,.73,.023,.88,.023,0x313739);
+          for(const sign of [-1,1]) box(frames,a+sign*span/2,sill+.88,.37,.048,.045,.73,0x242a30);
+        }
+      }
+    }
+    const pipe=pos(.17,.22);
+    frames.put(new T.CylinderGeometry(.064,.064,h-.4,8).toNonIndexed(),pipe.x,h/2,pipe.z,0,1,1,1,0x413e38);
+    for(let y=.4;y<h-.45;y+=2.4) box(frames,.17,y,.18,.18,.075,.24,0x56514b);
     const end= Math.hypot(ax,az)<Math.hypot(bx,bz) ? 0 : len;
     const margin=3.25, mural=end===0?margin/2:len-margin/2;
     box(frames,mural,2,-.12,margin,4,.24,stone);
     const pattern=serial%6;
+    if(Math.min(Math.hypot(ax,az),Math.hypot(bx,bz))<20) {
+      box(frames,mural,4.57,.085,2.14,.55,.16,0x252a31);
+      panel(art,mural,4.32,.169,2.1,.5,0,1536+(Math.abs(nx)>.5?0:180),768,180);
+    }
     panel(art,mural,.16,.035,margin-.24,3.65,1024+pattern%2*512,Math.floor(pattern/2)*640,512,640);
     const count=Math.max(1,Math.round((len-margin)/8)), width=(len-margin)/count;
     for(let j=0;j<count;j++) {
@@ -83,19 +134,38 @@ function market() {
       const windowWidth=half-1;
       function oval(a,y,d,w,H,D,c) {
         const {x,z}=pos(a,d);
-        inside.put(round,x,y,z,angle,w,H,D,c);
+        inside.put(w<.16 ? small : round,x,y,z,angle,w,H,D,c);
       }
       shops.push({...pos(u,0),nx,nz,paint,accent,trade:i,half:half-.12});
       box(inside,u,2,-3,width,4,.14,0xd1a67b);
       box(inside,u,SHOP_FLOOR-.04,-1.5,width,.08,3,0x987457);
       box(inside,u,3.55,-1.5,width,.12,3,0xfbe7cd);
-      box(inside,u,3.45,-1.7,width*.7,.08,.24,0xffe2a5);
+      // Hang lights beside the entrance to preserve the walkable doorway.
+      for(const side of [-1,1]) {
+        const a=u+side*half*.58;
+        box(inside,a,3.15,-1.34,.027,.7,.027,dark);
+        box(inside,a,2.83,-1.34,.42,.14,.42,paint);
+        box(fixtures,a,2.739,-1.34,.37,.045,.37,i===1?0xc5ebff:0xffda91);
+        box(fixtures,a,2.445,-.38,windowWidth*.92,.038,.055,i===1?0xb0ddff:0xffda9e);
+        box(inside,a,1.96,-2.895,windowWidth*.67,1.26,.055,dark);
+        box(inside,a,1.96,-2.85,windowWidth*.67-.09,1.16,.033,stone);
+        box(inside,a,1.96,-2.816,windowWidth*.67-.22,1.01,.025,paint);
+        oval(a,2.06,-2.792,.31,.31,.018,accent);
+      }
       box(inside,u,.54,-2.25,2,.99,.62,paint);
       box(inside,u,1.05,-2.25,2.15,.09,.73,0xe9bd85);
       box(inside,u+.47,1.24,-2.2,.39,.32,.15,dark);
       box(frames,u,3.46,0,width,.97,.28,paint);
       panel(art,u,3.05,.155,width-.39,.83,0,i*256,1024,256);
       box(frames,u,2.78,0,1.68,.43,.17,paint);
+      // The display card sits just behind the glass beside the entrance.
+      panel(art,u-1.11,1.26,-.09,.49,.435,i*168,1900,166,146);
+      for(const side of [-1,1]) {
+        const a=u+side*(half-.19);
+        box(frames,a,3.26,.27,.065,.26,.47,dark);
+        box(frames,a,3.1,.48,.18,.105,.17,dark);
+        box(fixtures,a,3.035,.48,.14,.036,.135,0xffda9e);
+      }
       for(const side of [-1,1]) {
         const edge=u+side*(half-.12), center=u+side*(.78+windowWidth/2);
         box(inside,edge,1.9,-1.5,.18,3.8,3,0xb78e69);
@@ -115,18 +185,27 @@ function market() {
           const c=pick([0xd58242,0x3e706c,0xffdea5,0xd94e44,0xa0bbc7,accent]);
           if(i===2) {
             box(inside,a,1.97,-.6,.028,.32,.03,gold);
-            box(inside,a,1.52,-.6,.32,.67,.21,c);
-            box(inside,a,1.78,-.6,.46,.18,.23,c);
+            oval(a,1.52,-.6,.19,.36,.12,c);
+            oval(a,1.77,-.6,.235,.105,.13,c);
+            for(const sign of [-1,1]) {
+              oval(a+sign*.18,1.625,-.6,.065,.217,.095,c);
+              oval(a+sign*.06,1.81,-.51,.054,.062,.022,0xeee8da);
+            }
           } else if(i===1) {
             box(inside,a,.94,-.65,.42,.35,.08,dark);
             box(inside,a,.94,-.6,.38,.31,.015,c);
+            box(inside,a,.846,-.589,.34,.025,.007,0xd8e5ef);
+            box(inside,a,.975,-.589,.24,.124,.006,0x2d465e);
+            box(inside,a-.045,.995,-.582,.102,.02,.008,0xaec8d4);
             box(inside,a,.74,-.5,.43,.04,.32,dark);
           } else if(i===5) {
             box(inside,a,.87,-.57,.29,.32,.28,0xb75b39);
             for(let f=0;f<6;f++) {
               const x=a+rnd(-.16,.16), y=rnd(1.2,1.6);
               box(inside,x,(1+y)/2,-.57,.025,y-1,.03,0x38744f);
-              box(inside,x,y,-.57,.12,.12,.14,c);
+              oval(x,y,-.57,.088,.079,.085,c);
+              oval(x,y+.008,-.505,.036,.036,.032,0xf6c642);
+              oval(x-.035,y-.11,-.56,.077,.034,.054,0x517343);
             }
           } else if(i===3) {
             for(const y of [.77,1.36]) {
@@ -167,25 +246,43 @@ function market() {
   }
   function finish() {
     addMesh(frames.build(),MAT.static);
-    addMesh(inside.build(),new T.MeshBasicMaterial({vertexColors:true}),false,false);
+    // Vertex lighting for batched interiors avoids a point light for every shop.
+    const interior=new T.MeshBasicMaterial({vertexColors:true});
+    interior.onBeforeCompile=shader=>{
+      shader.uniforms.nightLight=nightLight;
+      shader.vertexShader='varying vec3 retailLight; uniform float nightLight;\n'+shader.vertexShader.replace('#include <color_vertex>', `
+        #include <color_vertex>
+        float side=.64+.36*abs(normal.y)+.13*normal.x+.09*normal.z;
+        float floorShade=.65+.35*smoothstep(.1,.86,position.y);
+        vec3 lamp=mix(vec3(.96,.93,.87),vec3(1.32,.88,.48),nightLight);
+        retailLight=lamp*side*floorShade;
+      `);
+      shader.fragmentShader='varying vec3 retailLight;\n'+shader.fragmentShader.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        diffuseColor.rgb*=retailLight;
+      `);
+    };
+    for(const aisle of interiors) addMesh(aisle.build(),interior,false,false);
+    addMesh(fixtures.build(),new T.MeshBasicMaterial({vertexColors:true,color:new T.Color(3,3,3)}),false,false);
     addMesh(art.build(),new T.MeshBasicMaterial({map:atlas}),false,false);
-    addMesh(glass.build(),new T.MeshBasicMaterial({color:0x9ad4e9,transparent:true,opacity:.14,depthWrite:false}),false,false);
+    addMesh(glass.build(),new T.MeshStandardMaterial({color:0x92bbcd,roughness:.105,metalness:.48,envMapIntensity:1.65,transparent:true,opacity:.24,depthWrite:false}),false,false);
   }
   return {frontage,finish};
 }
 
 export function buildCity(tree, staffShop) {
   const district=market();
-  const walls = [new GB(), new GB(), new GB()], roof = new GB(), det = new GB(), parked = new GB();
+  const walls = [new GB(), new GB(), new GB()], roof = new GB(), det = new GB(), carParks = [];
   const lots = { grass: new GB(), paver: new GB(), lot: new GB(), conc: new GB() };
   const flat = (b, x0, z0, x1, z1, y, c = 0xffffff, sc = 8) => b.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], [[x0 / sc, -z0 / sc], [x0 / sc, -z1 / sc], [x1 / sc, -z1 / sc], [x1 / sc, -z0 / sc]], c);
   const building = (x0, z0, x1, z1, h) => {
     WALLS.push([x0, z0, x1, z1]);
+    registerBuilding(x0,z0,x1,z1,h);
     const wb = walls[Math.min(Math.abs(x0),Math.abs(x1),Math.abs(z0),Math.abs(z1))<16 ? pick([1,2]) : rint(0,2)], tint = new T.Color().setHSL(0, 0, rnd(.8, 1)).convertSRGBToLinear();
     for (const [[ax, az], [bx, bz]] of [[[x0, z1], [x1, z1]], [[x1, z1], [x1, z0]], [[x1, z0], [x0, z0]], [[x0, z0], [x0, z1]]]) {
       const length=Math.hypot(bx-ax,bz-az);
       const distance=((bz-az)*ax-(bx-ax)*az)/length;
-      const retail=distance>0 && distance<16 && Math.hypot(ax+bx,az+bz)<260;
+      const retail=distance>0 && distance<16 && (Math.hypot(ax+bx,az+bz)<260 || (Math.hypot(ax+bx,az+bz)>438 && Math.hypot(ax+bx,az+bz)<478));
       const bottom=retail?4:0;
       if(retail) district.frontage(ax,az,bx,bz,h);
       const u=Math.round(length/3.25)/8,v=Math.max(1,Math.round((h-bottom)/3.5))/8;
@@ -205,6 +302,7 @@ export function buildCity(tree, staffShop) {
     }
   };
   const parkingLot = (x0, z0, x1, z1) => {
+    const parked=new GB(); carParks.push(parked);
     flat(lots.lot, x0, z0, x1, z1, .03, 0xffffff, 4);
     const alongX = x1 - x0 >= z1 - z0;
     const A0 = alongX ? x0 : z0, A1 = alongX ? x1 : z1, B0 = alongX ? z0 : x0, B1 = alongX ? z1 : x1;
@@ -224,9 +322,11 @@ export function buildCity(tree, staffShop) {
   };
   let home = false;
   for (let q = 0; q < 4; q++) {
-    const xs = [SIDE + .6]; while (xs[xs.length - 1] < 175) xs.push(xs[xs.length - 1] + rnd(16, 34));
-    const zs = [SIDE + .6]; while (zs[zs.length - 1] < 175) zs.push(zs[zs.length - 1] + rnd(16, 34));
+    // Reserve a continuous right of way, including the inside of each bend.
+    const cuts = () => [SIDE+.6, 36+rnd(-3,3), 61+rnd(-3,3), 86+rnd(-3,3), 111, RING-SIDE-.6, RING+SIDE+.6, 184, 207];
+    const xs=cuts(), zs=cuts();
     for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
+      if(i===5 || j===5 || (i>=4 && j>=4)) continue;
       const [ax, az] = rot(q, xs[i], zs[j]), [bx, bz] = rot(q, xs[i + 1], zs[j + 1]);
       const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
       const near = Math.max(xs[i], zs[j]) < 110, t = Math.random();
@@ -251,15 +351,12 @@ export function buildCity(tree, staffShop) {
       }
     }
   }
+  buildDistricts(building, tree);
   district.finish();
   for(const shop of shops) staffShop(shop);
-  for (let k = 0; k < 4; k++) for (const sx of [-1, 1]) for (let d = 192; d < VIS;) { // street walls beyond the detailed blocks
-    const len = rnd(18, 36), dep = rnd(14, 24), [ax, az] = rot(k, sx * (SIDE + 1.5), d), [bx, bz] = rot(k, sx * (SIDE + 1.5 + dep), d + len - 1.5);
-    building(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), rnd(8, 40)); d += len;
-  }
   walls.forEach((b, i) => b.p.length && addMesh(b.build(), FACADE_MATS[i], true, true));
   addMesh(roof.build(), MAT.roof, true, true);
   addMesh(det.build(), MAT.static, true, true);
   for (const k in lots) if (lots[k].p.length) addMesh(lots[k].build(), LOT_MATS[k], false, true);
-  if (parked.p.length) addMesh(parked.build(), MAT.car, true, true);
+  for(const parked of carParks) if (parked.p.length) addMesh(parked.build(), MAT.car, true, true);
 }

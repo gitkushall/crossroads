@@ -1,10 +1,36 @@
+import { RING, OUTER, QUAY } from '../../shared/island.js';
+import { WET } from './environment.js';
+import { ironwork } from './ironwork.js';
 import * as T from 'three';
 import { HALF, PI, SIDE, pick, rnd, rot } from '../../shared/layout.js';
 import { HOME, post } from '../../shared/solids.js';
 import { shops } from '../../shared/state.js';
 import { GB, M, Q, S, UP, col, grain, tex } from '../core/build.js';
-import { ANISO, scene } from '../core/renderer.js';
+import { ANISO, scene, camera } from '../core/renderer.js';
 import { vcMat } from './materials.js';
+
+// The island is wider than the fog range. Repack the existing instanced
+// draws only after travelling or when altitude/weather changes visibility.
+const forest=[];
+let lastX=Infinity,lastZ=Infinity,lastRange=0;
+export function cullTrees() {
+  const {x,z}=camera.position,range=scene.fog.far;
+  if(Math.abs(x-lastX)+Math.abs(z-lastZ)<10 && Math.abs(range-lastRange)<10) return;
+  lastX=x;lastZ=z;lastRange=range;
+  const limit=(range+35)**2;
+  for(const {items,meshes} of forest) {
+    let n=0;
+    for(const item of items) {
+      if((item.x-x)**2+(item.z-z)**2>limit) continue;
+      for(const mesh of meshes) mesh.setMatrixAt(n,item.matrix);
+      meshes[1].setColorAt(n++,item.tint);
+    }
+    for(const mesh of meshes) {
+      mesh.count=n;mesh.instanceMatrix.needsUpdate=true;
+    }
+    meshes[1].instanceColor.needsUpdate=true;
+  }
+}
 
 // Layered sprays of leaves. Transparent gaps also cut out the shadow.
 function foliageMap() {
@@ -54,6 +80,21 @@ export function buildTrees() {
   const woodMat = vcMat({map:bark}), leaves = vcMat({
     map:foliageMap(), side:T.DoubleSide, alphaTest:.33, roughness:1
   });
+  // Matching wind on the visible canopy and the shadow pass. Each branch
+  // sways more at its tips and stays anchored at the trunk.
+  const canopyDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:leaves.map,alphaTest:leaves.alphaTest,side:T.DoubleSide});
+  leaves.onBeforeCompile=canopyDepth.onBeforeCompile=shader=>{
+    shader.uniforms.breezeTime=WET.uTime; shader.uniforms.windRain=WET.uWet;
+    shader.vertexShader='uniform float breezeTime,windRain;\n'+shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vec3 treeP=(instanceMatrix*vec4(position,1.)).xyz;
+      float gust=sin(.92*breezeTime+dot(treeP.xz,vec2(.27,.19)));
+      float wave=sin(breezeTime*2.67+treeP.y*2.2+treeP.z);
+      float amount=smoothstep(1.7,6.,treeP.y)*(.032+.068*windRain);
+      vec2 wind=amount*vec2(gust+.27*wave,.43*wave);
+      transformed.xz+=vec2(dot(wind,instanceMatrix[0].xz),dot(wind,instanceMatrix[2].xz));
+    `);
+  };
   const stem = new T.CylinderGeometry(.57,1,1,8,1,true).toNonIndexed();
   const spray = new T.PlaneGeometry(1,1).translate(0,.44,0).toNonIndexed();
   const variants = Array.from({length:9}, () => []);
@@ -97,27 +138,32 @@ export function buildTrees() {
     pick(variants).push({matrix,x,z,s,tint:col(pick([0xe2f5d6,0xfff6c3,0xc2e2ce,0xf5ffdc,0xcaddaa]))});
   }
   function plant() {
+    const planted=[];
     variants.forEach((all,i) => {
       const items = all.filter(o => !(Math.abs(o.z - HOME.z) < 3.6 && o.x > HALF && o.x < HOME.x + 8) && !shops.some(h => { // keep shop doorways clear
         const dx=o.x-h.x, dz=o.z-h.z, out=dx*h.nx+dz*h.nz, side=Math.abs(dx*h.nz-dz*h.nx);
         return out>-.5 && out<6 && side<1.3;
       }));
+      planted.push(...items);
       items.forEach(o => post(o.x,o.z,.29*o.s));
       if (!items.length) return;
+      const meshes=[];forest.push({items,meshes});
       model(i).forEach((geo,part) => {
         const mesh=new T.InstancedMesh(geo,part ? leaves : woodMat,items.length);
         items.forEach(({matrix,tint},n) => {
           mesh.setMatrixAt(n,matrix);
           if (part) mesh.setColorAt(n,tint);
         });
+        if(part) mesh.customDepthMaterial=canopyDepth;
         mesh.castShadow=mesh.receiveShadow=true;
         mesh.frustumCulled=false; // instances span the city; the default test only checks the origin
-        scene.add(mesh);
+        meshes.push(mesh);scene.add(mesh);
       });
     });
+    ironwork(planted);
   }
-  for (let k = 0; k < 4; k++) for (const sx of [-1, 1]) for (let d = 26; d < 300; d += rnd(9, 15) * (d > 150 ? 1.5 : 1)) {
-    if (Math.abs((d - 34) % 32) < 3 || Math.abs((d - 34) % 32) > 29) continue;
+  for (let k = 0; k < 4; k++) for (const sx of [-1, 1]) for (let d = 26; d < QUAY-17; d += rnd(9, 15) * (d > 150 ? 1.5 : 1)) {
+    if (Math.abs(d-OUTER)<22 || Math.abs(d-RING)<22 || Math.abs((d - 34) % 32) < 3 || Math.abs((d - 34) % 32) > 29) continue;
     const [x, z] = rot(k, sx * (SIDE - .9), d); tree(x, z, rnd(.8, 1.1));
   }
   return { plant, tree };
