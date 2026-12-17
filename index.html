@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crossroads</title>
-<meta name="claude:search" content="A realistic 3D traffic simulation of a four-way city junction seen from above like a satellite image. Cars, buses and trucks drive with physics-based acceleration and braking, stop at traffic lights, wait for gaps to turn left and yield to people on the zebra crossings, while pedestrians wait for the walk signal. Viewers can switch between satellite, aerial and street views, change speed and shuffle the random traffic and crowds.">
+<meta name="theme-color" content="#0a101d">
+<meta name="description" content="Explore Harbour Island on foot or behind the wheel in Crossroads, a 3D city game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
 <link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/graphics/opening/title.css">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -43,16 +45,55 @@
 </div>
 <p id="hint">Drag to rotate · scroll or pinch to zoom · right-drag to pan</p>
 <div id="ride" hidden><div><strong id="rWho"></strong><span id="rWhat"></span></div><button id="rNext" title="Key: N">Switch</button><button id="rCam" title="Key: C">Outside view</button><button id="rExit" title="Key: Esc">Leave</button></div>
-<div id="start"><div class="menu">
-  <h2>Crossroads</h2>
-  <p>You live here. Walk anywhere, shop, take your car for a drive.</p>
-  <div class="pick" id="pickCar" role="group" aria-label="Your car"></div>
-  <div class="pick" id="pickPaint" role="group" aria-label="Colour"></div>
-  <button id="play">Play</button>
-  <button id="watch">Just watch the city</button>
-  <p id="owned" hidden>More cars and new colours are sold at the garages.</p>
-  <p id="saved" hidden><span></span> <button id="forget">Start from zero</button></p>
-</div></div>
+<div id="start" inert>
+  <img class="city-art" src="/src/graphics/opening/london.jpg" alt="" fetchpriority="high">
+  <div class="title-stage">
+    <section id="home" aria-label="Main menu">
+      <div class="location"><i></i>Harbour Island <b>/</b> London</div>
+      <h2><img class="wordmark" src="/src/graphics/opening/crossroads.svg" alt="Crossroads"></h2>
+      <nav aria-label="Game options">
+        <button id="enter-city">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5 3.7q0-1.7 1.6-.9l14 8.3q1.5.9 0 1.8l-14 8.3Q5 22 5 20.3Z"/></svg>
+          Play
+          <svg class="next" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+        </button>
+        <button id="watch">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12Q12-4 22.5 12 12 28 1.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>
+          Watch the city
+        </button>
+        <button id="guide-open">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3M5 12h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3M8 15.2h8"/></svg>
+          Controls
+        </button>
+      </nav>
+    </section>
+    <section id="garage-menu" class="menu" hidden aria-label="Car selection">
+      <button class="home-back">← Main menu</button>
+      <h2>Choose your car</h2>
+      <div class="pick" id="pickCar" role="group" aria-label="Your car"></div>
+      <div class="pick" id="pickPaint" role="group" aria-label="Colour"></div>
+      <button id="play">Enter the city <span aria-hidden="true">→</span></button>
+      <p id="owned" hidden>Buy cars and change colours at a garage.</p>
+      <p id="saved" hidden><span></span> <button id="forget">Start from zero</button></p>
+    </section>
+    <section id="guide" hidden aria-label="Controls">
+      <button class="home-back">← Main menu</button>
+      <h2>Controls</h2>
+      <dl>
+        <div><dt>Walk or drive</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
+        <div><dt>Look around</dt><dd>Mouse</dd></div>
+        <div><dt>Run on foot</dt><dd><kbd>Shift</kbd></dd></div>
+        <div><dt>Enter, exit or interact</dt><dd><kbd>E</kbd></dd></div>
+        <div><dt>Handbrake</dt><dd><kbd>Space</kbd></dd></div>
+        <div><dt>Change camera</dt><dd><kbd>C</kbd></dd></div>
+        <div><dt>Map and directions</dt><dd><kbd>Tab</kbd></dd></div>
+        <div><dt>Start or cancel a job</dt><dd><kbd>J</kbd></dd></div>
+        <div><dt>Pause</dt><dd><kbd>Esc</kbd></dd></div>
+      </dl>
+    </section>
+    <div class="menu-hints" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Select</div>
+  </div>
+</div>
 <div id="game" hidden>
   <canvas id="map" width="360" height="360"></canvas>
   <div id="dash"><strong id="kmh"></strong><span id="cash"></span></div>
@@ -74,7 +115,16 @@
   </button>
   <input type="range" min="1" max="100" value="72" id="volume" aria-label="Street volume" hidden>
 </div>
-<div id="load">Paving the roads…</div>
-<script type="module" src="/src/main.js"></script>
+<div id="load" role="status" aria-live="polite">
+  <div class="splash">
+    <div class="stripes" aria-hidden="true"></div>
+    <img class="wordmark" src="/src/graphics/opening/crossroads.svg" alt="Crossroads">
+    <div class="load-line"></div>
+    <span>Loading Crossroads</span>
+    <button hidden>Try again</button>
+    <noscript>Enable JavaScript to play Crossroads.</noscript>
+  </div>
+</div>
+<script type="module" src="/src/opening.js"></script>
 </body>
 </html>

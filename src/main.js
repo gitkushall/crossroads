@@ -13,12 +13,29 @@ import { shout } from './gameplay/ui/talk.js';
 import { build, draw, renderer, scene, camera } from './graphics/index.js';
 import { start, update } from './gameplay/index.js';
 
-let last = 0;
-function frame(t) { const dt = (t - last) / 1000 || 0; last = t; update(Math.min(.1, dt), () => draw(dt)); requestAnimationFrame(frame); }
-setTimeout(() => {
-  build(); start();
+export async function launch(stage) {
+  await stage(.36, 'Building Harbour Island');
+  build();
+  await stage(.68, 'Loading traffic and pedestrians');
+  start();
+  await stage(.86, 'Rendering the city');
+  update(0, () => draw(0));
   window.__game = { state, game, incident, shout, shops, WALLS, PARKED, HOME, GARAGES, postsNear, camera }; // for the tests
   window.__sim = { scene, board, get ride() { return state.ride; }, sky3, renderer, stats, cars, peds, sig, simStep, goal, cam, get thru() { return state.thru; } };
-  requestAnimationFrame(frame);
-  const ld = $('#load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);
-}, 30);
+  // A full-screen illustration covers the scene until the player enters.
+  const title = $('#start');
+  let pending, last;
+  function frame(t) {
+    const dt = Math.max(0, (t - last) / 1000);
+    last = t;
+    update(Math.min(.1, dt), () => draw(dt));
+    pending = requestAnimationFrame(frame);
+  }
+  function sync() {
+    cancelAnimationFrame(pending);
+    last = performance.now();
+    if (title.hidden) pending = requestAnimationFrame(frame);
+  }
+  new MutationObserver(sync).observe(title, { attributes: true, attributeFilter: ['hidden'] });
+  sync();
+}
