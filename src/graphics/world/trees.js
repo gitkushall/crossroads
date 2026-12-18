@@ -1,5 +1,5 @@
 import { mobile } from '../core/quality.js';
-import { RING, OUTER, QUAY } from '../../shared/island.js';
+import { RING, OUTER, QUAY, localDistance, LOCAL_SIDE } from '../../shared/island.js';
 import { WET, sun } from './environment.js';
 import { ironwork } from './ironwork.js';
 import * as T from 'three';
@@ -158,7 +158,7 @@ export function buildTrees() {
   function plant() {
     const planted=[];
     variants.forEach((all,i) => {
-      const items = all.filter(o => !(Math.abs(o.z - HOME.z) < 3.6 && o.x > HALF && o.x < HOME.x + 8) && !shops.some(h => { // keep shop doorways clear
+      const items = all.filter(o => localDistance(o.x,o.z)>=LOCAL_SIDE && !(Math.abs(o.z - HOME.z) < 3.6 && o.x > HALF && o.x < HOME.x + 8) && !shops.some(h => { // keep shop doorways clear
         const dx=o.x-h.x, dz=o.z-h.z, out=dx*h.nx+dz*h.nz, side=Math.abs(dx*h.nz-dz*h.nx);
         return out>-.5 && out<6 && side<1.3;
       }));

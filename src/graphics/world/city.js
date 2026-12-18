@@ -1,5 +1,5 @@
 import { buildDistricts } from './districts.js';
-import { RING } from '../../shared/island.js';
+import { RING, STREETS, LOCAL_SIDE } from '../../shared/island.js';
 import { trades } from '../../shared/trades.js';
 import * as T from 'three';
 import { CURB_HEIGHT, HALF, PI, PLAZA, SHOP_FLOOR, SIDE, clamp, pick, rint, rnd, rot } from '../../shared/layout.js';
@@ -323,11 +323,13 @@ export function buildCity(tree, staffShop) {
   let home = false;
   for (let q = 0; q < 4; q++) {
     // Reserve a continuous right of way, including the inside of each bend.
-    const cuts = () => [SIDE+.6, 36+rnd(-3,3), 61+rnd(-3,3), 86+rnd(-3,3), 111, RING-SIDE-.6, RING+SIDE+.6, 184, 207];
+    const cuts = () => [SIDE+.6, STREETS[0], 63+rnd(-1,1), STREETS[1], 111, RING-SIDE-.6, RING+SIDE+.6, 184, 207];
     const xs=cuts(), zs=cuts();
     for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
       if(i===5 || j===5 || (i>=4 && j>=4)) continue;
-      const [ax, az] = rot(q, xs[i], zs[j]), [bx, bz] = rot(q, xs[i + 1], zs[j + 1]);
+      const inset=v=>i<5 && j<5 && STREETS.includes(v) ? LOCAL_SIDE+.1 : 0;
+      const [ax, az] = rot(q, xs[i]+inset(xs[i]), zs[j]+inset(zs[j]));
+      const [bx, bz] = rot(q, xs[i+1]-inset(xs[i+1]), zs[j+1]-inset(zs[j+1]));
       const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
       const near = Math.max(xs[i], zs[j]) < 110, t = Math.random();
       if (q === 0 && i === 0 && !home && zs[j] > 52) { // an open car park where the player's own car waits

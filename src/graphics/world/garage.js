@@ -1,6 +1,6 @@
 // Repair garages. They are placed after the rest of the city, wherever there is a free plot beside a main street.
 import * as T from 'three';
-import { OUTER, RING, roadDistance } from '../../shared/island.js';
+import { OUTER, RING, streetDistance } from '../../shared/island.js';
 import { HALF, SIDE, rot } from '../../shared/layout.js';
 import { GARAGES, HOME, PARKED, WALLS, postsNear } from '../../shared/solids.js';
 import { nightLight, registerBuilding } from './lighting.js';
@@ -14,7 +14,7 @@ const posts = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + 3; x += 4) for (l
 const box = (k, u0, u1, r0, r1) => { const [a, b] = rot(k, u0, r0), [c, d] = rot(k, u1, r1); return [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)]; };
 function plots() { // every free plot beside a straight street
   const out = [], half = WIDE / 2 + .5;
-  const tryAt = (bay, gate, n) => { const [cx, cz] = [(bay[0] + bay[2]) / 2, (bay[1] + bay[3]) / 2]; if (!covers(...bay) && !covers(...gate) && !posts(...bay) && !posts(...gate) && roadDistance(cx, cz) > SIDE + 3 && [0, 2].every(i => [1, 3].every(j => roadDistance(bay[i], bay[j]) > SIDE + .5))) out.push({ cx, cz, n }); };
+  const tryAt = (bay, gate, n) => { const [cx, cz] = [(bay[0] + bay[2]) / 2, (bay[1] + bay[3]) / 2]; if (!covers(...bay) && !covers(...gate) && !posts(...bay) && !posts(...gate) && streetDistance(cx, cz) > SIDE + 3 && [0, 2].every(i => [1, 3].every(j => streetDistance(bay[i], bay[j]) > SIDE + .5))) out.push({ cx, cz, n }); };
   for (let k = 0; k < 4; k++) {
     for (const s of [-1, 1]) for (let d = 26; d < OUTER + 60; d += 2) { if (Math.abs(d - RING) < 28 || Math.abs(d - OUTER) < 28) continue; const b = (a, c) => box(k, s * a, s * c, d - half, d + half); tryAt(b(FRONT, FRONT + DEEP + .5), box(k, s * HALF, s * FRONT, d - 2.4, d + 2.4), rot(k, -s, 0)); }
     for (const R of [RING, OUTER]) for (const s of [-1, 1]) for (let u = 28 - R + 26; u < R - 54; u += 2) { if (Math.abs(u) < 28) continue; tryAt(box(k, u - half, u + half, R + s * FRONT, R + s * (FRONT + DEEP + .5)), box(k, u - 2.4, u + 2.4, R + s * HALF, R + s * FRONT), rot(k, 0, -s)); }

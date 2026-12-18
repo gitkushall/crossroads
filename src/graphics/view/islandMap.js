@@ -3,7 +3,7 @@ import { GARAGES } from '../../shared/solids.js';
 import { signalAt } from '../../shared/signals.js';
 import { trades } from '../../shared/trades.js';
 import { shops, state } from '../../shared/state.js';
-import { chart, junctions, RING, OUTER, parks } from '../../shared/island.js';
+import { chart, streetNames, streetLines, junctions, RING, OUTER, parks } from '../../shared/island.js';
 import './islandMap.css';
 
 const span=840, scale=1080/span;
@@ -183,7 +183,7 @@ function dot(g,x,z,r,fill,w=1.5) {
 function label(g,text,x,z,angle=0,size=15) {
   g.save();g.translate(x,z);g.rotate(angle);
   g.textAlign='center';g.textBaseline='middle';
-  g.font='bold '+size+'px system-ui';g.lineWidth=3;
+  g.font='bold '+size+'px system-ui';g.lineWidth=3;g.lineJoin='round';
   g.strokeStyle='#fffdf4';g.fillStyle='#274253';
   g.strokeText(text,0,0);g.fillText(text,0,0);g.restore();
 }
@@ -213,6 +213,13 @@ function draw(x,z,h,to) {
   ctx.save();ctx.setTransform(scale*zoom,0,0,scale*zoom,540,540);
   ctx.translate(-centreX,-centreZ);
   ctx.drawImage(base,-span/2,-span/2,span,span);
+  if(zoom>=2) {
+    const [eastWest,northSouth]=streetNames;
+    streetLines.forEach((d,i)=>{
+      label(ctx,eastWest[i],64,d,0,5);
+      label(ctx,northSouth[i],d,-64,-Math.PI/2,5);
+    });
+  }
   if(zoom>1.4) {
     for(const [j,[a,b]] of junctions.entries()) for(const side of [-1,1]) {
       const ink={R:'#ca3534',Y:'#f6a51c',G:'#10945d'};

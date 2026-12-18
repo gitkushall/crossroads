@@ -1,4 +1,4 @@
-import { RING, BEND, OUTER, QUAY } from '../../shared/island.js';
+import { RING, lineDistance, LOCAL_HALF, BEND, OUTER, QUAY } from '../../shared/island.js';
 import { HALF, SIDE, STOP, CW_IN, CW_OUT, CURB_HEIGHT, PAINT_HEIGHT, rot } from '../../shared/layout.js';
 import { GB } from '../core/build.js';
 import { MAT, addMesh } from './materials.js';
@@ -17,13 +17,13 @@ export function buildCoastRoad() {
     }
     const straight=x=>(offset,y)=>point(x,y,radius+offset);
     const bend=t=>(offset,y)=>point(TANGENT+(BEND+offset)*Math.sin(t),y,TANGENT+(BEND+offset)*Math.cos(t));
-    function segment(A,B,pave,dash) {
+    function segment(A,B,pave,dash,mouth=false) {
       strip(asphalt,A,B,-HALF,HALF,0,25);
       for(const sign of [-1,1]) {
         const offset=sign*HALF, edge=sign*SIDE;
         strip(yellow,A,B,sign*.18-.07,sign*.18+.07,H);
         if(dash) strip(white,A,B,sign*3.5-.07,sign*3.5+.07,H);
-        if(!pave) continue;
+        if(!pave || (mouth && sign<0)) continue;
         strip(walk,A,B,Math.min(offset,edge),Math.max(offset,edge),K);
         for(const d of [offset,edge]) {
           const v=[A(d,-.06),A(d,K),B(d,K),B(d,-.06)];
@@ -41,7 +41,7 @@ export function buildCoastRoad() {
       side(asphalt,HALF,STOP,-12,12,0);
       for(let x=STOP;x<TANGENT;x+=2) {
         const a=sign>0?x:-x-2;
-        segment(straight(a),straight(a+2),x>=RING/2,(x-STOP)%10<4);
+        segment(straight(a),straight(a+2),x>=RING/2,(x-STOP)%10<4,radius===RING && lineDistance(x+1)<LOCAL_HALF);
       }
       // Crossings on all four approaches. Stop lines precede the crossings.
       for(let i=-6;i<=6.1;i+=1.2) {

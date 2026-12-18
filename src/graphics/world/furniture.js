@@ -1,8 +1,8 @@
-import { RING, OUTER, QUAY, junctions } from '../../shared/island.js';
+import { RING, OUTER, QUAY, junctions, streetLines, streetNames, STREETS, LOCAL_SIDE } from '../../shared/island.js';
 import { post } from '../../shared/solids.js';
 import * as T from 'three';
 import { CW_OUT, HALF, LANES, PI, SIDE, STOP, rot as rotate } from '../../shared/layout.js';
-import { GB, UBOX, UCYL, col } from '../core/build.js';
+import { GB, UBOX, UCYL, tex, col } from '../core/build.js';
 import { scene } from '../core/renderer.js';
 import { MAT, addMesh } from './materials.js';
 import { glowTex } from './textures.js';
@@ -82,5 +82,44 @@ export function buildFurniture() {
       }
     }
   }
+  neighbourhoodLights(gb,lb);
   addMesh(gb.build(), MAT.metal, true, true); addMesh(lb.build(), LAMP_MAT, false, false);
+}
+
+// Corner lamps carry the name of the street crossing the driver's path.
+// Share a single atlas and the same pool of nearby lights as the main roads.
+function neighbourhoodLights(metal,bulbs) {
+  const signs=new GB(), iron=0x25343a;
+  const map=tex(512,1024,g=>{
+    g.fillStyle='#182839'; g.fillRect(0,0,512,1024);
+    g.font='bold 71px sans-serif'; g.textAlign='center';
+    streetNames.flat().forEach((name,i)=>{
+      g.fillStyle='#fff9e8'; g.fillRect(7,128*i+7,498,114);
+      g.fillStyle='#182839'; g.fillText(name.toUpperCase(),256,128*i+90,458);
+    });
+  });
+  for(let k=0;k<4;k++) for(const lane of streetLines) {
+    for(const d of [...STREETS,RING-23]) {
+      const [x,z]=rotate(k,d-LOCAL_SIDE+.35,lane+LOCAL_SIDE-.35);
+      post(x,z,.13);
+      metal.put(UCYL,x,2.6,z,0,.075,5.2,.075,iron);
+      metal.put(UCYL,x,.51,z,0,.13,.82,.13,iron);
+      metal.box(x,5.22,z,.56,.11,.56,iron);
+      bulbs.box(x,4.97,z,.36,.4,.36,0xffffff);
+      metal.box(x,4.74,z,.42,.08,.42,iron);
+      LAMPS.push([x,4.9,z,0]);
+      if(!STREETS.includes(d)) continue;
+      const row=(k%2 ? 0 : 4)+streetLines.indexOf(rotate(k,d,0)[k%2]);
+      const top=1-row/8, bottom=top-1/8;
+      for(const face of [-1,1]) {
+        const point=(u,y)=>{
+          const [dx,dz]=rotate(k,face*.085,-face*u);
+          return [x+dx,y,z+dz];
+        };
+        signs.quad(point(-.85,2.85),point(.85,2.85),point(.85,3.275),point(-.85,3.275),
+          [[0,bottom],[1,bottom],[1,top],[0,top]],0xffffff);
+      }
+    }
+  }
+  addMesh(signs.build(),new T.MeshStandardMaterial({map}),false,true);
 }
