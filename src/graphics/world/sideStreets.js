@@ -1,9 +1,9 @@
-import { RING, STREETS, streetLines, LOCAL_HALF as H, LOCAL_SIDE as S, localDistance } from '../../shared/island.js';
+import { RING, streets, streetHeight, LOCAL_HALF as H, LOCAL_SIDE as S, localDistance } from '../../shared/island.js';
 import { HALF, SIDE, CURB_HEIGHT, PAINT_HEIGHT, rot } from '../../shared/layout.js';
 import { GB } from '../core/build.js';
 import { MAT, addMesh } from './materials.js';
 
-// One surface per material for the whole grid. World-space UVs continue
+// One surface per material for all six streets. World-space UVs continue
 // through intersections and the strips share edges instead of overlapping.
 function slab(batch,k,a,b,l,r,y,cx=0,cz=0) {
   const vertices=[[a,l],[a,r],[b,r],[b,l]].map(([u,v])=>{
@@ -36,44 +36,40 @@ export function straightWalk(batch,x,z,k,start) {
   }
 }
 
-function spans(start,end,gap,draw) {
-  let a=start;
-  for(const d of STREETS) {
-    draw(a,d-gap);
-    a=d+gap;
-  }
-  draw(a,end);
-}
-
 export function buildSideStreets() {
   const road=new GB(), paint=new GB(), walk=new GB();
-  for(let k=0;k<4;k++) for(const z of streetLines) {
-    const pave=(a,b)=>slab(road,k,a,b,z-H,z+H,0);
-    const mark=(a,b,l,r)=>slab(paint,k,a,b,z+l,z+r,PAINT_HEIGHT);
-    // East-west owns the centre square and the four pavement corners.
-    if(k%2) spans(HALF,RING-HALF,H,pave);
-    else pave(HALF,RING-HALF);
-    spans(SIDE,RING-SIDE,k%2?S:H,(a,b)=>{
-      slab(walk,k,a,b,z-S,z-H,CURB_HEIGHT);
-      slab(walk,k,a,b,z+H,z+S,CURB_HEIGHT);
-    });
-    spans(SIDE,RING-SIDE,S,(a,b)=>{
-      for(let d=a+2;d+2<b;d+=5) mark(d,d+1.7,-.07,.07);
-    });
-    function crossing(a,b,dir,yieldLine) {
-      for(let i=-H+.5;i<H;i++) mark(a,b,i-.24,i+.24);
-      if(!yieldLine) return;
-      const x=dir>0 ? b+.5 : a-.5;
-      for(let i=.15;i<H-.4;i+=.8) {
-        const l=dir>0 ? -i-.5 : i;
-        mark(x-.09,x+.09,l,l+.5);
+  for(const {at,len} of streets) {
+    const point=(s,w,batch)=>{
+      const {x,z}=at(s,w);
+      const y=batch===walk ? CURB_HEIGHT : streetHeight(x,z)+(batch===paint?PAINT_HEIGHT:0);
+      return [x,y,z];
+    };
+    function strip(batch,a,b,l,r) {
+      const scale=batch===road?25:1;
+      const corners=[point(a,l,batch),point(a,r,batch),point(b,r,batch),point(b,l,batch)];
+      batch.quad(...corners,corners.map(([x,,z])=>[x/scale,-z/scale]),0xffffff);
+      if(batch!==walk) return;
+      for(const [i,j] of [[1,2],[3,0]]) {
+        const p=corners[i],q=corners[j];
+        walk.quad(p,[p[0],0,p[2]],[q[0],0,q[2]],q,[[a,.15],[a,0],[b,0],[b,.15]],0xffffff);
       }
     }
-    crossing(HALF+1,SIDE-1,1,true);
-    crossing(RING-SIDE+1,RING-HALF-1,-1,true);
-    for(const d of STREETS) {
-      crossing(d-S+.15,d-H-.15,-1,k%2);
-      crossing(d+H+.15,d+S-.15,1,k%2);
+    for(let a=HALF;a<len-HALF;a++) {
+      const b=Math.min(a+1,len-HALF);
+      strip(road,a,b,-H,H);
+      if(a>=SIDE && a<len-SIDE) {
+        strip(walk,a,Math.min(b,len-SIDE),-S,-H);
+        strip(walk,a,Math.min(b,len-SIDE),H,S);
+      }
+    }
+    for(let s=16;s<len-16;s+=6) strip(paint,s,s+1.8,-.065,.065);
+    for(let i=-H+.5;i<H;i++) {
+      strip(paint,8,10,i-.23,i+.23);
+      strip(paint,len-10,len-8,i-.23,i+.23);
+    }
+    for(let i=.15;i<H-.4;i+=.8) {
+      strip(paint,10.8,11,-i-.5,-i);
+      strip(paint,len-11,len-10.8,i,i+.5);
     }
   }
   for(const [batch,material] of [[road,MAT.centre],[walk,MAT.walk],[paint,MAT.mark]])

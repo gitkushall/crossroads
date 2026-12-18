@@ -16,7 +16,7 @@ body.playing #island-map{display:block}
 #chart-sheet span:nth-child(3):before{background:#b54a69}
 #chart-sheet span:nth-child(4):before{background:#07834f}
 #chart-sheet p{font-size:13px;color:#b3d4dc;margin:10px 0 0}
-@media(max-height:490px){#chart-sheet{position:fixed;top:4px;left:10px;width:min(96vw,calc(100dvh - 125px));margin:0}#chart-sheet p{display:none}}
+
 body:has(#chart-toggle[aria-expanded=true]) #map{visibility:hidden}
 @media(max-width:650px){body:has(#chart-toggle[aria-expanded=true]) #news{visibility:hidden}}
 
@@ -25,7 +25,7 @@ body:has(#chart-toggle[aria-expanded=true]) #map{visibility:hidden}
 #chart-toggle[aria-expanded=true] + #route-cue{display:none}
 #island-map #route-clear{background:#6540a8;padding:7px 12px;border-radius:8px;margin-top:9px;font-size:13px}
 #chart-sheet{max-height:calc(100dvh - 78px);overflow:auto}
-@media(max-height:490px){#chart-sheet{max-height:96dvh}#chart-sheet p{display:block}}
+
 #chart-tools{display:flex;align-items:center;gap:5px}
 #chart-tools button{font-size:19px;min-width:30px;height:30px;border-radius:7px;background:#ffffff16;padding:0 7px}
 #chart-tools button:nth-child(2){font-size:14px}
@@ -42,3 +42,24 @@ body:has(#chart-toggle[aria-expanded=true]) #map{visibility:hidden}
 #chart-sheet span:last-child:before{display:none}
 #island-map #route-job{background:#077443;padding:7px 12px;border-radius:8px;margin-top:9px;font-size:13px}
 #chart-sheet footer{flex-wrap:wrap;gap:4px}
+
+/* In landscape the legend sits beside the island, leaving the full height for streets. */
+@media(pointer:coarse){#chart-toggle kbd{display:none}}
+@media(max-height:520px) and (min-width:480px){
+  #island-map:has(#chart-toggle[aria-expanded=true]){z-index:7}
+  #chart-toggle[aria-expanded=true]{visibility:hidden}
+  #chart-sheet:not([hidden]){
+    --map-size:min(calc(100dvh - 40px),calc(100vw - 232px));
+    position:fixed;top:7px;left:50%;transform:translateX(-50%);margin:0;
+    display:grid;grid-template-columns:var(--map-size) 176px;column-gap:14px;
+    align-items:start;width:auto;max-height:calc(100dvh - 14px);
+    box-shadow:0 0 0 100vmax #06131d88
+  }
+  #chart-sheet .chart-area{grid-area:1 / 1 / 7 / 2;margin:0;width:var(--map-size);height:var(--map-size)}
+  #chart-sheet header{display:block}
+  #chart-tools{margin-top:10px;justify-content:space-between}
+  #chart-tools button{min-width:40px;height:40px}
+  #chart-sheet footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;margin-top:18px}
+  #chart-sheet p{line-height:1.45}
+  #chart-sheet :is(header,footer,p,#route-clear,#route-job){grid-column:2}
+}

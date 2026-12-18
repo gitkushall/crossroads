@@ -1,17 +1,18 @@
 import { mobile } from '../core/quality.js';
-import { RING, OUTER, QUAY, localDistance, LOCAL_SIDE } from '../../shared/island.js';
+import { RING, OUTER, QUAY, localDistance, LOCAL_SIDE, streets } from '../../shared/island.js';
 import { WET, sun } from './environment.js';
 import { ironwork } from './ironwork.js';
 import * as T from 'three';
 import { HALF, PI, SIDE, pick, rnd, rot } from '../../shared/layout.js';
-import { HOME, post } from '../../shared/solids.js';
+import { HOME, post, postsNear, WALLS, PARKED } from '../../shared/solids.js';
 import { shops, state } from '../../shared/state.js';
 import { GB, M, Q, S, UP, col, grain, tex } from '../core/build.js';
 import { ANISO, scene, camera } from '../core/renderer.js';
-import { vcMat } from './materials.js';
+import { vcMat, LOT_MATS, addMesh } from './materials.js';
 
 // Keep rear-view and reflected trees, plus offscreen casters whose shadows
 // can reach the street. Rotation alone can reveal a different avenue.
+export const canopies=[];
 const forest=[], view=new T.Frustum(), clip=new T.Matrix4(), centre=new T.Vector3();
 const forward=new T.Vector3(), prior=new T.Vector3();
 let lastY=Infinity,lastShadow=0,lastX=Infinity,lastZ=Infinity,lastRange=0, lastWide, lastAspect, lastFov;
@@ -156,6 +157,25 @@ export function buildTrees() {
     pick(variants).push({matrix,x,z,s,tint:col(pick([0xe2f5d6,0xfff6c3,0xc2e2ce,0xf5ffdc,0xcaddaa]))});
   }
   function plant() {
+    // Plant the wider pockets left by the curves, keeping access to the
+    // shops and parking bays open. Small lawns follow the street tangent.
+    const lawns=new GB(), existing=variants.flat();
+    for(const {at,len} of streets) for(const side of [-1,1]) {
+      for(let d=side>0?24:34;d<len-22;d+=rnd(15,23)) {
+        const {x,z,h}=at(d,side*(LOCAL_SIDE+3.6));
+        if(Math.hypot(x-HOME.x,z-HOME.z)<10 ||
+          WALLS.some(([a,b,c,e])=>x>a-4 && x<c+4 && z>b-4 && z<e+4) ||
+          shops.some(o=>Math.hypot(o.x-x,o.z-z)<7) ||
+          PARKED.some(o=>Math.hypot(o.cx-x,o.cz-z)<6) ||
+          postsNear(x,z).some(o=>Math.hypot(o.x-x,o.z-z)<4) ||
+          existing.some(o=>Math.hypot(o.x-x,o.z-z)<6)) continue;
+        tree(x,z,rnd(.81,1.1));
+        const corners=[[-3,-1.9],[-3,1.9],[3,1.9],[3,-1.9]];
+        const pts=corners.map(([a,b])=>[x+a*Math.cos(h)-b*Math.sin(h),.039,z+a*Math.sin(h)+b*Math.cos(h)]);
+        lawns.quad(...pts,corners.map(([a,b])=>[a/4,b/4]),0xffffff);
+      }
+    }
+    if(lawns.p.length) addMesh(lawns.build(),LOT_MATS.grass,false,true);
     const planted=[];
     variants.forEach((all,i) => {
       const items = all.filter(o => localDistance(o.x,o.z)>=LOCAL_SIDE && !(Math.abs(o.z - HOME.z) < 3.6 && o.x > HALF && o.x < HOME.x + 8) && !shops.some(h => { // keep shop doorways clear
@@ -163,6 +183,7 @@ export function buildTrees() {
         return out>-.5 && out<6 && side<1.3;
       }));
       planted.push(...items);
+      for(const {x,z,s} of items) canopies.push({x,z,s});
       items.forEach(o => post(o.x,o.z,.29*o.s));
       if (!items.length) return;
       const meshes=[];forest.push({items,meshes});

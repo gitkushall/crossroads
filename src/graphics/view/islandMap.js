@@ -3,7 +3,8 @@ import { GARAGES } from '../../shared/solids.js';
 import { signalAt } from '../../shared/signals.js';
 import { trades } from '../../shared/trades.js';
 import { shops, state } from '../../shared/state.js';
-import { chart, streetNames, streetLines, junctions, RING, OUTER, parks } from '../../shared/island.js';
+import { canopies } from '../world/trees.js';
+import { chart, QUAY, streets, junctions, RING, OUTER, parks } from '../../shared/island.js';
 import './islandMap.css';
 
 const span=840, scale=1080/span;
@@ -31,6 +32,8 @@ document.body.append(panel);
 const toggle=panel.querySelector('#chart-toggle'), sheet=panel.querySelector('section');
 const ctx=panel.querySelector('canvas').getContext('2d');
 const status=panel.querySelector('p');
+const help=matchMedia('(pointer:coarse)').matches ? 'Tap to navigate · Drag to pan' :
+  'Click to navigate · Scroll to zoom · Drag to pan';
 const cue=panel.querySelector('#route-cue'), clear=panel.querySelector('#route-clear');
 const area=panel.querySelector('.chart-area'), jobButton=panel.querySelector('#route-job');
 const markers=new Map();
@@ -190,18 +193,47 @@ function label(g,text,x,z,angle=0,size=15) {
 function background() {
   const c=document.createElement('canvas');c.width=c.height=1080;
   const g=c.getContext('2d');g.setTransform(scale,0,0,scale,540,540);
-  chart(g,false);
+  chart(g,false,true);
+  // Plot the actual planted trees and moorings, once, on the map layer.
+  for(const {x,z,s} of canopies) {
+    const r=3.6*s;
+    g.fillStyle='#6ea169';
+    g.beginPath();g.arc(x+.6,z+1,r,0,Math.PI*2);g.fill();
+    g.fillStyle='#99c886';
+    g.beginPath();g.arc(x,z,r*.9,0,Math.PI*2);g.fill();
+  }
+  for(let k=0;k<4;k++) {
+    g.save();g.rotate(-k*Math.PI/2);
+    g.fillStyle='#52717a';g.fillRect(-10,QUAY,20,39);
+    g.fillStyle='#ffe3a6';g.fillRect(-7,QUAY+4,14,31);
+    for(let i=0;i<3;i++) {
+      const x=-208+i*191+k*12,z=QUAY+24+(i+k)%3*14;
+      if(Math.abs(x)<40) continue;
+      g.fillStyle='#fbf7e1';g.beginPath();g.moveTo(x-6,z-2);g.lineTo(x+3,z-2);
+      g.lineTo(x+6,z);g.lineTo(x+3,z+2);g.lineTo(x-6,z+2);g.fill();
+    }
+    g.restore();
+  }
   for(const [x,z] of junctions) dot(g,x,z,4,'#7d929a');
   for(const s of shops) dot(g,s.x,s.z,2.55,shop,.85);
-  label(g,'NORTH QUAY',0,-395);
-  label(g,'SOUTH QUAY',0,395);
-  label(g,'WEST QUAY',-395,0,-Math.PI/2);
-  label(g,'EAST QUAY',395,0,Math.PI/2);
+  label(g,'NORTH QUAY',78,-395);
+  label(g,'SOUTH QUAY',-78,395);
+  label(g,'WEST QUAY',-395,-78,-Math.PI/2);
+  label(g,'EAST QUAY',395,78,Math.PI/2);
   label(g,'Coast Road',74,-OUTER);
   label(g,'Inner Ring',-74,RING);
   label(g,'Lighthouse',274,352);
   dot(g,294,335,6,'#d34933');
-  for(const park of parks) label(g,park.name,park.x,park.z);
+  for(const park of parks) {
+    const {x,z,name}=park;
+    const near=GARAGES.find(a=>Math.abs(a.x-x)<70 && Math.abs(a.z-z)<55);
+    const dy=near?(near.z<z?24:-24):20;
+    dot(g,x,z,10,'#33745b',2);
+    g.fillStyle='#fffde9';
+    g.beginPath();g.moveTo(x,z-7);g.lineTo(x-5,z+3);g.lineTo(x+5,z+3);g.fill();
+    g.fillRect(x-1,z+3,2,3);
+    label(g,name,x,z+dy,0,13);
+  }
   label(g,'N',361,-382,0,22);
   g.fillStyle='#163947';g.beginPath();g.moveTo(361,-368);g.lineTo(371,-340);
   g.lineTo(361,-347);g.lineTo(351,-340);g.fill();
@@ -214,11 +246,10 @@ function draw(x,z,h,to) {
   ctx.translate(-centreX,-centreZ);
   ctx.drawImage(base,-span/2,-span/2,span,span);
   if(zoom>=2) {
-    const [eastWest,northSouth]=streetNames;
-    streetLines.forEach((d,i)=>{
-      label(ctx,eastWest[i],64,d,0,5);
-      label(ctx,northSouth[i],d,-64,-Math.PI/2,5);
-    });
+    for(const street of streets) {
+      const {x,z,h}=street.at(street.len*.5);
+      label(ctx,street.name,x,z,Math.atan(Math.tan(h)),Math.max(6,18/zoom));
+    }
   }
   if(zoom>1.4) {
     for(const [j,[a,b]] of junctions.entries()) for(const side of [-1,1]) {
@@ -237,7 +268,7 @@ function draw(x,z,h,to) {
   ctx.fillStyle=blue;ctx.strokeStyle='white';ctx.lineWidth=2.6;ctx.lineJoin='round';
   ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-9,9);ctx.lineTo(-5,0);ctx.lineTo(-9,-9);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.restore();
-  status.textContent=message || (destination ? 'Route to '+destination.name : 'Click to navigate · Scroll to zoom · Drag to pan');
+  status.textContent=message || (destination ? 'Route to '+destination.name : help);
 }
 export function updateMap(x,z,h,to,radar) {
   const P=state.player;

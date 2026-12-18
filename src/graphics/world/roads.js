@@ -1,5 +1,5 @@
 import { buildSideStreets, straightWalk } from './sideStreets.js';
-import { RING, junctions, STREETS, LOCAL_HALF } from '../../shared/island.js';
+import { RING, junctions } from '../../shared/island.js';
 import { buildCoastRoad } from './coastRoad.js';
 import * as T from 'three';
 import { ARC, ARM, BOX, CURB_HEIGHT, CURB_R, CW_IN, CW_OUT, FLARE, HALF, LANES, LW, PAINT_HEIGHT, PI, RAMP, SIDE, STOP } from '../../shared/layout.js';
@@ -93,15 +93,10 @@ export function buildMarkings() {
   for (let k = 0; k < 4; k++) {
     for (let x = -6.3; x <= 6.31; x += 1.2) rect(w, k, x - .3, x + .3, CW_IN, CW_OUT); // zebra
     rect(w, k, 0.15, HALF - .4, STOP - .25, STOP + .25); // stop line
-    let from=STOP;
-    for(const d of [...STREETS,RING-STOP+LOCAL_HALF]) {
-      rect(y,k,-.25,-.1,from,d-LOCAL_HALF);
-      rect(y,k,.1,.25,from,d-LOCAL_HALF);
-      from=d+LOCAL_HALF;
-    }
-    for (const sx of [-1, 1]) {
-      rect(w, k, sx * LW - .07, sx * LW + .07, STOP, STREETS[0]-LOCAL_HALF); // solid approach
-      for (let z = STOP + 25; z < RING-STOP-3; z += 9) if(!STREETS.some(d=>z<d+LOCAL_HALF && z+3>d-LOCAL_HALF)) rect(w, k, sx * LW - .07, sx * LW + .07, z, z + 3);
+    for(const sx of [-1,1]) {
+      rect(y,k,sx*.175-.075,sx*.175+.075,STOP,RING-STOP);
+      rect(w,k,sx*LW-.07,sx*LW+.07,STOP,STOP+22);
+      for(let z=STOP+25;z<RING-STOP-3;z+=9) rect(w,k,sx*LW-.07,sx*LW+.07,z,z+3);
     }
     for (const d of [24, 50]) {
       placeShape(w, AS, k, LANES[0], d + 5); placeShape(w, AL, k, LANES[0], d + 5);

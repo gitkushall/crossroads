@@ -65,6 +65,8 @@ async function boot() {
     await stage(.12, 'Loading Crossroads');
     const { launch } = await import('./main.js');
     await launch(stage);
+    const { startNeighbourhoods } = await import('./neighbourhoods.js');
+    startNeighbourhoods();
     const { installModes } = await import('./race/menu.js');
     menu(installModes);
     await stage(1, 'Ready');

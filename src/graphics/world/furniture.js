@@ -1,4 +1,4 @@
-import { RING, OUTER, QUAY, junctions, streetLines, streetNames, STREETS, LOCAL_SIDE } from '../../shared/island.js';
+import { RING, OUTER, QUAY, junctions, streets, LOCAL_SIDE, localDistance } from '../../shared/island.js';
 import { post } from '../../shared/solids.js';
 import * as T from 'three';
 import { CW_OUT, HALF, LANES, PI, SIDE, STOP, rot as rotate } from '../../shared/layout.js';
@@ -76,6 +76,7 @@ export function buildFurniture() {
       for (let d = 34; d < QUAY-14; d += 32) {
         if(Math.abs(d-OUTER)<21 || Math.abs(d-RING)<21) continue;
         [x, z] = rot(k, sx * (SIDE - .5), d);
+        if(localDistance(x,z)<LOCAL_SIDE) continue;
         gb.put(UCYL, x, 4.5, z, 0, .1, 9, .1, 0x4a4e52); post(x, z, .07);
         const a = rot(k, sx * (SIDE - 1.6), d); gb.box(a[0], 8.95, a[1], ...(k % 2 ? [.12, .1, 2.4] : [2.4, .1, .12]).map((v, i) => i === 1 ? .1 : v), 0x4a4e52);
         const l = rot(k, sx * (SIDE - 2.7), d); lb.box(l[0], 8.85, l[1], ...(k % 2 ? [.35, .14, .8] : [.8, .14, .35]), 0xffffff); LAMPS.push([l[0], 8.7, l[1], d < 40 ? 1 : 0]);
@@ -93,14 +94,15 @@ function neighbourhoodLights(metal,bulbs) {
   const map=tex(512,1024,g=>{
     g.fillStyle='#182839'; g.fillRect(0,0,512,1024);
     g.font='bold 71px sans-serif'; g.textAlign='center';
-    streetNames.flat().forEach((name,i)=>{
+    streets.forEach(({name},i)=>{
       g.fillStyle='#fff9e8'; g.fillRect(7,128*i+7,498,114);
       g.fillStyle='#182839'; g.fillText(name.toUpperCase(),256,128*i+90,458);
     });
   });
-  for(let k=0;k<4;k++) for(const lane of streetLines) {
-    for(const d of [...STREETS,RING-23]) {
-      const [x,z]=rotate(k,d-LOCAL_SIDE+.35,lane+LOCAL_SIDE-.35);
+  for(const [row,street] of streets.entries()) {
+    const n=Math.ceil((street.len-30)/34);
+    for(let i=0;i<=n;i++) {
+      const {x,z,h}=street.at(15+(street.len-30)*i/n,(i%2?-1:1)*(LOCAL_SIDE-.28));
       post(x,z,.13);
       metal.put(UCYL,x,2.6,z,0,.075,5.2,.075,iron);
       metal.put(UCYL,x,.51,z,0,.13,.82,.13,iron);
@@ -108,12 +110,11 @@ function neighbourhoodLights(metal,bulbs) {
       bulbs.box(x,4.97,z,.36,.4,.36,0xffffff);
       metal.box(x,4.74,z,.42,.08,.42,iron);
       LAMPS.push([x,4.9,z,0]);
-      if(!STREETS.includes(d)) continue;
-      const row=(k%2 ? 0 : 4)+streetLines.indexOf(rotate(k,d,0)[k%2]);
+      if(i!==0 && i!==n) continue;
       const top=1-row/8, bottom=top-1/8;
       for(const face of [-1,1]) {
         const point=(u,y)=>{
-          const [dx,dz]=rotate(k,face*.085,-face*u);
+          const dx=face*(.085*Math.cos(h)+u*Math.sin(h)),dz=face*(.085*Math.sin(h)-u*Math.cos(h));
           return [x+dx,y,z+dz];
         };
         signs.quad(point(-.85,2.85),point(.85,2.85),point(.85,3.275),point(-.85,3.275),
