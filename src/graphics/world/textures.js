@@ -54,10 +54,25 @@ export const centreTex = tex(512, 512, (g, W, H) => {
   grain(g, W, H, 26, .04, 45);
 });
 export const walkTex = tex(256, 256, (g, W, H) => {
-  g.fillStyle = '#b8b5ad'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#a39e94'; g.fillRect(0, 0, W, H);
   blotches(g, W, H, 20, 10, 60, '90,85,75', .04, .12);
   g.fillStyle = 'rgba(70,68,62,.55)'; g.fillRect(0, 0, W, 2); g.fillRect(0, 0, 2, H);
   g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 2, W, 1); g.fillRect(2, 0, 1, H);
+  // Slightly chipped expansion joints with accumulated dirt toward the edge.
+  for(let i=0;i<2;i++) {
+    g.save();
+    if(i) g.transform(0,1,1,0,0,0);
+    const edge=g.createLinearGradient(0,0,0,17);
+    edge.addColorStop(0,'rgba(48,42,36,.36)');
+    edge.addColorStop(1,'rgba(48,42,36,0)');
+    g.fillStyle=edge;g.fillRect(0,0,W,17);
+    for(let x=0;x<W;x+=3) {
+      const wear=Math.sin(x*31+i)*Math.cos(x*.53);
+      g.fillStyle='rgba(59,55,47,.4)';
+      g.fillRect(x,0,3,1.5+wear*2);
+    }
+    g.restore();
+  }
   grain(g, W, H, 22, .03, 30);
 }, [0.5, 0.5]);
 export const grassTex = tex(256, 256, (g, W, H) => {
@@ -133,6 +148,17 @@ function facade(style) {
           ctx.fillStyle=ctx===g?'#d2b995':'#000';
           ctx.fillRect(x+62,y+25,4,72); ctx.fillRect(x+24,y+51,80,4);
         }
+        // Recessed window returns and rain-darkened stone below the sill.
+        const recess=g.createLinearGradient(0,y+27,0,y+60);
+        recess.addColorStop(0,'rgba(8,11,15,.72)');
+        recess.addColorStop(1,'rgba(8,11,15,0)');
+        g.fillStyle=recess;g.fillRect(x+25,y+27,78,33);
+        const shadow=g.createLinearGradient(0,y+101,0,y+119);
+        shadow.addColorStop(0,'rgba(33,23,17,.54)');
+        shadow.addColorStop(.3,'rgba(49,35,24,.23)');
+        shadow.addColorStop(1,'rgba(49,35,24,0)');
+        g.fillStyle=shadow;g.fillRect(x+14,y+101,100,18);
+        for(const dx of [16,106]) g.fillRect(x+dx,y+103,5,16);
         g.fillStyle='#efdbb4'; g.fillRect(x+14,y+96,100,6);
         g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + bw * .17, y + fh * .74, bw * .66, 4);
       }

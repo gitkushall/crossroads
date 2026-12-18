@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 // Haze, shadows and street lamps follow whoever we are looking through.
 import { smooth01 } from '../../shared/layout.js';
 import { sky3, state } from '../../shared/state.js';
@@ -14,9 +15,21 @@ function streetLights() { // riding: six real lights hop to the lamps nearest th
   const near = LAMPS.map(l => [Math.hypot(l[0] - ax, l[2] - az), l]).sort((a, b) => a[0] - b[0]);
   spots.forEach((s, i) => { s.visible = i < 6; if (i >= 6) return; const [d, l] = near[i]; s.position.set(l[0], l[1], l[2]); s.target.position.set(l[0], 0, l[2]); s.intensity = 1.35 * n * (1 - smooth01(30, 46, d)); });
 }
+const horizontal=new Vector3(), vertical=new Vector3(), up=new Vector3(0,1,0);
 export function atmosphere() {
-  streetLights(); // haze hides the far end of the street at eye level; shadows follow the viewer
-  const w = state.ride && state.ride.who, x = w ? Math.round((w.cx != null ? w.cx : w.x) / 8) * 8 : 0, z = w ? Math.round((w.cz != null ? w.cz : w.z) / 8) * 8 : 0;
-  sun.target.position.set(x, 0, z); sun.position.copy(sunDir); sun.position.x += x; sun.position.z += z;
+  streetLights();
+  // Snap in the light's image plane, not in world metres. Moving the
+  // shadow camera by whole pixels keeps stationary edges from crawling.
+  const w=state.ride?.who, focus=sun.target.position;
+  focus.set(w ? w.cx ?? w.x : 0,0,w ? w.cz ?? w.z : 0);
+  horizontal.crossVectors(up,sunDir).normalize();
+  vertical.crossVectors(sunDir,horizontal).normalize();
+  const shadow=sun.shadow;
+  const step=(shadow.camera.right-shadow.camera.left)/shadow.mapSize.x;
+  for(const axis of [horizontal,vertical]) {
+    const offset=axis.dot(focus);
+    focus.addScaledVector(axis,Math.round(offset/step)*step-offset);
+  }
+  sun.position.copy(sunDir).add(focus);
   rainMesh.material.uniforms.dry.value = state.ride && state.ride.inside ? (state.ride.role === 'car' ? state.ride.who.L > 7 ? 2.4 : 1.9 : state.ride.who.umb ? 1 : .3) : 0;
 }

@@ -107,7 +107,7 @@ function applySky() {
   else { sun.color.copy(col(0xff9a55)).lerp(col(0xfff0d8), smooth01(2, 24, el)); sun.position.set(Math.cos(az) * Math.cos(er) * 300, Math.sin(er) * 300, Math.sin(az) * Math.cos(er) * 300); }
   sun.shadow.radius = 1.55 + .9*warmth + 1.2*rain;
   hemi.groundColor.copy(col(0x8a7869)).lerp(col(0x604232),warmth);
-  hemi.intensity = .105 + .39 * day + .18 * rain * day; hemi.color.copy(col(0x8fa6d8)).lerp(col(0xdfeaff), day);
+  hemi.intensity = .24 + .255 * day + .18 * rain * day; hemi.color.copy(col(0xa2b4d8)).lerp(col(0xdfeaff), day);
   sky3.night = 1 - smooth01(-3, 8, el); const n = sky3.night; sunDir.copy(sun.position);
   for (const s of spots) { s.visible = n > .05; s.intensity = 1.35 * n; }
   LAMP_MAT.emissiveIntensity = 2.2 * n; HEAD.emissiveIntensity = Math.max(2.6 * n, rain); TAIL_OFF.emissive.copy(col(0xff0a06)); TAIL_OFF.emissiveIntensity = .51 * Math.max(n, rain);

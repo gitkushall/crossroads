@@ -1,27 +1,41 @@
 import { RING, OUTER, QUAY } from '../../shared/island.js';
-import { WET } from './environment.js';
+import { WET, sun } from './environment.js';
 import { ironwork } from './ironwork.js';
 import * as T from 'three';
 import { HALF, PI, SIDE, pick, rnd, rot } from '../../shared/layout.js';
 import { HOME, post } from '../../shared/solids.js';
-import { shops } from '../../shared/state.js';
+import { shops, state } from '../../shared/state.js';
 import { GB, M, Q, S, UP, col, grain, tex } from '../core/build.js';
 import { ANISO, scene, camera } from '../core/renderer.js';
 import { vcMat } from './materials.js';
 
-// The island is wider than the fog range. Repack the existing instanced
-// draws only after travelling or when altitude/weather changes visibility.
-const forest=[];
-let lastX=Infinity,lastZ=Infinity,lastRange=0;
+// Keep rear-view and reflected trees, plus offscreen casters whose shadows
+// can reach the street. Rotation alone can reveal a different avenue.
+const forest=[], view=new T.Frustum(), clip=new T.Matrix4(), centre=new T.Vector3();
+const forward=new T.Vector3(), prior=new T.Vector3();
+let lastY=Infinity,lastShadow=0,lastX=Infinity,lastZ=Infinity,lastRange=0, lastWide, lastAspect, lastFov;
 export function cullTrees() {
-  const {x,z}=camera.position,range=scene.fog.far;
-  if(Math.abs(x-lastX)+Math.abs(z-lastZ)<10 && Math.abs(range-lastRange)<10) return;
-  lastX=x;lastZ=z;lastRange=range;
-  const limit=(range+35)**2;
+  const {x,y,z}=camera.position,range=scene.fog.far;
+  const wide=!!(state.ride?.inside && state.ride.role==='car') || WET.uWet.value>.001;
+  // Allow for long shadows near sunrise, even with a stationary viewer.
+  const shadowReach=Math.min(160,14*sun.position.distanceTo(sun.target.position)/
+    Math.max(1,sun.position.y-sun.target.position.y));
+  camera.getWorldDirection(forward);
+  if(Math.abs(shadowReach-lastShadow)<3 && Math.abs(y-lastY)<3 && Math.abs(x-lastX)+Math.abs(z-lastZ)<4 && Math.abs(range-lastRange)<8 &&
+    wide===lastWide && lastAspect===camera.aspect && lastFov===camera.fov && prior.dot(forward)>.9995) return;
+  lastY=y;lastShadow=shadowReach;lastX=x;lastZ=z;lastRange=range;lastWide=wide;lastAspect=camera.aspect;lastFov=camera.fov;
+  prior.copy(forward);
+  view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const margin=18+range*.035+shadowReach;
+  const limit=(range+Math.max(35,shadowReach))**2;
   for(const {items,meshes} of forest) {
     let n=0;
     for(const item of items) {
       if((item.x-x)**2+(item.z-z)**2>limit) continue;
+      if(!wide) {
+        centre.set(item.x,5,item.z);
+        if(view.planes.some(plane=>plane.distanceToPoint(centre)<-margin)) continue;
+      }
       for(const mesh of meshes) mesh.setMatrixAt(n,item.matrix);
       meshes[1].setColorAt(n++,item.tint);
     }
