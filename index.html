@@ -46,7 +46,6 @@
 <p id="hint">Drag to rotate · scroll or pinch to zoom · right-drag to pan</p>
 <div id="ride" hidden><div><strong id="rWho"></strong><span id="rWhat"></span></div><button id="rNext" title="Key: N">Switch</button><button id="rCam" title="Key: C">Outside view</button><button id="rExit" title="Key: Esc">Leave</button></div>
 <div id="start" inert>
-  <img class="city-art" src="/src/graphics/opening/london.jpg" alt="" fetchpriority="high">
   <div class="title-stage">
     <section id="home" aria-label="Main menu">
       <div class="location"><i></i>Harbour Island <b>/</b> London</div>
@@ -70,9 +69,22 @@
     <section id="garage-menu" class="menu" hidden aria-label="Car selection">
       <button class="home-back">← Main menu</button>
       <h2>Choose your car</h2>
+      <div id="display-bay">
+        <div class="vehicle-heading" aria-live="polite">
+          <span id="vehicle-state"></span>
+          <strong id="vehicle-name"></strong>
+          <span id="vehicle-size"></span>
+        </div>
+        <div id="turntable" role="slider" aria-label="Rotate vehicle" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" tabindex="0"></div>
+        <div class="rotate-car">
+          <button aria-label="Rotate car left">←</button>
+          <span>Drag to rotate</span>
+          <button aria-label="Rotate car right">→</button>
+        </div>
+      </div>
       <div class="pick" id="pickCar" role="group" aria-label="Your car"></div>
       <div class="pick" id="pickPaint" role="group" aria-label="Colour"></div>
-      <button id="play">Enter the city <span aria-hidden="true">→</span></button>
+      <button id="play"><b>Enter the city</b> <span aria-hidden="true">→</span></button>
       <p id="owned" hidden>Buy cars and change colours at a garage.</p>
       <p id="saved" hidden><span></span> <button id="forget">Start from zero</button></p>
     </section>

@@ -1,4 +1,5 @@
 // Puts the two halves together. Gameplay and graphics only meet here and in src/shared.
+import { showroom } from './graphics/opening/showroom.js';
 import * as game from './gameplay/player/player.js';
 import { $ } from './shared/layout.js';
 import { sig } from './shared/signals.js';
@@ -19,23 +20,35 @@ export async function launch(stage) {
   await stage(.68, 'Loading traffic and pedestrians');
   start();
   await stage(.86, 'Rendering the city');
-  update(0, () => draw(0));
+  const title = $('#start'), garage = $('#garage-menu');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const avenue = { from:'point', eye:[-3.5,3.4,13.5], at:[0,2,-19], up:[0,1,0], near:.3, fov:43 };
+  let hour = sky3.hour, display, last = 0, mode, dirty = true;
+  addEventListener('resize', () => { dirty = true; });
+  function frame(t) {
+    const next = title.hidden ? 'game' : garage.hidden ? 'city' : 'garage';
+    const changed = mode !== next || dirty;
+    const dt = changed ? 0 : Math.min(.1,(t-last)/1000);
+    if (next === 'garage') {
+      display ??= showroom();
+      display(changed);
+    } else {
+      const city = next === 'city';
+      if (city && !changed && (reduced.matches || dt < .04)) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      if (mode === 'game' && city) hour = sky3.hour;
+      if (city) sky3.hour = 17.8;
+      else if (mode !== 'game') sky3.hour = hour;
+      update(dt, () => draw(dt, city ? avenue : null));
+    }
+    dirty = false;
+    mode = next;
+    last = t;
+    requestAnimationFrame(frame);
+  }
+  frame(performance.now());
   window.__game = { state, game, incident, shout, shops, WALLS, PARKED, HOME, GARAGES, postsNear, camera }; // for the tests
   window.__sim = { scene, board, get ride() { return state.ride; }, sky3, renderer, stats, cars, peds, sig, simStep, goal, cam, get thru() { return state.thru; } };
-  // A full-screen illustration covers the scene until the player enters.
-  const title = $('#start');
-  let pending, last;
-  function frame(t) {
-    const dt = Math.max(0, (t - last) / 1000);
-    last = t;
-    update(Math.min(.1, dt), () => draw(dt));
-    pending = requestAnimationFrame(frame);
-  }
-  function sync() {
-    cancelAnimationFrame(pending);
-    last = performance.now();
-    if (title.hidden) pending = requestAnimationFrame(frame);
-  }
-  new MutationObserver(sync).observe(title, { attributes: true, attributeFilter: ['hidden'] });
-  sync();
 }

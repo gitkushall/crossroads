@@ -112,7 +112,18 @@ function makeCarGeo(t) {
     det.box(L / 2 - .02, c.hf - .25, 0, .06, .13, W * .42, 0x0d0e10); det.box(L / 2 - .01, cl + .12, 0, .05, .11, W * .66, 0x121315);
     det.box(-L / 2 + .02, cl + .1, 0, .06, .12, W * .7, 0x17181a);
     det.box(L / 2 + .015, cl + .2, 0, .02, .11, .46, 0xeeeee8); det.box(-L / 2 - .005, cl + .34, 0, .02, .11, .46, 0xf1b52f);
-    if (t === 'pickup') det.box(-L / 2 + 1.15, top + .006, 0, 1.95, .02, W - .36, 0x202122);
+    if (t === 'pickup') {
+      // Seat the bed cover inside painted rails, including the tapered rear corners.
+      const back = -L / 2 + .15, length = xr - back, centre = back + length / 2;
+      body.box(centre, top - .04, 0, length, .13, W - .22, 0xffffff);
+      for (const side of [-1, 1]) {
+        body.box(centre, top + .035, side * (W / 2 - .145), length, .085, .095, 0xffffff);
+        det.box(centre, top + .08, side * (W / 2 - .145), length, .018, .095, 0x25272a);
+      }
+      det.box(centre, top + .038, 0, length - .04, .035, W - .38, 0x202122);
+      for (let i = 1; i < 10; i++) det.box(back + i * length / 10, top + .057, 0, .018, .006, W - .4, 0x33363b);
+      det.box(-L / 2, top - .15, 0, .026, .06, .32, 0x222326);
+    }
     if (t === 'taxi') { det.box(c.co + .1, top + c.ch + .1, 0, .28, .18, .75, 0xf7f7f2); det.box(c.co + .1, top + c.ch + .2, 0, .3, .02, .77, 0x1a1a1a); }
     lh = c.hf - .2;
   }

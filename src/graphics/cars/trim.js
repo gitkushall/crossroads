@@ -49,7 +49,7 @@ export const glazing=new T.MeshStandardMaterial({
 });
 
 export function occupiedTrim(type,c,id,detail) {
-  const key=type+'-'+(id%4);
+  const key=type+'-'+(id===null ? 'empty' : id%4);
   if(trimCache.has(key)) return trimCache.get(key);
   const b=new GB(), top=.24+c.hb, mid=c.co+(c.tr-c.tf)*.5;
   const seat=mid-.19, h=top+c.ch*.49;
@@ -61,7 +61,7 @@ export function occupiedTrim(type,c,id,detail) {
     const z=sign*c.W*.214;
     ell(seat,h-.11,z,.089,.212,.227,0x242629);
     ell(seat,h+.042,z,.077,.109,.131,0x27272a);
-    if(sign>0 && id%4!==1) continue;
+    if(id===null || (sign>0 && id%4!==1)) continue;
     ell(mid-.028,h-.174,z,.153,.207,.225,wool);
     ell(mid,h+.012,z,.103,.132,.093,skin);
     ell(mid-.014,h+.079,z,.108,.079,.1,0x302622);

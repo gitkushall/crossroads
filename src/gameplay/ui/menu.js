@@ -11,8 +11,18 @@ function row(id, list, make, choose) {
 row('#pickCar', CARS, (b, [, n]) => { b.textContent = n; }, ([t]) => { type = t; });
 row('#pickPaint', COLOURS, (b, [n, c]) => { b.className = 'dot'; b.title = n; b.setAttribute('aria-label', n); b.style.background = '#' + c.toString(16).padStart(6, '0'); }, ([, c]) => { paint = c; });
 function show() { // a new game: pick any first car. Later: the cars you own
-  const s = load(), mine = t => !s || !!s.cars[t]; if (!mine(type)) type = s.type;
-  [...$('#pickCar').children].forEach((b, i) => { const [t, n] = CARS[i]; b.disabled = !mine(t); b.title = mine(t) ? '' : `$${PRICES[t]} at a garage`; b.textContent = mine(t) ? n : `${n} $${PRICES[t]}`; b.setAttribute('aria-pressed', String(t === type)); });
+  const s = load(), mine = t => !s || !!s.cars[t];
+  const owned = mine(type), name = CARS.find(([t]) => t === type)[1];
+  const colour = s?.cars[type]?.paint ?? (type === 'taxi' ? 0xf2c200 : paint);
+  const preview = $('#display-bay');
+  preview.dataset.type = type;
+  preview.dataset.paint = String(colour);
+  $('#vehicle-name').textContent = name;
+  $('#vehicle-state').textContent = !s ? 'First car' : owned ? 'Owned' : '$' + PRICES[type] + ' · Garage only';
+  $('#play').disabled = !owned;
+  $('#play b').textContent = owned ? 'Enter the city' : 'Preview only';
+  $('#owned').textContent = owned ? 'Buy cars and change colours at a garage.' : 'Choose an owned car to play. You can buy this one at a garage.';
+  [...$('#pickCar').children].forEach((b, i) => { const [t, n] = CARS[i]; b.classList.toggle('for-sale', !mine(t)); b.title = mine(t) ? n : `Preview ${n} · $${PRICES[t]} at a garage`; b.textContent = mine(t) ? n : `${n} $${PRICES[t]}`; b.setAttribute('aria-pressed', String(t === type)); });
   [...$('#pickPaint').children].forEach((b, i) => b.setAttribute('aria-pressed', String(COLOURS[i][1] === paint)));
   $('#pickPaint').hidden = !!s || type === 'taxi'; $('#owned').hidden = !s; $('#saved').hidden = !s; if (s) $('#saved span').textContent = `You have $${s.money}.`;
 }

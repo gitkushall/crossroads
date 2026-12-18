@@ -35,9 +35,10 @@ export function build() {
   const { plant, tree } = buildTrees(); buildCity(tree, staffShop); buildHarbour(tree); plant(); buildGarages(); buildNight(); resize();
 }
 // Draws one picture. dt = seconds since the last one.
-export function draw(dt) {
-  adaptRes(dt * 1000); updateSky(Math.min(.1, dt)); updateDistricts(); atmosphere();
-  drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt)); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); rearView(); drawMirror();
+export function draw(dt, opening) {
+  if(!opening) adaptRes(dt * 1000);
+  updateSky(Math.min(.1, dt)); updateDistricts(); atmosphere();
+  drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); rearView(); drawMirror();
   updateSound(state.ride, sky3); renderer.render(scene, camera);
 }
 // keep motion smooth: trade a little sharpness for frame rate when the machine falls behind
