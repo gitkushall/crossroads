@@ -49,7 +49,16 @@ export function drawNav(w, night) { // heading-up map of the island with this ca
   const g = navG, dark = night > .3, k = 2.1; g.fillStyle = dark ? '#10161d' : '#dfe4dc'; g.fillRect(0, 0, 480, 280); g.save(); g.translate(240, 196); g.rotate(-PI / 2 - w.h); g.scale(k, k); g.translate(-w.cx, -w.cz);
   chart(g,dark);
   if(state.player?.car===w) paintRoute(g);
-  const P = w.path; if (P) { g.strokeStyle = '#2f8cff'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w.cx, w.cz); for (let i = Math.max(0, Math.ceil(w.s / DS)); i < Math.min(P.n, w.s / DS + 420); i += 4) g.lineTo(P.X[i], P.Z[i]); g.stroke(); } g.restore();
+  const race=state.race;
+  if(race?.me.car===w) {
+    g.beginPath();
+    for(let d=0;d<=160;d+=2) {
+      const pos=race.course.at(race.me.s+d);
+      g.lineTo(pos.x,pos.z);
+    }
+    g.strokeStyle=dark?'#25ebd8':'#007e84'; g.lineWidth=4; g.stroke();
+  }
+  const P = race ? null : w.path; if (P) { g.strokeStyle = '#2f8cff'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w.cx, w.cz); for (let i = Math.max(0, Math.ceil(w.s / DS)); i < Math.min(P.n, w.s / DS + 420); i += 4) g.lineTo(P.X[i], P.Z[i]); g.stroke(); } g.restore();
   g.fillStyle = '#2f8cff'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(240, 178); g.lineTo(254, 212); g.lineTo(240, 204); g.lineTo(226, 212); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = 'rgba(12,16,20,.88)'; g.fillRect(0, 0, 480, 42); g.fillStyle = '#f1f4f6'; g.textBaseline = 'middle'; g.font = '600 22px Overpass,sans-serif'; g.textAlign = 'left'; g.fillText($('#hourV').textContent, 16, 22); g.textAlign = 'right'; g.fillText(sky3.rain > .3 ? '9°C  Rain' : dark ? '12°C' : '18°C', 464, 22);
   const left = P ? P.stopS - w.s : 0; if (left > 5) { g.fillStyle = 'rgba(12,16,20,.88)'; g.fillRect(12, 54, 214, 44); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '600 20px Overpass,sans-serif'; g.fillText((w.want === 'L' ? 'Left' : w.want === 'R' ? 'Right' : 'Straight') + ' in ' + Math.round(left / 10) * 10 + ' m', 24, 77); }

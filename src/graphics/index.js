@@ -24,12 +24,13 @@ import { buildCity } from './world/city.js';
 import { buildGarages } from './world/garage.js';
 import { buildFurniture, pedHeads } from './world/furniture.js';
 import { buildMarkings, buildRoads, buildSidewalks } from './world/roads.js';
+import { drawCircuit } from './world/racingLine.js';
 import { drawSignals } from './world/signalLights.js';
 import { buildTrees, cullTrees } from './world/trees.js';
 import { buildNight, drawMirror, drawNight, updateSky } from './world/weather.js';
 
 provide({ updateMap, mapOpen, addCar: makeCarMesh, removeCar: c => { forgetDamage(c); removeCarMesh(c); }, addPerson: makePedMesh, removePerson: removePersonMesh, showPerson, giveBag, toScreen });
-const updateSound = createStreetAudio({ camera, cars, peds, shops, pedHeads, walkOf, indicatorOn: IND_ON, heelPhase: .5, isPaused: () => state.speed === 0 });
+const updateSound = createStreetAudio({ camera, cars, peds, shops, pedHeads, walkOf, indicatorOn: IND_ON, heelPhase: .5, isPaused: () => state.race ? state.race.paused || state.race.complete : state.speed === 0 });
 
 // Builds the city once. Must also fill shared WALLS, PARKED, HOME, shops and posts, because the physics uses them.
 export function build() {
@@ -40,7 +41,7 @@ export function build() {
 export function draw(dt, opening) {
   if(!opening) adaptRes(dt * 1000);
   updateSky(Math.min(.1, dt)); updateDistricts(); atmosphere();
-  drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); limitDetail(cars,peds); rearView(); drawMirror();
+  drawCircuit(); drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); limitDetail(cars,peds); rearView(); drawMirror();
   updateSound(state.ride, sky3); renderer.render(scene, camera);
 }
 // keep motion smooth: trade a little sharpness for frame rate when the machine falls behind

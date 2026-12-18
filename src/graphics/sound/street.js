@@ -41,6 +41,18 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
   });
   level.addEventListener('input', sync);
   document.addEventListener('visibilitychange', sync);
+  document.addEventListener('racechange', sync);
+  document.addEventListener('racetone', ({detail})=>{
+    if(!enabled || !mix || document.hidden || isPaused()) return;
+    const oscillator=ctx.createOscillator(), level=ctx.createGain(), t=ctx.currentTime;
+    oscillator.frequency.value=detail===0 ? 990 : 495;
+    level.gain.setValueAtTime(.001,t);
+    level.gain.exponentialRampToValueAtTime(.18,t+.012);
+    const end=t+(detail===0 ? .45 : .15);
+    level.gain.exponentialRampToValueAtTime(.001,end);
+    oscillator.connect(level); level.connect(mix.output);
+    oscillator.start(t); oscillator.stop(end);
+  });
   document.getElementById('speeds').addEventListener('click', sync);
   window.addEventListener('keydown', e => {
     if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm') button.click();
