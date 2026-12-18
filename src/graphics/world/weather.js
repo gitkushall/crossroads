@@ -1,3 +1,4 @@
+import { mobile } from '../core/quality.js';
 import { initLighting, lightFrame } from './lighting.js';
 import * as T from 'three';
 import { $, PI, clamp, smooth01 } from '../../shared/layout.js';
@@ -51,7 +52,7 @@ export function buildNight() {
   LAMPS.forEach(([x, y, z, real], i) => {
     lampGlow.geometry.attributes.position.setXYZ(i, x, y - .1, z); lampGlow.geometry.attributes.color.setXYZ(i, .75, .52, .26);
     pools.setMatrixAt(i, M.makeScale(real ? 18 : 26, 1, real ? 18 : 26).setPosition(x, .19, z));
-    if (real) { const s = new T.SpotLight(col(0xffd7a0), 2.2, 34, 1.2, .8, 1.3); s.position.set(x, y, z); s.target.position.set(x, 0, z); s.visible = false; scene.add(s, s.target); spots.push(s); }
+    if (real && (!mobile || spots.length<2)) { const s = new T.SpotLight(col(0xffd7a0), 2.2, 34, 1.2, .8, 1.3); s.position.set(x, y, z); s.target.position.set(x, 0, z); s.visible = false; scene.add(s, s.target); spots.push(s); }
   });
 }
 let frameTime=0;
@@ -75,6 +76,7 @@ export const RAIN_N = 9000, rainMesh = (() => {
   const p = new Float32Array(RAIN_N * 6), e = new Float32Array(RAIN_N * 2);
   for (let i = 0; i < RAIN_N; i++) { const a = [Math.random(), Math.random(), Math.random()]; p.set(a, i * 6); p.set(a, i * 6 + 3); e[i * 2 + 1] = 1; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('end', new T.BufferAttribute(e, 1));
+  if(mobile) g.setDrawRange(0, 2*3400);
   const m = new T.LineSegments(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: WET.uTime, a: { value: 0 }, c: { value: new T.Color(1, 1, 1) }, size: { value: new T.Vector3(50, 36, 50) }, dry: { value: 0 } },
     vertexShader: `attribute float end; uniform float t; uniform vec3 size; uniform float dry; varying float vA;
       void main() { vec3 p = position * size; float sp = 11. + 4. * fract(position.x * 91.7); p.y -= t * sp; p.x += t * 1.2;
@@ -145,6 +147,7 @@ let groundMeshes = null;
 let mirrorTick=0, lastFov;
 const lastEye=new T.Vector3(), lastRotation=new T.Quaternion();
 export function drawMirror() {
+  if (mobile) return;
   if (sky3.rain < .02) { lastFov=undefined; return; }
   renderer.getDrawingBufferSize(buf);
   const w=buf.x>>1, h=buf.y>>1;

@@ -1,3 +1,4 @@
+import { mobile } from '../core/quality.js';
 import { RING, OUTER, QUAY } from '../../shared/island.js';
 import { WET, sun } from './environment.js';
 import { ironwork } from './ironwork.js';
@@ -16,7 +17,7 @@ const forward=new T.Vector3(), prior=new T.Vector3();
 let lastY=Infinity,lastShadow=0,lastX=Infinity,lastZ=Infinity,lastRange=0, lastWide, lastAspect, lastFov;
 export function cullTrees() {
   const {x,y,z}=camera.position,range=scene.fog.far;
-  const wide=!!(state.ride?.inside && state.ride.role==='car') || WET.uWet.value>.001;
+  const wide=!!(state.ride?.inside && state.ride.role==='car') || (!mobile && WET.uWet.value>.001);
   // Allow for long shadows near sunrise, even with a stationary viewer.
   const shadowReach=Math.min(160,14*sun.position.distanceTo(sun.target.position)/
     Math.max(1,sun.position.y-sun.target.position.y));
@@ -109,7 +110,7 @@ export function buildTrees() {
       transformed.xz+=vec2(dot(wind,instanceMatrix[0].xz),dot(wind,instanceMatrix[2].xz));
     `);
   };
-  const stem = new T.CylinderGeometry(.57,1,1,8,1,true).toNonIndexed();
+  const stem = new T.CylinderGeometry(.57,1,1,mobile ? 5 : 8,1,true).toNonIndexed();
   const spray = new T.PlaneGeometry(1,1).translate(0,.44,0).toNonIndexed();
   const variants = Array.from({length:9}, () => []);
   function model(i) {
@@ -140,7 +141,10 @@ export function buildTrees() {
           const origin=tip.clone().lerp(elbow,rnd(0,.46));
           const light=(.43+.46*t+.22*Math.cos(tilt))*rnd(.84,1.14);
           const tint=col(0x9fca75).multiplyScalar(light);
-          crown.put(spray,origin.x,origin.y,origin.z,yaw,size*rnd(.82,1.24),size,1,tint,tilt,rnd(-.38,.38));
+          const width=size*rnd(.82,1.24), roll=rnd(-.38,.38);
+          if(mobile && k%2) continue;
+          const scale=mobile ? 1.21 : 1;
+          crown.put(spray,origin.x,origin.y,origin.z,yaw,width*scale,size*scale,1,tint,tilt,roll);
         }
       }
     }

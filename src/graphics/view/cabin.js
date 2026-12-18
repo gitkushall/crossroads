@@ -1,3 +1,4 @@
+import { mobile } from '../core/quality.js';
 import { paintRoute } from './islandMap.js';
 import { chart } from '../../shared/island.js';
 import * as T from 'three';
@@ -19,7 +20,7 @@ const leatherTex = (() => { // pebbled grain used as a bump map, in metres via b
   t.encoding = T.LinearEncoding; return t; })();
 const clothTex = (() => { const t = tex(128, 128, (g, W, H) => { g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { g.fillStyle = `rgba(0,0,0,${((x + y) / 4 % 2 ? .05 : .01) + rnd(0, .04)})`; g.fillRect(x, y, 4, 4); } }); return t; })();
 export const intMat = vcMat({ roughness: .62, bumpMap: leatherTex, bumpScale: .0012 }), clothMat = vcMat({ roughness: 1, map: clothTex }), glossMat = vcMat({ roughness: .12 }), trimMat = vcMat({ roughness: .28, metalness: .75 }), skinMat = vcMat({ roughness: .7 }), glossMat2 = new T.MeshStandardMaterial({ color: col(0x0d0e10), roughness: .25 });
-export const rearRT = new T.WebGLRenderTarget(640, 176, { type: T.HalfFloatType }), rearCam = new T.PerspectiveCamera(17, 640 / 176, .3, 600);
+export const rearRT = new T.WebGLRenderTarget(mobile ? 320 : 640, mobile ? 88 : 176, { type: mobile ? T.UnsignedByteType : T.HalfFloatType }), rearCam = new T.PerspectiveCamera(17, 640 / 176, .3, 600);
 rearRT.texture.wrapS = T.RepeatWrapping; rearRT.texture.repeat.x = -1; rearRT.texture.offset.x = 1; // mirrors swap left and right
 const dialC = document.createElement('canvas'); dialC.width = 640; dialC.height = 208; const dialG = dialC.getContext('2d'), dialT = new T.CanvasTexture(dialC); dialT.encoding = T.sRGBEncoding;
 export const beamLight = new T.SpotLight(0xfff0d8, 0, 60, .5, .7, 1.2); beamLight.visible = false; scene.add(beamLight, beamLight.target);

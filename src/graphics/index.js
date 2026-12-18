@@ -1,3 +1,5 @@
+import { limitDetail } from './core/blocks.js';
+import { maxRatio, minRatio } from './core/quality.js';
 import { updateDistricts } from './world/districts.js';
 import { updateMap, mapOpen } from './view/islandMap.js';
 import { buildHarbour } from './world/harbour.js';
@@ -10,7 +12,7 @@ import { IND_ON } from './cars/carModels.js';
 import { drawDamage, forgetDamage } from './cars/damage.js';
 import { drawDoors } from './cars/doors.js';
 import { drawServiceLights } from './cars/serviceCars.js';
-import { camera, renderer, scene } from './core/renderer.js';
+import { camera, renderer, scene, setResolution } from './core/renderer.js';
 import { drawPeds } from './people/draw.js';
 import { giveBag, removePersonMesh, showPerson } from './people/extras.js';
 import { makePedMesh } from './people/model.js';
@@ -38,18 +40,18 @@ export function build() {
 export function draw(dt, opening) {
   if(!opening) adaptRes(dt * 1000);
   updateSky(Math.min(.1, dt)); updateDistricts(); atmosphere();
-  drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); rearView(); drawMirror();
+  drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); limitDetail(cars,peds); rearView(); drawMirror();
   updateSound(state.ride, sky3); renderer.render(scene, camera);
 }
 // keep motion smooth: trade a little sharpness for frame rate when the machine falls behind
-const maxRatio = Math.min(devicePixelRatio, 2), res = { ratio: maxRatio, ms: 16, hold: 2, good: 0, wait: 8 };
+const res = { ratio: maxRatio, ms: 16, hold: 2, good: 0, wait: 8 };
 function adaptRes(ms) {
   if (ms > 250) return; // tab was in the background
   res.ms += (ms - res.ms) * .05; const s = ms / 1000;
   if ((res.hold -= s) > 0) return;
   let next = res.ratio;
-  if (res.ms > 20.5) { next = Math.max(Math.min(1, maxRatio), res.ratio * (res.ms > 30 ? .75 : .87)); if (res.good < 0) res.wait = Math.min(120, res.wait * 2); res.good = 0; }
+  if (res.ms > 20.5) { next = Math.max(minRatio, res.ratio * (res.ms > 30 ? .75 : .87)); if (res.good < 0) res.wait = Math.min(120, res.wait * 2); res.good = 0; }
   else if (res.ms < 17.6 && res.ratio < maxRatio) { if ((res.good += s) > res.wait) { next = Math.min(maxRatio, res.ratio * 1.15); res.good = -4; } }
-  if (next !== res.ratio) { res.ratio = next; res.hold = 1.5; res.ms = 17.5; renderer.setPixelRatio(next); resize(); }
+  if (next !== res.ratio) { res.ratio = next; res.hold = 1.5; res.ms = 17.5; setResolution(next); }
 }
 export { renderer, scene, camera };

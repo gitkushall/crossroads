@@ -1,3 +1,4 @@
+import { mobile } from '../core/quality.js';
 import { glazing, occupiedTrim } from './trim.js';
 import * as T from 'three';
 import { PI } from '../../shared/layout.js';
@@ -36,9 +37,10 @@ function distantWheel() {
   geo.setAttribute('color',new T.Float32BufferAttribute(colours,3));
   return geo;
 }
-const wheelBatches=[WHEEL_GEO,distantWheel()].map(geometry=>{
+const wheelBatches=[WHEEL_GEO,distantWheel()].map((geometry,i)=>{
   const batch=new T.InstancedMesh(geometry,MAT.wheel,1300);
-  batch.castShadow=batch.receiveShadow=true;
+  batch.castShadow=!mobile || i===0;
+  batch.receiveShadow=true;
   batch.frustumCulled=false;
   batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
   scene.add(batch);
@@ -50,7 +52,8 @@ function drawWheels() {
   const focal=camera.projectionMatrix.elements[5]*innerHeight*.5;
   for (const c of cars) {
     const distance2=(camera.position.x-c.cx)**2+(camera.position.z-c.cz)**2+camera.position.y**2;
-    const wheels=wheelBatches[distance2>(VT[c.type].R*focal/6)**2 ? 1 : 0];
+    if(mobile && distance2>(scene.fog.far+12)**2) continue;
+    const wheels=wheelBatches[distance2>(VT[c.type].R*focal/(mobile?10:6))**2 ? 1 : 0];
     const v = VT[c.type], ch = Math.cos(c.h), sh = Math.sin(c.h);
     v.wx.forEach((x, i) => { for (const sz of [-1, 1]) {
       if (wheels.count >= wheels.instanceMatrix.count) return;
