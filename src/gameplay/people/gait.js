@@ -121,7 +121,7 @@ export function movePose(p,dt,sp,dh,waiting) {
   // Increase step length as the walker speeds up. Do not march in place at a red light.
   const fast=smooth01(2.05,2.8,sp); // above a brisk walk people break into a run
   p.run=(p.run||0)+(fast-(p.run||0))*(1-Math.exp(-dt*7));
-  const walk=clamp(p.stride*(.55+.45*sp/p.speed),.27,.8), jog=clamp(sp/p.size/(2.45+.1*sp),.6,1.6); // about 160 to 170 steps a minute
+  const walk=clamp(p.stride*(.55+.45*sp/p.speed),.27,.8), jog=clamp(sp/p.size/(2.45+.1*sp),.6,1.8); // about 160 to 170 steps a minute
   const reach=walk+(jog-walk)*p.run;
   p.step=reach;
   p.phase=(p.phase+PI*sp*dt/(p.size*reach))%(2*PI);

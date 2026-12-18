@@ -1,6 +1,6 @@
 import { chart } from '../../shared/island.js';
 // The person you play: on foot, at the wheel, in a shop.
-import { atCounter, atRedLight, clearJobs, startJob, stepJob, target, teleported, tidy, useCounter, watchLights } from './jobs.js';
+import { atCounter, atRedLight, clearJobs, jobBoard, jobHere, stepJob, target, teleported, tidy, useCounter, useJob, watchLights } from './jobs.js';
 import { autosave, load, save } from './save.js';
 import { $, PI, clamp } from '../../shared/layout.js';
 import { HOME } from '../../shared/solids.js';
@@ -12,7 +12,7 @@ import { leaveRide } from '../camera/ride.js';
 import { purchase } from '../people/routes.js';
 import { shopSide, touching } from './collide.js';
 import { clearIncident, incident, knockedDown, resolve, soundIncident, stepIncident } from './emergency.js';
-import { grab, letGo, onLook, onLost, release, tap } from './input.js';
+import { grab, letGo, onLook, onLost, release, tap, touchOnly } from './input.js';
 import { restore } from './damage.js';
 import { garageAt, garageMenu, tow, wantsGarage } from './garage.js';
 import { runInto } from '../people/knocked.js';
@@ -21,6 +21,7 @@ import { drive, freeCar } from './playerCar.js';
 import { drawTouch } from './touch.js';
 import { dropPerson, gone, person, stepPlayer, wrap } from './playerWalk.js';
 import { EDGE, START_MONEY } from './settings.js';
+import { GOODS } from './goods.js';
 import { door, horn, hush, skid, till, wake } from '../sound/effects.js';
 import { stepLoose } from '../traffic/loose.js';
 import { fade } from '../ui/fade.js';
@@ -28,17 +29,13 @@ import { setSpeed } from '../ui/speed.js';
 import { news, tickNews } from '../ui/notices.js';
 import { drawTalk, hushTalk, shout } from '../ui/talk.js';
 
-const GOODS = [
-  [['Flat white', 4], ['Croissant', 3], ['Carrot cake', 5]], [['Phone cable', 9], ['Headphones', 28], ['Little radio', 22]], [['Socks', 6], ['Straw hat', 18], ['Scarf', 15]],
-  [['Slice of margherita', 5], ['Lasagne', 12], ['Lemonade', 4]], [['Paperback', 9], ['City map print', 16], ['Notebook', 6]], [['Tulips', 8], ['Cactus', 7], ['Big fern', 19]],
-];
 const view = { foot: false, car: true }; // first person?
 
 function look(role, who, h) {
   state.ride = { role, who, player: true, inside: view[role === 'car' ? 'car' : 'foot'], yaw: 0, pitch: role === 'car' ? 0 : -.05, idle: 9, fov: 66, h, swap: false };
   if (role === 'ped') state.ride.look = h;
 }
-function kept() { const s = load(); return s ? { money: s.money, bag: s.bag, earned: s.earned, jobs: s.jobs, stars: s.stars } : {}; }
+function kept() { const s = load(); return s ? { money: s.money, bag: s.bag, earned: s.earned, jobs: s.jobs, stars: s.stars, done: s.done, medals: s.medals } : {}; }
 export function play(type, paint) {
   leaveRide(); clearView(); $('#start').hidden = true; $('#ride').hidden = true; document.body.classList.add('riding', 'playing'); $('#game').hidden = false;
   setSpeed(1); state.acc = 0; const before = load(); if (before) { if (!before.cars[type]) type = before.type; paint = before.cars[type].paint; } // you drive what you own; garages sell the rest
@@ -95,7 +92,14 @@ function openGarage(G) {
   const P = state.player; P.shopping = { garage: G }; release(); letGo(); $('#shopName').textContent = G.name;
   const look = c => { if (state.ride.role === 'car') state.ride.who = c; }, again = () => { if (state.player === P && P.shopping) openGarage(G); };
   P.menu = garageMenu(P, look, again); if (P.mode === 'drive') P.menu.push(['Get out of the car', 0, () => { closeShop(); grab(); getOut(); }]); else if (reach(P.car, P.me) < 4) P.menu.push(['Get in the car', 0, () => { closeShop(); grab(); getIn(); }]);
-  $('#goods').replaceChildren(...P.menu.map(([n, c], i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd><span></span><em>${c ? '$' + c : ''}</em>`; b.children[1].textContent = n; b.addEventListener('click', () => buy(i)); return b; })); $('#shop p').textContent = 'Press a number to choose · E to leave'; $('#shop').hidden = false; hints();
+  showMenu(P.menu);
+}
+function showMenu(items) { // a numbered list in the side panel; a note can be a price or a few words
+  $('#goods').replaceChildren(...items.map(([n, c], i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd><span></span><em></em>`; b.children[1].textContent = n; b.children[2].textContent = typeof c === 'number' ? (c ? '$' + c : '') : c || ''; b.addEventListener('click', () => buy(i)); return b; }));
+  $('#shop p').textContent = touchOnly.now ? 'Tap one to choose · Use to leave' : 'Press a number to choose · E to leave'; $('#shop').hidden = false; hints();
+}
+function openBoard() { // J: what work there is
+  const P = state.player; P.shopping = { garage: true }; release(); letGo(); $('#shopName').textContent = 'Jobs'; P.menu = jobBoard(() => { closeShop(); grab(); }); showMenu(P.menu);
 }
 export function buy(i) {
   const P = state.player, s = P && P.shopping; if (!s || P.paused) return; if (s.garage) { if (P.menu[i]) P.menu[i][2](); return; } if (!GOODS[s.trade][i]) return; const [name, cost] = GOODS[s.trade][i];
@@ -113,11 +117,11 @@ tap('pause', () => { const P = state.player; if (P.shopping) { closeShop(); grab
 // ---- one-off keys
 const playing = () => state.player && !state.player.paused && !visuals.mapOpen();
 const atCar = P => P.mode === 'walk' && !P.me.down && !P.me.inShop && reach(P.car, P.me) < 1.3;
-tap('use', () => { const P = state.player; if (!playing()) return; if (boarding()) hurry(); else if (P.busy) return; else if (P.shopping) { closeShop(); grab(); } else if (P.me.down) resolve(); else if (atCar(P)) getIn(); else if (garageHere(P)) openGarage(garageHere(P)); else if (P.mode === 'drive') getOut(); else if (counter(P.me)) openShop(counter(P.me)); });
+tap('use', () => { const P = state.player; if (!playing()) return; if (boarding()) hurry(); else if (P.busy) return; else if (P.shopping) { closeShop(); grab(); } else if (P.me.down) resolve(); else if (jobHere(P)) useJob(P); else if (atCar(P)) getIn(); else if (garageHere(P)) openGarage(garageHere(P)); else if (P.mode === 'drive') getOut(); else if (counter(P.me)) openShop(counter(P.me)); });
 tap('view', () => { if (!playing() || state.player.me.down || state.player.busy) return; const R = state.ride; R.inside = !R.inside; view[R.role === 'car' ? 'car' : 'foot'] = R.inside; R.yaw = 0; R.pitch = R.role === 'car' ? 0 : -.05; });
 tap('horn', () => { const P = state.player; if (playing() && P.mode === 'drive') horn(P.car.cx, P.car.cz, .5); });
 for (const [k, s] of [['signL', -1], ['signR', 1]]) tap(k, () => { const c = state.player.car; if (playing() && state.player.mode === 'drive') { c.sign = c.sign === s ? 0 : s; c.signed = false; } });
-tap('job', () => { const P = state.player; if (playing() && !P.shopping && !P.me.down && !P.busy) startJob(); });
+tap('job', () => { const P = state.player; if (playing() && !P.shopping && !P.me.down && !P.busy) openBoard(); });
 tap('tow', () => { if (playing() && !state.player.shopping && !state.player.me.down && !state.player.busy) tow(state.player); });
 ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'].forEach((k, i) => tap(k, () => buy(i)));
 onLook((dx, dy) => { const R = state.ride; if (!R) return; R.idle = 0; if (R.look != null) R.look = wrap(R.look + dx); else R.yaw = clamp(R.yaw + dx, R.inside ? -2.6 : -PI, R.inside ? 2.6 : PI); R.pitch = clamp(R.pitch + dy, R.inside ? -1.1 : -.9, R.inside ? .9 : .2); });
@@ -144,7 +148,7 @@ export function drawGame(dt) {
   if ((mapT += dt) < .09) return; mapT = 0;
   let text = ''; const s = counter(me), hurt = P.car.hurt || 0;
   if (hurt > .3 && !(P.toldHurt > .3)) news('Your car is damaged. A garage can fix it: follow the marker.', 6); else if (hurt >= 1 && P.toldHurt < 1) news('The car is wrecked. Press T to have it towed to a garage.', 8); P.toldHurt = hurt;
-  if (P.busy) text = ''; else if (me.down) text = 'E  Skip ahead'; else if (!P.shopping && atCar(P)) text = 'E  Get in'; else if (!P.shopping && garageHere(P)) text = 'E  Talk to the mechanic'; else if (P.mode === 'drive' && hurt >= 1) text = 'T  Call a tow truck'; else if (P.mode === 'walk' && !P.shopping) { if (s) text = 'E  ' + (atCounter(s) || 'See what ' + trades[s.trade][0] + ' sells'); }
+  if (P.busy) text = ''; else if (me.down) text = 'E  Skip ahead'; else if (!P.shopping && jobHere(P)) text = 'E  ' + jobHere(P); else if (!P.shopping && atCar(P)) text = 'E  Get in'; else if (!P.shopping && garageHere(P)) text = 'E  Talk to the mechanic'; else if (P.mode === 'drive' && hurt >= 1) text = 'T  Call a tow truck'; else if (P.mode === 'walk' && !P.shopping) { if (s) text = 'E  ' + (atCounter(s) || 'See what ' + trades[s.trade][0] + ' sells'); }
   const n = $('#prompt'); if (told !== text) { told = text; n.textContent = text; n.hidden = !text; }
   $('#kmh').textContent = P.mode === 'drive' ? Math.round(Math.abs(P.car.v) * 3.6) + ' km/h' + ((P.car.hurt || 0) > .02 ? ' · ' + Math.round(100 - 100 * P.car.hurt) + '% car' : '') : ''; $('#cash').textContent = '$' + P.money;
   const who = P.mode === 'drive' ? P.car : me, x = who.cx != null ? who.cx : who.x, z = who.cz != null ? who.cz : who.z; if (Math.max(Math.abs(x), Math.abs(z)) > EDGE - 7) news('This is the edge of the city for now.', 2.5);
@@ -163,7 +167,7 @@ function pin(P) { // markers floating over the places you may want to go
     el.style.transform = `translate(-50%,-100%) translate(${sx}px,${sy}px)`;
   }
 }
-function hints() { const P = state.player; $('#keys').textContent = P.mode === 'drive' ? 'W S drive · A D steer · Space handbrake · Q R signal · H horn · J passengers · C view · E get out' : 'W A S D walk · Shift run · mouse look · C view · E use · J deliveries · Esc pause'; }
+function hints() { const P = state.player; $('#keys').textContent = P.mode === 'drive' ? 'W S drive · A D steer · Space handbrake · Q R signal · H horn · J jobs · C view · E get out' : 'W A S D walk · Shift run · mouse look · C view · E use · J jobs · Esc pause'; }
 const M = $('#map'), g = M.getContext('2d');
 function map(P, x, z, h) {
   const k = 2.6, dark = sky3.night > .3; g.save(); g.clearRect(0, 0, 360, 360); g.beginPath(); g.arc(180, 180, 176, 0, 7); g.clip(); g.fillStyle = dark ? '#151b21' : '#cfd5c9'; g.fillRect(0, 0, 360, 360);

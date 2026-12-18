@@ -38,9 +38,17 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [x] Full screen and sideways on Android; Home Screen icon and full screen on iPhone; "turn your phone sideways"
 - [x] Fewer cars and people on phones
 - [x] `tests/phone.mjs`
-- [ ] Tried on a real phone
+- [x] Tried on a real phone: it lags (graphics too heavy). Phones are on hold; touch controls stay in
 - [ ] Lighter graphics on phones, if needed (Codex)
 - [ ] The Controls page on the title screen still lists keys
+
+## Things to do in the city (done 18 Dec)
+- [x] Faster running (5.2 m/s, was 3.7)
+- [x] J opens a job board with seven kinds of work
+- [x] On foot: Delivery, Errands (buy a shopping list in real shops), Tourist guide (they follow your footsteps), Photo tour
+- [x] At the wheel: Passengers, Courier run (three stops), Time trial (five checkpoints, medals)
+- [x] Jobs done and medals are saved; `tests/work.mjs`
+- [ ] Ideas for later: night shifts that pay more, a ranking of best time-trial times, jobs that unlock with experience
 
 ## Next phases (not started)
 - [ ] Phase 2: traffic and people: driving behaviour, daily routines, talking to people and using objects

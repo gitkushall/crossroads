@@ -23,7 +23,7 @@ export const CARS = {
   pickup: { engine: .95,  topSpeed: .95,  brake: .9,   tyre: .84,  steerSpeed: .82, front: 0, nose: .95, tail: .97 }, // light at the back: slides first
   van:    { engine: .78,  topSpeed: .85,  brake: .88,  tyre: .82,  steerSpeed: .78, front: 0, nose: .9 }, // slow and heavy
 };
-export const WALK = { walk: 1.65, run: 3.7, turn: 10, radius: .27,
+export const WALK = { walk: 1.65, run: 5.2, turn: 10, radius: .27,
   speedUp: 8.5, slowDown: 13, // m/s²: a body has weight, it does not start or stop at once
   back: .65, side: .85 };     // walking backwards and sideways is slower
 export const LOOK = { mouse: .0023 };

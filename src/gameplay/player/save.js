@@ -9,14 +9,15 @@ export function load() {
     const s = JSON.parse(localStorage.getItem(KEY)); if (!s || !num(s.money) || !Array.isArray(s.bag)) return null;
     const from = s.cars && typeof s.cars === 'object' ? s.cars : { [s.type]: { paint: s.paint, hurt: s.hurt } }, cars = {}; // older saves knew one car
     for (const t in PRICES) if (from[t]) cars[t] = { paint: num(from[t].paint) ? from[t].paint : 0x8e1717, hurt: num(from[t].hurt) ? clamp(from[t].hurt, 0, 1) : 0, pull: num(from[t].pull) ? from[t].pull : 0, dents: dentsOf(from[t].dents) };
-    const type = cars[s.type] ? s.type : Object.keys(cars)[0]; return type ? { ...s, money: Math.max(0, Math.round(s.money)), type, cars } : null;
+    const type = cars[s.type] ? s.type : Object.keys(cars)[0]; const counts = o => o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([, n]) => num(n)).map(([k, n]) => [k, Math.max(0, Math.round(n))])) : {};
+    return type ? { ...s, done: counts(s.done), medals: counts(s.medals), money: Math.max(0, Math.round(s.money)), type, cars } : null;
   } catch { return null; }
 }
 const short = v => +(v || 0).toFixed(2);
 export const describe = c => ({ paint: c.paint, hurt: short(c.hurt), pull: short(c.pull), dents: (c.dents || []).map(d => ({ a: short(d.a), b: short(d.b), na: short(d.na), nb: short(d.nb), deep: short(d.deep) })) });
 export function save(P) {
   P.cars[P.car.type] = describe(P.car);
-  try { localStorage.setItem(KEY, JSON.stringify({ money: P.money, bag: P.bag.slice(-40), earned: P.earned || 0, jobs: P.jobs || 0, stars: P.stars || [], type: P.car.type, cars: P.cars })); } catch { /* private window: play on without saving */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ money: P.money, bag: P.bag.slice(-40), earned: P.earned || 0, jobs: P.jobs || 0, stars: P.stars || [], done: P.done || {}, medals: P.medals || {}, type: P.car.type, cars: P.cars })); } catch { /* private window: play on without saving */ }
 }
 let seen = '', wait = 0;
 export function autosave(P, dt) { // so that closing the page never undoes a crash, a fine or a bill

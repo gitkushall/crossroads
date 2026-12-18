@@ -146,3 +146,6 @@ body.touch.playing #prompt{bottom:calc(16px + env(safe-area-inset-bottom));top:a
 body.touch.playing #shop{z-index:4}
 body.touch.playing #game{z-index:3} /* above the touch layer: only the hint and the shop take touches */
 .tb{display:grid;place-items:center;text-align:center;line-height:1.05}
+#flash{position:fixed;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:flash .45s ease-out}
+@keyframes flash{0%{opacity:.9}100%{opacity:0}}
+#goods em{white-space:nowrap;font-size:13px}
