@@ -6,7 +6,7 @@ import { visuals } from '../../shared/visuals.js';
 import { controls, roll } from './carPhysics.js';
 import { solve } from './crash.js';
 import { power } from './damage.js';
-import { on } from './input.js';
+import { on, stick } from './input.js';
 import { ride } from './suspension.js';
 import { thud } from '../sound/effects.js';
 import { place } from '../traffic/sim.js';
@@ -21,7 +21,7 @@ freeCar.n = 0;
 const FEEL = {}; for (const type in CARS) { FEEL[type] = { ...DRIVE }; for (const k in CARS[type]) FEEL[type][k] *= CARS[type][k]; }
 export function drive(c, dt, driver) { // driver: true for the keyboard, { gas, back, hand, turn } for a program, nothing for nobody
   const D = FEEL[c.type] || DRIVE, live = c.hurt ? power(c) : 1, ai = driver && driver !== true ? driver : null;
-  const up = ai ? ai.gas : driver && on('up'), down = ai ? ai.back : driver && on('down'), hand = !!(ai ? ai.hand : driver ? on('space') : true), turn = ai ? ai.turn : driver ? +on('right') - +on('left') : 0;
+  const up = ai ? ai.gas : driver && on('up'), down = ai ? ai.back : driver && on('down'), hand = !!(ai ? ai.hand : driver ? on('space') : true), turn = ai ? ai.turn : !driver ? 0 : stick.on ? stick.x : +on('right') - +on('left');
   const v0 = c.v, f = c.vx * Math.cos(c.h) + c.vz * Math.sin(c.h);
   const slowing = down && f > .5 || up && f < -.5, reverse = !!down && !up && !slowing; // the pedal against the way you are rolling is the brake
   c.braking = !driver || hand || slowing;

@@ -1,0 +1,14 @@
+{
+  "name": "Crossroads",
+  "short_name": "Crossroads",
+  "description": "Explore Harbour Island on foot or behind the wheel.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a101d",
+  "theme_color": "#0a101d",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

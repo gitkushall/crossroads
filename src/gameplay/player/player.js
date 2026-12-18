@@ -18,6 +18,7 @@ import { garageAt, garageMenu, tow, wantsGarage } from './garage.js';
 import { runInto } from '../people/knocked.js';
 import { boarding, cancel, finish, hurry, roomForDoor, startIn, startOut, stepBoarding } from './boarding.js';
 import { drive, freeCar } from './playerCar.js';
+import { drawTouch } from './touch.js';
 import { dropPerson, gone, person, stepPlayer, wrap } from './playerWalk.js';
 import { EDGE, START_MONEY } from './settings.js';
 import { door, horn, hush, skid, till, wake } from '../sound/effects.js';
@@ -139,7 +140,7 @@ export function drawGame(dt) {
   me.fallen = clamp((me.fallen || 0) + (me.down ? dt * 3.2 : -dt * 4), 0, 1);
   if (me.inShop && state.ride.role === 'ped') { if (!state.ride.inside) { P.shopCam = true; state.ride.inside = true; } } else if (P.shopCam) { P.shopCam = false; state.ride.inside = view.foot; }
   const charted = visuals.mapOpen(); if (charted !== !!P.charted) { P.charted = charted; release(); } autosave(P, dt); // keys held down before or during the map do nothing after it
-  soundIncident(); skid(P.car, state.speed ? P.car.skid || 0 : 0); drawTalk(dt * (state.speed ? 1 : 0)); pin(P); tickNews(dt);
+  drawTouch(); soundIncident(); skid(P.car, state.speed ? P.car.skid || 0 : 0); drawTalk(dt * (state.speed ? 1 : 0)); pin(P); tickNews(dt);
   if ((mapT += dt) < .09) return; mapT = 0;
   let text = ''; const s = counter(me), hurt = P.car.hurt || 0;
   if (hurt > .3 && !(P.toldHurt > .3)) news('Your car is damaged. A garage can fix it: follow the marker.', 6); else if (hurt >= 1 && P.toldHurt < 1) news('The car is wrecked. Press T to have it towed to a garage.', 8); P.toldHurt = hurt;

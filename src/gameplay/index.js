@@ -7,9 +7,10 @@ import { drawGame } from './player/player.js';
 import { populate, randomizeRates, simStep } from './population.js';
 import { hud, label } from './ui/hud.js';
 import './camera/controls.js';
+import { phoneCity } from './player/touch.js';
 import './ui/menu.js';
 
-export function start() { randomizeRates(); label(); populate(); for (let i = 0; i < 240; i++) simStep(1 / 30); orbitView(); hud(); }
+export function start() { randomizeRates(); phoneCity(); label(); populate(); for (let i = 0; i < 240; i++) simStep(1 / 30); orbitView(); hud(); }
 let hudT = 0;
 export function update(dt, draw) { // move the world on, then draw everyone part-way between the last two steps
   const STEP = 1 / 60; state.acc += dt * state.speed; let steps = Math.floor(state.acc / STEP + 1e-6); state.acc = Math.max(0, state.acc - steps * STEP);

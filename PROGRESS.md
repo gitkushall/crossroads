@@ -32,6 +32,16 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [ ] Skid marks and tyre smoke (needs Codex: `car.skid` is ready)
 - [ ] Frame rate measured on the user's own screen, plugged in
 
+## Phones (done 18 Dec)
+- [x] Touch controls: a stick that appears under the left thumb, buttons on the right, drag anywhere to look
+- [x] Tap the hint ("E Get in") to use it; buttons change between walking and driving
+- [x] Full screen and sideways on Android; Home Screen icon and full screen on iPhone; "turn your phone sideways"
+- [x] Fewer cars and people on phones
+- [x] `tests/phone.mjs`
+- [ ] Tried on a real phone
+- [ ] Lighter graphics on phones, if needed (Codex)
+- [ ] The Controls page on the title screen still lists keys
+
 ## Next phases (not started)
 - [ ] Phase 2: traffic and people: driving behaviour, daily routines, talking to people and using objects
 - [ ] Phase 3: player and people: animations, faces, clothes, character customization

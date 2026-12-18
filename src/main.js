@@ -25,7 +25,8 @@ export async function launch(stage) {
   const avenue = { from:'point', eye:[-3.5,3.4,13.5], at:[0,2,-19], up:[0,1,0], near:.3, fov:43 };
   let hour = sky3.hour, display, last = 0, mode, dirty = true;
   addEventListener('resize', () => { dirty = true; });
-  function frame(t) {
+  function frame(t) { try { picture(t); } catch (e) { requestAnimationFrame(frame); throw e; } } // one bad picture must not freeze the game
+  function picture(t) {
     const next = title.hidden ? 'game' : garage.hidden ? 'city' : 'garage';
     const changed = mode !== next || dirty;
     const dt = changed ? 0 : Math.min(.1,(t-last)/1000);
