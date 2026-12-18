@@ -13,10 +13,14 @@ const rA = new T.Vector3(), rB = new T.Vector3(), V = new T.Vector3();
 export function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 let seated = null, dialT0 = 0;
-export function applyView(dt) {
-  const v = state.view, R = state.ride, driver = v.from === 'driver' ? v.car : null;
+export function applyView(dt, opening) {
+  const v = opening || state.view, R = state.ride, driver = v.from === 'driver' ? v.car : null;
   if (driver !== seated) { seated = driver; seat(driver); }
   const fov = v.fov || (innerWidth < innerHeight ? 50 : 35); if (camera.fov !== fov || camera.near !== v.near) { camera.fov = fov; camera.near = v.near; camera.updateProjectionMatrix(); }
+  if(opening) {
+    const shift=innerWidth>innerHeight ? -.155 : 0;
+    camera.setViewOffset(innerWidth,innerHeight,shift*innerWidth,innerWidth>innerHeight ? 0 : .19*innerHeight,innerWidth,innerHeight);
+  } else if(camera.view?.enabled) camera.clearViewOffset();
   if (driver) driverView(v, dt); else { camera.position.set(...v.eye); camera.up.set(...v.up); camera.lookAt(...v.at); }
   camera.updateMatrixWorld(); const e = camera.matrixWorld.elements; Object.assign(state.ears, { x: camera.position.x, z: camera.position.z, rx: e[0], rz: e[2] });
   const me = R && R.role === 'ped' ? R.who : null; // nobody's face fills the screen

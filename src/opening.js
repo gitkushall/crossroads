@@ -20,7 +20,7 @@ function menu() {
     start.scrollTop = 0;
     focus.focus({ preventScroll: true });
   }
-  byId('enter-city').onclick = () => show(garage, byId('play'));
+  byId('enter-city').onclick = () => show(garage, byId('pickCar').querySelector('[aria-pressed="true"]'));
   byId('guide-open').onclick = () => show(guide, guide.querySelector('button'));
   for (const back of start.querySelectorAll('.home-back')) {
     back.onclick = () => show(home, byId(active === garage ? 'enter-city' : 'guide-open'));
@@ -42,6 +42,7 @@ function menu() {
       return;
     }
     if (event.target.closest('#soundbar')) return;
+    if (event.target.id === 'turntable' && ['ArrowLeft','ArrowRight'].includes(event.key)) return;
     if (event.repeat && event.key === 'Enter') {
       event.preventDefault();
       return;
