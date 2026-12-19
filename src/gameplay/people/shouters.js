@@ -17,7 +17,7 @@ export function leanOut(c, len = 2.4) { // true when someone leans out; buses an
   const old = state.shouters.find(p => p.seat.car === c); if (old) { old.yell.len = Math.max(old.yell.len, old.yell.t + len); return true; }
   const d = driverOf(c), p = { age: d.age, fem: d.fem, eye: pick(EYES), seed: d.seed, size: rnd(.95, 1.05), speed: 0, lean: 0, phase: 0, crossing: false, crossArm: -1, react: 1,
     i: 0, wp: [{ x: c.cx, z: c.cz, visit: true }], x: c.cx, z: c.cz, vx: 0, vz: 0, h: c.h, face: c.h, still: true, phone: false, phoneLift: 0, motion: 0,
-    seat: { car: c, u: 1, reach: 0, grab: 'in', wheel: false }, yell: { t: 0, len } };
+    seat: { car: c, u: 1, reach: 0, grab: 'in' }, yell: { t: 0, len } };
   visuals.addPerson(p); walkingStyle(p); p.motion = 0; state.shouters.push(p); return true;
 }
 export const leaning = p => { const y = p.yell; return Math.max(0, Math.min(1, y.t / OUT, (y.len + BACK - y.t) / BACK)); }; // 0 seated .. 1 head out of the window

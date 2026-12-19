@@ -104,7 +104,7 @@
     <section id="guide" hidden aria-label="Controls">
       <button class="home-back">← Main menu</button>
       <h2>Controls</h2>
-      <dl>
+      <dl class="by-keys">
         <div><dt>Walk or drive</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
         <div><dt>Look around</dt><dd>Mouse</dd></div>
         <div><dt>Run on foot</dt><dd><kbd>Shift</kbd></dd></div>
@@ -113,7 +113,18 @@
         <div><dt>Change camera</dt><dd><kbd>C</kbd></dd></div>
         <div><dt>Map and directions</dt><dd><kbd>Tab</kbd></dd></div>
         <div><dt>Job board: find work</dt><dd><kbd>J</kbd></dd></div>
-        <div><dt>Pause</dt><dd><kbd>Esc</kbd></dd></div>
+        <div><dt>Tow truck or roadside help</dt><dd><kbd>T</kbd></dd></div>
+        <div><dt>Horn, indicators</dt><dd><kbd>H</kbd> <kbd>Q</kbd> <kbd>R</kbd></dd></div>
+        <div><dt>Pause and settings</dt><dd><kbd>Esc</kbd></dd></div>
+      </dl>
+      <dl class="by-touch">
+        <div><dt>Walk or steer</dt><dd>Left thumb: stick</dd></div>
+        <div><dt>Look around</dt><dd>Drag anywhere else</dd></div>
+        <div><dt>Drive</dt><dd>Gas and Brake</dd></div>
+        <div><dt>Get in, fill up, call for help</dt><dd>Tap the hint</dd></div>
+        <div><dt>Get out</dt><dd>Exit</dd></div>
+        <div><dt>Find work</dt><dd>Jobs</dd></div>
+        <div><dt>Pause and settings</dt><dd>II</dd></div>
       </dl>
     </section>
     <div class="menu-hints" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Select</div>
@@ -124,6 +135,7 @@
   <div id="dash"><strong id="kmh"></strong><div id="fuel" hidden><i></i></div><span id="cash"></span></div>
   <p id="prompt" hidden></p>
   <p id="news" hidden role="status"></p>
+  <p id="lesson" hidden role="status"></p>
   <div id="keys"></div>
   <div id="pin" class="pin" hidden></div>
   <div id="pinGarage" class="pin" hidden></div>
@@ -132,7 +144,7 @@
 </div>
 <div id="bubbles"></div>
 <div id="pause" hidden><div class="menu"><h2>Paused</h2><p id="sofar"></p>
-  <div id="pauseMain"><button id="resume">Keep playing</button><button id="carHome">Bring my car back</button><button id="meHome">Take me back to my car</button><button id="openSettings">Settings</button><button id="openRestart">Restart or switch save</button><button id="quit">Stop playing, watch the city</button></div>
+  <div id="pauseMain"><button id="resume">Keep playing</button><button id="carHome">Bring my car back</button><button id="meHome">Take me back to my car</button><button id="skipLessons" hidden>Skip the beginner's guide</button><button id="openSettings">Settings</button><button id="openRestart">Restart or switch save</button><button id="quit">Stop playing, watch the city</button></div>
   <div id="settings" hidden>
     <div class="set"><span>Sound</span><button id="setSound" aria-pressed="true">On</button></div>
     <label class="set"><span>Volume</span><input type="range" id="setVolume" min="1" max="100"></label>

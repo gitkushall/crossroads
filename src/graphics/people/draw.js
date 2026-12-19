@@ -1,3 +1,4 @@
+import * as T from 'three';
 import { HAND, poseHand } from './hands.js';
 import { seatPose } from './sitting.js';
 import { runArm, runHeight, runLeg } from './run.js';
@@ -5,14 +6,20 @@ import { distanceDetail } from './distance.js';
 import { walkingSurface } from '../../shared/ground.js';
 import { PI, clamp, smooth01 } from '../../shared/layout.js';
 import { peds, sky3, state } from '../../shared/state.js';
+import { cabinOf } from '../../shared/cabinSpots.js';
 import { VT } from '../../shared/vehicles.js';
 import { occupiedTrim } from '../cars/trim.js';
 
-const emptied=new Set(); // cars whose built-in driver is hidden while a real one leans out of the window
+const rims=new Map(), rimMat=new T.MeshStandardMaterial({color:0x17181a,roughness:.6});
+function rimOf(type) { // traffic cars have no steering wheel inside: they get one with their driver
+  if(!rims.has(type)) { const {wheel:w,ez}=cabinOf(type); rims.set(type,new T.TorusGeometry(w.r,.013,8,28).rotateY(Math.PI/2).rotateZ(w.tilt).translate(w.a,w.y,ez)); }
+  return new T.Mesh(rims.get(type),rimMat);
+}
+const emptied=new Map(); // cars whose built-in driver is hidden while a real one leans out of the window
 function swapDriver() {
   const now=new Set(state.shouters.map(p=>p.seat.car));
-  for(const c of now) if(!emptied.has(c) && c.m) { const det=c.m.grp.children[1], ext=det.userData.exterior; if(!ext || det.geometry!==ext.trim) continue; det.geometry=occupiedTrim(c.type,VT[c.type],null,ext.bare); emptied.add(c); }
-  for(const c of emptied) if(!now.has(c)) { const det=c.m && c.m.grp.children[1]; if(det && det.userData.exterior) det.geometry=det.userData.exterior.trim; emptied.delete(c); }
+  for(const c of now) if(!emptied.has(c) && c.m) { const det=c.m.grp.children[1], ext=det.userData.exterior; if(!ext || det.geometry!==ext.trim) continue; det.geometry=occupiedTrim(c.type,VT[c.type],null,ext.bare); const rim=rimOf(c.type); c.m.grp.add(rim); emptied.set(c,rim); }
+  for(const [c,rim] of emptied) if(!now.has(c)) { rim.removeFromParent(); const det=c.m && c.m.grp.children[1]; if(det && det.userData.exterior) det.geometry=det.userData.exterior.trim; emptied.delete(c); }
 }
 
 const stepping={x:0,y:0,pitch:0};

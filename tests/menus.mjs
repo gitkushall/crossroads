@@ -7,7 +7,7 @@ const shown = sel => p.evaluate(s => { const e = document.querySelector(s); retu
 const click = async sel => { await p.click(sel); await wait(250); };
 await p.evaluate(() => { for (let n = 1; n <= 3; n++) localStorage.removeItem('crossroads-save-' + n); localStorage.removeItem('crossroads-settings'); }); await wait(800);
 
-await click('#enter-city'); check('Play shows the save slots', await shown('#slots-menu') && await p.evaluate(() => document.querySelectorAll('#slotList .slot').length === 3));
+await click('#enter-city'); check('Play asks for a mode', await shown('#modes')); await click('#roam'); check('Free Roam shows the save slots', await shown('#slots-menu') && await p.evaluate(() => document.querySelectorAll('#slotList .slot').length === 3));
 check('all three are empty at first', await p.evaluate(() => [...document.querySelectorAll('.slot .go')].every(b => b.textContent === 'New game'))); await shot('slots-empty');
 await click('#slotList .slot:nth-child(2) .go'); check('a slot leads to choosing a car', await shown('#garage-menu'));
 await click('.home-back >> visible=true'); check('Back from the cars goes to the slots', await shown('#slots-menu')); await click('#slotList .slot:nth-child(2) .go');

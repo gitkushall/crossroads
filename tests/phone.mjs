@@ -15,7 +15,7 @@ const me = () => p.evaluate(() => { const P = __game.state.player, f = x => +x.t
 
 await wait(800); check('a touch screen gets touch controls', await p.evaluate(() => document.body.classList.contains('touch')));
 check('fewer cars and people on a phone', await p.evaluate(() => __game.state.trafficMul < 1 && __game.state.crowdMul < 1), await p.evaluate(() => `${__sim.cars.length} cars, ${__sim.peds.length} people`));
-await shot('title'); await tapAt(...await centre('#enter-city')); await wait(400); await shot('slots'); await tapAt(...await centre('#slotList .slot .go')); await wait(400); await shot('garage'); await tapAt(...await centre('#play')); await wait(1200);
+await shot('title'); await tapAt(...await centre('#enter-city')); await wait(400); await shot('modes'); await tapAt(...await centre('#roam')); await wait(400); await shot('slots'); await tapAt(...await centre('#slotList .slot .go')); await wait(400); await shot('garage'); await tapAt(...await centre('#play')); await wait(1200);
 check('in the game with the stick and buttons showing', await p.evaluate(() => getComputedStyle(document.querySelector('#pad')).display === 'block' && document.querySelector('#pad').dataset.mode === 'walk')); await shot('walk');
 // walk with the stick: a little push walks, a full push runs
 let a = await me(); await down(1, 110, 300); await move(1, 110, 282); await wait(1400); const slow = (await me()).sp; await move(1, 110, 230); await wait(1400); const fast = (await me()).sp; await up(1); let b = await me();
@@ -25,6 +25,8 @@ a = await me(); await down(2, 560, 170); for (let i = 1; i <= 8; i++) { await mo
 await p.evaluate(() => { const P = __game.state.player; Object.assign(P.me, { x: P.car.cx - 1, z: P.car.cz + 1.5, vx: 0, vz: 0 }); }); await wait(400);
 check('the hint by the car can be tapped', await p.evaluate(() => !document.querySelector('#prompt').hidden && document.querySelector('#prompt').textContent.includes('Get in'))); await tapAt(...await centre('#prompt')); await wait(9000);
 check('gets in', (await me()).mode === 'drive'); await shot('car');
+await p.evaluate(() => { __game.state.player.car.fuel = 0; }); await wait(500); await shot('dry'); check('out of fuel: the hint offers help', (await p.textContent('#prompt')).includes('roadside help')); await tapAt(...await centre('#prompt')); await wait(2500);
+check('tapping it brings fuel, and you stay in the car', await p.evaluate(() => __game.state.player.car.fuel > 1.5 && __game.state.player.mode === 'drive')); await p.evaluate(() => { __game.state.player.car.fuel = 8; });
 await press('#pad [data-k=up]', 2200); a = await me(); check('the gas pedal drives', Math.abs(a.v) > 3, a.v + ' m/s');
 const [gx, gy] = await centre('#pad [data-k=up]'); await down(3, gx, gy); await down(1, 110, 300); await move(1, 166, 300); await wait(1300); await shot('steer'); await up(1); await up(3); b = await me(); check('the stick steers', Math.abs(b.h - a.h) > .3, `${a.h} to ${b.h}`);
 const [bx, by] = await centre('#pad [data-k=down]'); await down(4, bx, by); for (let i = 0; i < 60 && Math.abs((await me()).v) > .25; i++) await wait(50); await up(4); await wait(300); a = await me(); // held after stopping, it reverses, like S check('the brake stops it', Math.abs(a.v) < .2, a.v + ' m/s'); await press('#pad .exit', 80); await wait(6000); check('Exit gets out', (await me()).mode === 'walk');
