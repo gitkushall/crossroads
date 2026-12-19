@@ -49,7 +49,7 @@ export const guide = {
   here(J, P) { return J.stage === 'meet' && P.mode === 'walk' && far(P.me, J.who) < 2.6 ? 'Talk to the tourist' : ''; },
   use(J, P) {
     const d = far(J.dest, J.who); Object.assign(J, { stage: 'lead', to: J.dest, t: 0, par: d / 1.4 + 30, fee: Math.round(10 + d / 9) }); J.trail.push({ x: P.me.x, z: P.me.z });
-    say(J.who, `Excuse me! Could you take me to ${J.dest.name}?`, 4); news(`Walk the tourist to ${J.dest.name}. They follow your footsteps, so don't run off.`, 7);
+    say(J.who, `Excuse me! Could you take me to ${J.dest.name}?`, 4, 'Excuse me! Could you show me the way?'); news(`Walk the tourist to ${J.dest.name}. They follow your footsteps, so don't run off.`, 7);
   },
   step(J, dt, P) {
     const w = J.who, me = P.me; if (J.stage === 'meet') { w.watch = far(w, me) < 15 ? me : null; return; }

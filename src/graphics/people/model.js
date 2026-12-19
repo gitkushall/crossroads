@@ -509,16 +509,18 @@ const UMB_MATS = [0x15171a, 0x15171a, 0x1d2c4a, 0x8e1717, 0x2f6b4a, 0xe0b532, 0x
 const PHEMI = new T.SphereGeometry(1, 16, 7, 0, PI * 2, 0, PI / 2).toNonIndexed();
 const PTORUS = new T.TorusGeometry(1, .066, 5, 20);
 const shade = (h, f) => col(h).multiplyScalar(f);
+// The simple driver drawn into every traffic car (cars/trim.js occupiedTrim): a driver who leans out to shout must look the same.
+const IN_CAR = [[0xb07552, 0x49646b], [0xd9ac88, 0x864e49], [0x754836, 0x354669], [0xa66d49, 0x6a614c]];
 export function makePedMesh(p) {
-  const kid = p.age === 'kid', old = p.age === 'old', fem = p.fem;
-  const skinC = complexion();
+  const kid = p.age === 'kid', old = p.age === 'old', fem = p.fem, driver = p.yell && p.seat ? IN_CAR[p.seat.car.id % 4] : null, uniform = driver ? driver[1] : p.uniform;
+  const skinC = driver ? col(driver[0]) : complexion();
   const hairC = old ? pick([0xccccbd, 0xa09e95, 0x847e74, 0x675e55, 0x4b4947]) : pick(HAIR);
   const build=rnd(.89,1.16), waist=build*rnd(.95,1.17);
   const width=(fem?.94:1)*build, sw=(fem?.17:kid?.174:.187)*width;
   p.legs=[{},{}];
-  const topT = p.uniform ? "polo" : pick(fem ? ['tee', 'tee', 'blouse', 'long', 'jacket', 'hoodie'] : ['tee', 'tee', 'shirt', 'long', 'jacket', 'hoodie', 'polo']);
+  const topT = uniform ? "polo" : pick(fem ? ['tee', 'tee', 'blouse', 'long', 'jacket', 'hoodie'] : ['tee', 'tee', 'shirt', 'long', 'jacket', 'hoodie', 'polo']);
   const botT = p.uniform ? "pants" : kid ? pick(['jeans', 'shorts', 'pants', fem ? 'skirt' : 'shorts']) : fem ? pick(['jeans', 'jeans', 'pants', 'skirt', 'dress', 'shorts']) : pick(['jeans', 'jeans', 'pants', 'pants', 'shorts', 'chinos']);
-  const shirtC = p.uniform || pick(SHIRTS), jacketC = pick(JACKETS), dressC = pick(DRESSES);
+  const shirtC = uniform || pick(SHIRTS), jacketC = pick(JACKETS), dressC = pick(DRESSES);
   const pantsC = p.trousers || (botT === 'jeans' ? pick(DENIM) : botT === 'chinos' ? pick([0xb9ad94, 0x8a7a5a, 0x5a6a4a]) : botT === 'skirt' ? pick([...DRESSES, 0x222222]) : pick(PANTS));
   const topC = botT === 'dress' ? dressC : (topT === 'jacket' || topT === 'hoodie') ? (topT === 'hoodie' ? pick(SHIRTS) : jacketC) : shirtC;
   const sleeveLong = ['long', 'jacket', 'hoodie', 'shirt'].includes(topT) || (botT === 'dress' && Math.random() < .3);
@@ -680,7 +682,7 @@ export function makePedMesh(p) {
     buildHand(b,P,soft,shell,sg,z,skinC,fem,{fore:f,hand,fingers:hand+1,tips:hand+2,thumb:hand+3},PS,PS_LO);
   }
   // ---- things people carry
-  p.phone = !p.player && !p.uniform && !kid && Math.random() < .14;
+  p.phone = !p.player && !p.yell && !p.uniform && !kid && Math.random() < .14;
   if (p.phone) { // lies across the palm, screen outwards, top leaning towards the thumb
     const c=Math.cos(.62), s=Math.sin(.62), at=(y,x)=>[.012+x*c+y*s,.803+x*s-y*c]; const hand=HAND.R;
     const [x,y]=at(.012,0), lit=pick([0xbfd6ea,0xe8ecef,0x9fb9d8,0x24303c]);

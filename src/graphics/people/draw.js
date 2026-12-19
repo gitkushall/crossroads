@@ -5,10 +5,21 @@ import { distanceDetail } from './distance.js';
 import { walkingSurface } from '../../shared/ground.js';
 import { PI, clamp, smooth01 } from '../../shared/layout.js';
 import { peds, sky3, state } from '../../shared/state.js';
+import { VT } from '../../shared/vehicles.js';
+import { occupiedTrim } from '../cars/trim.js';
+
+const emptied=new Set(); // cars whose built-in driver is hidden while a real one leans out of the window
+function swapDriver() {
+  const now=new Set(state.shouters.map(p=>p.seat.car));
+  for(const c of now) if(!emptied.has(c) && c.m) { const det=c.m.grp.children[1], ext=det.userData.exterior; if(!ext || det.geometry!==ext.trim) continue; det.geometry=occupiedTrim(c.type,VT[c.type],null,ext.bare); emptied.add(c); }
+  for(const c of emptied) if(!now.has(c)) { const det=c.m && c.m.grp.children[1]; if(det && det.userData.exterior) det.geometry=det.userData.exterior.trim; emptied.delete(c); }
+}
 
 const stepping={x:0,y:0,pitch:0};
 export function drawPeds() {
-  for(const p of state.rider?[...peds,state.rider]:peds) {
+  if(state.shouters.length||emptied.size) swapDriver();
+  const extra=state.shouters.length||state.rider; // the player in their seat, and drivers leaning out to shout
+  for(const p of extra?[...peds,...(state.rider?[state.rider]:[]),...state.shouters]:peds) {
     if(p.seat && p.seat.car.driverHidden) { p.m.grp.visible=false; continue; } // we are looking through their eyes
     if(p===state.rider) p.m.grp.visible=true;
     const {grp,B}=p.m, amp=p.motion, idle=1-amp, t=state.blinkT+p.seed;

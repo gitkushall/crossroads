@@ -1,7 +1,8 @@
 // Getting into a car seat, sitting in it, and reaching for the door. Runs after the normal pose and bends it.
 // Reads person.seat { car, u: 0 standing beside the car .. 1 seated, reach: 0..1, grab: 'out' | 'in' }.
 import * as T from 'three';
-import { DOOR_ANGLE, cabinOf } from '../../shared/cabinSpots.js';
+import { DOOR_ANGLE, cabinOf, toCar } from '../../shared/cabinSpots.js';
+import { state } from '../../shared/state.js';
 import { PI, clamp, smooth01 } from '../../shared/layout.js';
 import { interiorOf } from '../view/cabin.js';
 import { HAND, poseHand } from './hands.js';
@@ -18,7 +19,7 @@ function limb(upper, lower, L1, L2, to, towards, bend, w) {
   upper.quaternion.slerp(q.setFromRotationMatrix(M2), w); lower.quaternion.slerp(q.setFromAxisAngle(Z, e), w); upper.updateMatrixWorld(true);
 }
 const keys = (u, list) => { let i = 1; while (i < list.length - 1 && u > list[i][0]) i++; const a = list[i - 1], b = list[i], k = smooth01(a[0], b[0], u); return a.slice(1).map((v, j) => v + (b[j + 1] - v) * k); };
-const dir = new T.Vector3(), spot = new T.Vector3();
+const dir = new T.Vector3(), spot = new T.Vector3(), LEAN = -1; // LEAN: which way round x tips the body towards the driver's door
 export function seatPose(p) {
   const { car, u, reach, grab } = p.seat, I = cabinOf(car.type); if (!I) return; const { grp, B } = p.m, carM = car.m.grp.matrixWorld; car.m.grp.updateMatrixWorld(true);
   const world = (a, y, b, out) => out.set(a, y, b).applyMatrix4(carM), way = (a, y, b) => dir.set(a, y, b).transformDirection(carM);
@@ -36,12 +37,24 @@ export function seatPose(p) {
       E.set(0, -(car.h + yaw * (1 - k) + (s ? .1 : -.1)), .3 * k, 'YXZ'); q2.setFromEuler(E); B[th + 1].getWorldQuaternion(q).invert(); B[th + 2].quaternion.slerp(q.multiply(q2), w); E.order = 'XYZ'; };
     step(1, .04, .36, I.ex - .04, out + .09, I.ex + .55, I.ez + .13); step(0, .52, .86, I.ex + .02, out - .09, I.ex + .55, I.ez - .12);
   } else grp.updateMatrixWorld(true);
-  const L2 = -B[HAND.L].position.y, wheel = interiorOf(car), hold = smooth01(.78, 1, u);
+  const L2 = -B[HAND.L].position.y, wheel = p.seat.wheel === false ? null : interiorOf(car), hold = smooth01(.78, 1, u);
   if (reach > 0) { // the handle goes round with the door
     const s = -DOOR_ANGLE * (car.door || 0), [a, y, b] = grab === 'out' ? [I.rear + .16, I.top - .12, -(I.half + .07)] : [I.ex + .14, I.top - .02, -(I.hw - .12)], x = a - I.front, z = b + I.half - .03;
     world(I.front + x * Math.cos(s) + z * Math.sin(s), y, -(I.half - .03) - x * Math.sin(s) + z * Math.cos(s), goal);
   }
-  const steer = (side, k) => { if (k <= 0) return; spot.copy(wheel.grips[side]); wheel.wheel.updateWorldMatrix(true, false); wheel.wheel.localToWorld(spot); const j = side ? 12 : 10; limb(B[j], B[j + 1], .28, L2, spot, way(-.2, -1, side ? .5 : -.5), 1, k); };
+  const steer = (side, k) => { if (k <= 0 || !wheel) return; spot.copy(wheel.grips[side]); wheel.wheel.updateWorldMatrix(true, false); wheel.wheel.localToWorld(spot); const j = side ? 12 : 10; limb(B[j], B[j + 1], .28, L2, spot, way(-.2, -1, side ? .5 : -.5), 1, k); };
   steer(1, hold); steer(0, hold * (1 - reach)); if (reach > 0) limb(B[10], B[11], .28, L2, goal, way(-.4, -1, -.2), 1, reach);
   poseHand(B, HAND.L, -1, { grip: reach * .6, steer: hold * (1 - reach) }); poseHand(B, HAND.R, 1, { steer: hold });
+  if (p.yell) yell(p, I, car, world, way, L2);
+}
+// A driver leaning out of their window to shout: body towards the door, head out and turned to you, a fist shaking above the roof.
+function yell(p, I, car, world, way, L2) {
+  const { grp, B } = p.m, y = p.yell, k = smooth01(0, 1, Math.min(y.t / .35, (y.len + .45 - y.t) / .45)), t = y.t; if (k <= 0) return;
+  grp.position.addScaledVector(way(.05, .06, -1), .3 * k); grp.updateMatrixWorld(true); // slide over to the door and rise a little
+  B[1].quaternion.multiply(q.setFromEuler(E.set(LEAN * .3 * k, 0, -.06 * k))); B[2].quaternion.multiply(q.setFromEuler(E.set(LEAN * .5 * k, 0, .08 * k)));
+  const e = state.ears, [a, b] = e ? toCar(car, e.x, e.z) : [1, 0], look = clamp(Math.atan2(-b, a), -.5, 1.7); // turn the head towards whoever is being shouted at
+  B[3].quaternion.multiply(q.setFromEuler(E.set(-LEAN * .55 * k, look * k * .8, .1 * k * Math.sin(t * 7)))); B[1].updateMatrixWorld(true); // the head stays nearly level, and bobs with the words; then aim the arm from where the shoulder is now
+  const shake = Math.sin(t * 11), up = Math.abs(Math.sin(t * 5.5));
+  world(I.ex + .1 + .07 * shake, I.roof + .02 + .12 * up, -(I.half + .42), goal); limb(B[10], B[11], .28, L2, goal, way(-.2, -1, -.5), 1, k);
+  poseHand(B, HAND.L, -1, { grip: k });
 }

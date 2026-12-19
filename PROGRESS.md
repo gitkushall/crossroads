@@ -59,6 +59,15 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [x] Each car keeps its own tank in the save; `tests/fuel.mjs`
 - [ ] Pump icons on the big island map (Codex)
 
+## Voices (19 Dec)
+- [x] Recorded voices played from where the speaker is (3D sound: ahead or behind, left or right, near or far), following a moving car
+- [x] Muffled inside a car, clear once a driver leans out; muffled when you are inside your own car
+- [x] Drivers lean out of the window to shout: head and shoulders out, turned to you, fist shaking; then sit back
+- [x] Every line has a feeling (furious, startled, in pain, calm...), and each person keeps the same voice (men, women, older people; children lighter)
+- [x] `tools/voices.mjs` records all 47 lines in 6 voices with ElevenLabs; `tests/voices.mjs`
+- [ ] Record the voices (needs the user's ElevenLabs key); until then the browser's own voice is used
+- [ ] Walkers could also turn and point when they shout
+
 ## Next phases (not started)
 - [ ] Phase 2: traffic and people: driving behaviour, daily routines, talking to people and using objects
 - [ ] Phase 3: player and people: animations, faces, clothes, character customization

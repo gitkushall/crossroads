@@ -1,6 +1,7 @@
 // Everything that changes while the game runs and is shared between files.
 export const state = {
   ride: null,            // who we are looking through: { role, who, inside, ... }
+  shouters: [],          // drivers leaning out of their window to shout: people with seat { car } and yell { t, len }
   speed: 1, acc: 0,      // simulation speed, and time not yet simulated
   blinkT: 0,             // simulation clock
   grip: 1,               // 1 dry .. ~.8 in rain

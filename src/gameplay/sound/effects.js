@@ -10,6 +10,7 @@ export function wake() {
   hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 export const soundOn = audible;
+export const mixer = () => audible() ? { ac, out, vol: volume() } : null; // for the recorded voices
 function at(x, z) { // louder when near, panned to the side it comes from
   const e = state.ears, dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz);
   return { gain: volume() / (1 + d * d / 160), pan: d < 1 ? 0 : Math.max(-.9, Math.min(.9, (dx * e.rx + dz * e.rz) / d)) };

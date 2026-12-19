@@ -35,4 +35,5 @@ export function stepLoose(dt) {
     drive(o, dt, ai); runInto(o, () => {}); o.blinker = 0;
   }
 }
-export const ouch = () => pick(['Ow! My leg!', 'What is wrong with you?!', 'Watch where you\'re driving!', 'Are you blind?!', 'I want your number!']);
+export const OUCH = ['Ow! My leg!', 'What is wrong with you?!', 'Watch where you\'re driving!', 'Are you blind?!', 'I want your number!'];
+export const ouch = () => pick(OUCH);
