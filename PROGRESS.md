@@ -85,6 +85,11 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [x] `tests/lessons.mjs`
 - [ ] Try it in Safari and Firefox, and on a weaker computer
 
+## Freezes when starting, getting in and at night (19 Dec)
+- [x] Shaders are built behind the loading screen, side by side (`graphics/core/warm.js`); night and rain in the background
+- [x] `tests/smooth.mjs`
+- [ ] Safari draws slower than Chrome in general (about 20-30 ms a picture): find out what costs most
+
 ## Next phases (not started)
 - [ ] Phase 2: traffic and people: driving behaviour, daily routines, talking to people and using objects
 - [ ] Phase 3: player and people: animations, faces, clothes, character customization

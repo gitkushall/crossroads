@@ -12,6 +12,9 @@ import { simStep } from './gameplay/population.js';
 import { stats } from './gameplay/traffic/sim.js';
 import { shout } from './gameplay/ui/talk.js';
 import { build, draw, renderer, scene, camera } from './graphics/index.js';
+import { background, warm, warmSky } from './graphics/core/warm.js';
+import { freeCar } from './gameplay/player/playerCar.js';
+import { gone } from './gameplay/player/playerWalk.js';
 import { start, update } from './gameplay/index.js';
 
 export async function launch(stage) {
@@ -20,10 +23,13 @@ export async function launch(stage) {
   await stage(.68, 'Loading traffic and pedestrians');
   start();
   await stage(.86, 'Rendering the city');
+  const spare = freeCar('hatch', 0x8e1717, HOME.x, HOME.z, Math.PI); spare.cockpit = true; // only here to be drawn once
+  const police = freeCar('sedan', 0xf4f5f6, HOME.x - 8, HOME.z, 0, 'police'), display = showroom();
+  try { await warm(draw, spare, () => display(true), part => stage(.86 + .13 * part, 'Preparing the graphics')); } finally { gone(spare); gone(police); freeCar.n -= 2; }
   const title = $('#start'), garage = $('#garage-menu');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const avenue = { from:'point', eye:[-3.5,3.4,13.5], at:[0,2,-19], up:[0,1,0], near:.3, fov:43 };
-  let hour = sky3.hour, display, last = 0, mode, dirty = true;
+  let hour = sky3.hour, last = 0, mode, dirty = true;
   addEventListener('resize', () => { dirty = true; });
   function frame(t) { try { picture(t); } catch (e) { requestAnimationFrame(frame); throw e; } } // one bad picture must not freeze the game
   function picture(t) {
@@ -31,7 +37,6 @@ export async function launch(stage) {
     const changed = mode !== next || dirty;
     const dt = changed ? 0 : Math.min(.1,(t-last)/1000);
     if (next === 'garage') {
-      display ??= showroom();
       display(changed);
     } else {
       const city = next === 'city';
@@ -42,7 +47,7 @@ export async function launch(stage) {
       if (mode === 'game' && city) hour = sky3.hour;
       if (city) sky3.hour = 17.8;
       else if (mode !== 'game') sky3.hour = hour;
-      update(dt, () => draw(dt, city ? avenue : null));
+      update(dt, () => { draw(dt, city ? avenue : null); if (!city && state.player) warmSky(draw, state.player.car); });
     }
     dirty = false;
     mode = next;
@@ -50,6 +55,7 @@ export async function launch(stage) {
     requestAnimationFrame(frame);
   }
   frame(performance.now());
+  setTimeout(background, 1500);
   window.__game = { state, game, incident, shout, shops, WALLS, PARKED, HOME, GARAGES, STATIONS, postsNear, camera }; // for the tests
   window.__sim = { scene, board, get ride() { return state.ride; }, sky3, renderer, stats, cars, peds, sig, simStep, goal, cam, get thru() { return state.thru; } };
 }
