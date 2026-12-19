@@ -1,4 +1,5 @@
-import { progress, briefFor } from './objectives.js';
+import { progress } from './objectives.js';
+import { briefFor, levels, medals, colours } from './missions.js';
 import { order } from './field.js';
 
 function time(t) {
@@ -6,23 +7,21 @@ function time(t) {
   return Math.floor(n/6000)+':'+String(Math.floor(n/100)%60).padStart(2,'0')+'.'+String(n%100).padStart(2,'0');
 }
 
-// Short exercises end before the first turn. A lane diagram shows the
-// playable gaps and stopping distance much better than the whole ring.
+// Zoom to a lane diagram as the player reaches a slalom or stopping box.
 function straight(ctx) {
   return ({me,challenge:q})=>{
-    const gates=q.spec.gates, end=gates.at(-1);
-    const scale=240/Math.max(78,end.s+end.depth-me.s);
+    const gates=q.spec.gates, scale=q.spec.id==='stop'?2.15:1.45;
     const x=side=>180+side*14, y=s=>293-(s-me.s)*scale;
     ctx.clearRect(0,0,360,360);
     ctx.fillStyle='#273445';ctx.fillRect(78,0,204,360);
     ctx.fillStyle='#9eb2c6';
     for(const side of [-1,1]) {
       ctx.fillRect(x(side*7.2)-2,0,4,360);
-      for(let s=Math.floor(me.s/12)*12-48;s<end.s+110;s+=12)
+      for(let s=Math.floor(me.s/12)*12-48;s<me.s+220;s+=12)
         ctx.fillRect(x(side*3.6)-1.5,y(s),3,5*scale);
     }
     ctx.fillStyle='#d7ae557a'; ctx.fillRect(178,0,4,360);
-    for(let i=q.next;i<gates.length;i++) {
+    for(let i=q.next;i<gates.length && gates[i].s<me.s+215;i++) {
       const gate=gates[i], left=x(gate.side-gate.width/2), top=y(gate.s+gate.depth), w=gate.width*14;
       ctx.fillStyle=i===q.next?'#ff7946':'#fff5df';
       if(gate.depth) {
@@ -31,19 +30,19 @@ function straight(ctx) {
       }
       ctx.fillRect(left,y(gate.s)-3,w,7);
       for(const u of [left,left+w]) ctx.fillRect(u-4,top-8,8,gate.depth*scale+16);
-      if(gates.length>1) {
+      if(!gate.depth) {
         ctx.font='bold 25px system-ui';ctx.textAlign='center';
         ctx.fillText(gate.label,gate.side<0?40:320,y(gate.s)+8);
       }
     }
-    ctx.save();ctx.translate(x(me.side),293);ctx.rotate(me.car.h);
+    ctx.save();ctx.translate(x(me.side),293);ctx.rotate(me.car.h-q.spec.course.at(me.s).h);
     ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(-15,14);ctx.lineTo(0,8);ctx.lineTo(15,14);
     ctx.closePath();ctx.fillStyle='#51f1d7';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#0c1425';ctx.stroke();ctx.restore();
   };
 }
 function map(canvas,course,challenge) {
   const ctx=canvas.getContext('2d'), {outline}=course;
-  if(challenge && ['speed','stop','slalom'].includes(challenge.spec.id)) return straight(ctx);
+  const lanes=straight(ctx);
   const base=document.createElement('canvas');
   base.width=base.height=canvas.width;
   const g=base.getContext('2d'), half=canvas.width/2;
@@ -56,12 +55,17 @@ function map(canvas,course,challenge) {
   g.fillStyle='#ff7748';
   if(!challenge) g.fillRect(pixel(outline[0].x)-5,pixel(outline[0].z)-16,10,32);
   return race=>{
+    if(challenge && !race.complete && ['stop','slalom'].includes(challenge.spec.id)) {
+      const d=challenge.spec.gates[challenge.next].s-race.me.s;
+      if(d<110 && course.turn(race.me.s).distance>d) return lanes(race);
+    }
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(base,0,0);
     if(challenge) {
       const {spec,next}=challenge;
-      for(let i=spec.gates.length-1;i>=next;i--) {
+      for(let i=Math.min(next+4,spec.gates.length-1);i>=next;i--) {
         const gate=spec.gates[i], p=course.at(gate.s,gate.side);
+        if(gate.s-race.me.s>course.len) continue;
         ctx.beginPath(); ctx.arc(pixel(p.x),pixel(p.z),i===next?13:7,0,7);
         ctx.fillStyle=i===next?'#ff7544':'#fff5df'; ctx.fill();
         ctx.lineWidth=3; ctx.strokeStyle='#111827'; ctx.stroke();
@@ -93,6 +97,7 @@ export function racePanel({pause,restart,leave,view,reset,keys}) {
       <div><small>Time left</small><b></b></div>
       <i></i>
     </div>
+    <div id="challenge-run" hidden><small></small><span></span></div>
     <div id="race-cue"><b></b><small></small></div>
     <canvas id="course-map" width="360" height="360" aria-label="Race positions"></canvas>
     <div id="race-speed"><b></b> km/h</div>
@@ -127,9 +132,9 @@ export function racePanel({pause,restart,leave,view,reset,keys}) {
     button.onpointerdown=e=>{
       e.preventDefault();
       button.setPointerCapture(e.pointerId);
-      keys.add(k);
+      keys.set(e.pointerId,k);
     };
-    button.onlostpointercapture=()=>keys.delete(k);
+    button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>keys.delete(e.pointerId);
     button.oncontextmenu=e=>e.preventDefault();
   }
   let drawMap;
@@ -156,29 +161,36 @@ export function racePanel({pause,restart,leave,view,reset,keys}) {
     warning.textContent=brake && !r.off && !r.wrong && line>bend.distance ?
       'Brake · '+Math.floor(safe*3.6)+' km/h' : '';
     cue.querySelector('b').textContent=r.off?'Off course · Reset in '+Math.ceil(2.5-r.off):
-      r.wrong?'Wrong way':line<bend.distance?'Finish · '+Math.ceil(line)+' m':
+      r.wrong?'Wrong way':line<=0 && !r.complete?'Return to the road':line<bend.distance?'Finish · '+Math.max(0,Math.ceil(line))+' m':
       (bend.k>0?'↱ Right':'↰ Left')+(bend.distance>0?' · '+Math.ceil(bend.distance)+' m':'');
-    if(r.challenge && !r.off && !r.wrong) {
-      const task=r.challenge, gate=task.spec.gates[task.next];
-      const d=gate && Math.max(0,Math.ceil(gate.s-me.s));
-      if(gate && d<bend.distance && !task.inBox) {
-        let target=gate.side<0?'← Left gate':gate.side>0?'Right gate →':gate.label;
-        if(task.spec.id==='stop') target=task.peak<80?'Reach 80 km/h':'Stop box';
-        cue.querySelector('b').textContent=target+' · '+d+' m';
+    if(r.challenge && !r.off && !r.wrong && !r.complete) {
+      const task=r.challenge, {spec}=task, gate=spec.gates[task.next];
+      const d=gate.s-me.s;
+      const direction=gate.side<0?'← ':gate.side>0?'→ ':'';
+      const message=cue.querySelector('b');
+      if(d<bend.distance && !task.inBox) {
+        let target=spec.id==='slalom'?'Gate '+gate.label:gate.label;
+        if(spec.id==='stop') target=task.peak<spec.minSpeed?'Reach '+spec.minSpeed+' km/h':'Stop box';
+        message.textContent=direction+target+' · '+Math.max(0,Math.ceil(d))+' m';
         cue.classList.remove('warning');
-        warning.textContent='';
-        if(gate.depth && task.peak>=80 && speed>1 && d<speed*.6+speed*speed/16)
-          warning.textContent='Brake now';
+        if(gate.depth) {
+          if(d<0) message.textContent=direction+(d<-gate.depth?'Reverse into box':'Centre in box');
+          if(task.peak>=spec.minSpeed && speed>1 && d<speed*.55+speed*speed/(spec.rain?12:15))
+            warning.textContent='Brake now';
+        }
       }
       if(task.inBox) {
-        cue.querySelector('b').textContent=task.peak<80?'Need 80 km/h':speed>.45?'Stop here':'Hold still';
+        message.textContent=task.peak<spec.minSpeed?'Reset to build speed':
+          Math.abs(me.car.v)>.45?'Stop here':'Hold '+Math.max(0,spec.hold-task.hold).toFixed(1)+' s';
         warning.textContent='';
       }
-      if(task.spec.id==='slide' && !warning.textContent) {
+      if(spec.id==='pass' && !warning.textContent && task.score>=spec.target) warning.textContent='Reach the finish';
+      if(spec.id==='slide' && !warning.textContent) {
         const bike=me.car.type==='bike';
-        warning.textContent=task.sliding?'Sliding':speed<7?'Build speed':bike?'Turn + rear brake':'Turn + handbrake';
+        warning.textContent=task.sliding?'Drift ×'+task.combo.toFixed(1):speed<7?'Build speed':
+          task.score>=spec.target?'Reach the finish':bike?'Turn + rear brake':'Turn + handbrake';
       }
-      if(task.until>r.elapsed) warning.textContent=task.flash;
+      if(task.until>r.elapsed && !brake) warning.textContent=task.flash;
     }
     drawMap(r);
   }
@@ -188,13 +200,21 @@ export function racePanel({pause,restart,leave,view,reset,keys}) {
     score.textContent=text;
     clock.textContent=time(left).slice(0,-1);
     objective.querySelector('i').style.transform='scaleX('+Math.min(1,ratio)+')';
-    objective.classList.toggle('urgent',left<6);
+    objective.classList.toggle('urgent',left<10);
+    const {spec,faults}=r.challenge;
+    const remaining=Math.max(0,Math.ceil(spec.distance-r.me.s));
+    q('#challenge-run span').textContent=remaining+' m  ·  '+(faults?'Clean bonus lost':'Clean +20%');
+    root.classList.toggle('final-seconds',left<=10);
+
   }
   function play(r) {
     q('.race-info').hidden=!!r.challenge;
     objective.hidden=!r.challenge;
     if(r.challenge) {
-      objective.querySelector('small').textContent=r.challenge.spec.name;
+      const {spec}=r.challenge;
+      objective.querySelector('small').textContent=spec.name;
+      q('#challenge-run').hidden=false;
+      q('#challenge-run small').textContent=levels[spec.tier]+'  /  '+spec.course.name;
       q('canvas').setAttribute('aria-label','Challenge route');
       q('#race-edit').textContent='Challenges';
     }
@@ -212,13 +232,18 @@ export function racePanel({pause,restart,leave,view,reset,keys}) {
   function challengeStatus(r) {
     const {spec,reason,receipt,won}=r.challenge;
     const brief=briefFor(spec,r.me.car.type);
-    overlay.querySelector('small').textContent=spec.name+'  /  '+spec.course.name;
+    overlay.querySelector('small').textContent=levels[spec.tier]+'  /  '+spec.name+'  /  '+spec.course.name;
     q('#race-heading').textContent=!r.complete?'Paused':won?'Challenge clear!':'Try again';
     overlay.querySelector('p').textContent=r.complete?reason+'  ·  '+time(r.elapsed):brief;
     const list=overlay.querySelector('ol');
     list.replaceChildren();
     const row=document.createElement('li');
     if(receipt) {
+      const badge=document.createElement('li');
+      badge.className='result-medal';
+      badge.dataset.medal=r.challenge.medal;
+      badge.textContent=medals[r.challenge.medal]+' medal'+(receipt.bonus?'  ·  Clean +$'+receipt.bonus:'');
+      list.append(badge);
       row.className='you';
       const prize=document.createElement('span');
       prize.textContent='+$'+receipt.cash;
@@ -226,6 +251,23 @@ export function racePanel({pause,restart,leave,view,reset,keys}) {
       if(receipt.pb) overlay.querySelector('p').append('  ·  Personal best');
     } else row.textContent=r.complete?brief:spec.name+'   ·   '+progress(r)[0];
     list.append(row);
+    if(receipt) {
+      const unlocks=[];
+      if(receipt.first && spec.tier<3) unlocks.push(levels[spec.tier+1]);
+      if(receipt.newPaint) unlocks.push(colours[spec.tier+1][0]+' paint');
+      if(unlocks.length) {
+        const note=document.createElement('li');
+        note.textContent='Unlocked '+unlocks.join(' and ');
+        list.append(note);
+      }
+    } else if(!r.complete) {
+      const note=document.createElement('li');
+      note.textContent='Silver '+spec.silver+' s  ·  Gold '+spec.gold+' s, clean';
+      const clean=document.createElement('li');
+      clean.textContent='Clean run · No collisions, misses or resets';
+      list.append(clean);
+      list.append(note);
+    }
     q('#race-resume').hidden=r.complete;
     q('#race-retry').textContent=won?'Play again':'Retry';
     q(!r.complete?'#race-resume':won?'#race-edit':'#race-retry').focus();

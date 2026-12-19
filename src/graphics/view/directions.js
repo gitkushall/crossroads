@@ -42,12 +42,28 @@ function terrain(drive) {
   return cost;
 }
 function nearest(x,z,valid) {
+  if(!Number.isFinite(x) || !Number.isFinite(z)) return -1;
   let best=-1, distance=Infinity;
-  for(let i=0;i<count;i++) {
-    if(!valid(i)) continue;
-    const dx=i%width-QUAY-x,dz=Math.floor(i/width)-QUAY-z;
-    const d=dx*dx+dz*dz;
-    if(d<distance) {distance=d;best=i;}
+  const cx=Math.round(x),cz=Math.round(z);
+  function visit(a,b) {
+    if(Math.abs(a)>QUAY || Math.abs(b)>QUAY) return;
+    const i=cell(a,b);
+    if(!valid(i)) return;
+    const d=(a-x)**2+(b-z)**2;
+    if(d<distance || (d===distance && i<best)) {distance=d;best=i;}
+  }
+  // Search one square rim at a time. Unseen cells are at least r+.5 m
+  // away, even when the player is between two grid points.
+  for(let r=0;r<=QUAY+Math.max(Math.abs(cx),Math.abs(cz));r++) {
+    for(let a=cx-r;a<=cx+r;a++) {
+      visit(a,cz-r);
+      if(r) visit(a,cz+r);
+    }
+    for(let b=cz-r+1;b<cz+r;b++) {
+      visit(cx-r,b);
+      visit(cx+r,b);
+    }
+    if(distance<(r+.5)**2) break;
   }
   return best;
 }
@@ -63,30 +79,39 @@ export function routeTo(x,z,drive,intoBay=false) {
   const next=new Int32Array(count).fill(-1), dist=new Int32Array(count).fill(2147483647);
   const queue=[[goal]];
   dist[goal]=0;next[goal]=goal;
-  for(let d=0;d<queue.length;d++) {
-    const bucket=queue[d];
-    if(!bucket) continue;
-    for(const i of bucket) {
-      if(d!==dist[i]) continue;
-      for(let k=0;k<steps.length;k++) {
-        const step=steps[k], j=i+step;
-        if(!costs[j]) continue;
-        const diagonal=k>=4;
-        if(diagonal) {
-          const row=Math.sign(step)*width;
-          if(!costs[i+row] || !costs[j-row]) continue;
+  // Settle only as far as the player's current cell. Retain the frontier
+  // so a detour extends the same search, with the same tie-breaking order.
+  let cursor=0;
+  function extend(target) {
+    while(cursor<queue.length && dist[target]>=cursor) {
+      const d=cursor++;
+      const bucket=queue[d];
+      if(!bucket) continue;
+      for(const i of bucket) {
+        if(d!==dist[i]) continue;
+        for(let k=0;k<steps.length;k++) {
+          const step=steps[k], j=i+step;
+          if(!costs[j]) continue;
+          const diagonal=k>=4;
+          if(diagonal) {
+            const row=Math.sign(step)*width;
+            if(!costs[i+row] || !costs[j-row]) continue;
+          }
+          const alt=d+Math.round((costs[i]+costs[j])*(diagonal ? .7071 : .5));
+          if(alt>=dist[j]) continue;
+          dist[j]=alt;next[j]=i;
+          (queue[alt]??=[]).push(j);
         }
-        const alt=d+Math.round((costs[i]+costs[j])*(diagonal ? .7071 : .5));
-        if(alt>=dist[j]) continue;
-        dist[j]=alt;next[j]=i;
-        (queue[alt]??=[]).push(j);
       }
+      queue[d]=null;
     }
-    queue[d]=null;
   }
   return {end:point(goal),path(px,pz) {
-    let i=cell(px,pz);
-    if(next[i]<0 || next[i]==null) i=nearest(px,pz,j=>next[j]>=0);
+    let i=onIsland(px,pz)?cell(px,pz):-1;
+    if(!costs[i]) i=nearest(px,pz,j=>costs[j]>0);
+    if(i<0) return [point(goal)];
+    extend(i);
+    if(next[i]<0) i=nearest(px,pz,j=>next[j]>=0);
     const line=[[px,pz]];
     while(i!==goal) {
       line.push(point(i));

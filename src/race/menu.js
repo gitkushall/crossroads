@@ -38,9 +38,9 @@ export function installModes(show) {
   modes.id='modes'; modes.hidden=true;
   modes.innerHTML=`<button class="home-back">← Main menu</button>
     <h2>Play</h2>
-    <button id="roam" class="mode-choice">${city}<span><b>Free Roam</b></span><i>→</i></button>
-    <button id="race" class="mode-choice">${flag}<span><b>Race</b></span><i>→</i></button>
-    <button id="challenges" class="mode-choice">${trophy}<span><b>Challenges</b></span><i>→</i></button>`;
+    <button id="roam" class="mode-choice" title="Explore on foot or by car">${city}<b>Free Roam</b><i aria-hidden="true"></i></button>
+    <button id="race" class="mode-choice" title="Compete on closed city streets">${flag}<b>Race</b><i aria-hidden="true"></i></button>
+    <button id="challenges" class="mode-choice" title="Earn cash with car and bike skills">${trophy}<b>Challenges</b><i aria-hidden="true"></i></button>`;
   garage.before(modes);
   const setup=document.createElement('div');
   setup.id='race-setup'; setup.hidden=true;

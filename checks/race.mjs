@@ -3,13 +3,46 @@ import assert from 'node:assert/strict';
 import { cars, seed, WALLS } from '../tests/headless.mjs';
 import { circuits } from '../src/race/circuits.js';
 import { models, makeField, tick, order, recover } from '../src/race/field.js';
-import { streetDistance } from '../src/shared/island.js';
+import { streetDistance, LOCAL_HALF } from '../src/shared/island.js';
+import { route } from '../src/race/missions.js';
 import { HALF } from '../src/shared/layout.js';
 
 // The headless fixture predates Chapel Run and puts solid buildings across it.
 WALLS.length=0;
 const stopped={turn:0,hand:true}, dt=1/60;
 const classes=['sedan','bike','bus'].map(key=>models.find(model=>model[0]===key));
+const chapelRun=circuits[3];
+const localS=3*chapelRun.outline.findIndex(p=>p.local && p.x<55);
+assert(localS>0);
+for(const [course,start,width] of [[circuits[0],20,HALF],[route(circuits[1],5),20,HALF],
+  [chapelRun,localS,LOCAL_HALF]]) {
+  for(const sign of [-1,1]) {
+    cars.length=0;
+    const race=makeField(course,classes[0],1,1);
+    race.countdown=0;
+    race.me.s=start;
+    const c=race.me.car;
+    function position(s,extra) {
+      const p=course.at(s,sign*(width+extra));
+      Object.assign(c,{cx:p.x,cz:p.z,h:p.h,v:0,vx:0,vz:0});
+      tick(race,dt,stopped);
+    }
+    for(let i=0;i<180;i++) position(start,4.9);
+    assert.equal(race.off,0);
+    assert(Math.abs(race.me.side)>width);
+    for(let i=0;i<60;i++) position(start+i*.1,5.2);
+    assert(race.off>.95 && race.off<1.05);
+    position(start+6,4.9);
+    assert.equal(race.off,0);
+    assert(Math.abs(race.me.s-start-6)<.1);
+    for(let i=0;i<149;i++) position(start+6,5.2);
+    assert(race.off>2.4);
+    for(let i=0;i<3;i++) tick(race,dt,stopped);
+    assert.equal(race.off,0);
+    assert(Math.abs(race.me.side)<.1);
+  }
+}
+console.log('Road edge tolerance, moving re-entry and timed recovery passed');
 const speeds=[];
 for(const model of classes) {
   cars.length=0;

@@ -15,16 +15,18 @@ import { vcMat, LOT_MATS, addMesh } from './materials.js';
 export const canopies=[];
 const forest=[], view=new T.Frustum(), clip=new T.Matrix4(), centre=new T.Vector3();
 const forward=new T.Vector3(), prior=new T.Vector3();
-let lastY=Infinity,lastShadow=0,lastX=Infinity,lastZ=Infinity,lastRange=0, lastWide, lastAspect, lastFov;
+let lastY=Infinity,lastShadow=0,lastX=Infinity,lastZ=Infinity,lastRange=0, lastWide, lastAspect, lastFov, lastWet;
 export function cullTrees() {
   const {x,y,z}=camera.position,range=scene.fog.far;
-  const wide=!!(state.ride?.inside && state.ride.role==='car') || (!mobile && WET.uWet.value>.001);
+  const wide=!!(state.ride?.inside && state.ride.role==='car');
+  const wet=!mobile && WET.uWet.value>=.02;
   // Allow for long shadows near sunrise, even with a stationary viewer.
   const shadowReach=Math.min(160,14*sun.position.distanceTo(sun.target.position)/
     Math.max(1,sun.position.y-sun.target.position.y));
   camera.getWorldDirection(forward);
   if(Math.abs(shadowReach-lastShadow)<3 && Math.abs(y-lastY)<3 && Math.abs(x-lastX)+Math.abs(z-lastZ)<4 && Math.abs(range-lastRange)<8 &&
-    wide===lastWide && lastAspect===camera.aspect && lastFov===camera.fov && prior.dot(forward)>.9995) return;
+    wet===lastWet && wide===lastWide && lastAspect===camera.aspect && lastFov===camera.fov && prior.dot(forward)>.9995) return;
+  lastWet=wet;
   lastY=y;lastShadow=shadowReach;lastX=x;lastZ=z;lastRange=range;lastWide=wide;lastAspect=camera.aspect;lastFov=camera.fov;
   prior.copy(forward);
   view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -36,7 +38,12 @@ export function cullTrees() {
       if((item.x-x)**2+(item.z-z)**2>limit) continue;
       if(!wide) {
         centre.set(item.x,5,item.z);
-        if(view.planes.some(plane=>plane.distanceToPoint(centre)<-margin)) continue;
+        if(view.planes.some(plane=>plane.distanceToPoint(centre)<-margin)) {
+          // Wet roads mirror the scene vertically, not behind the viewer.
+          if(!wet) continue;
+          centre.y=-5;
+          if(view.planes.some(plane=>plane.distanceToPoint(centre)<-margin)) continue;
+        }
       }
       for(const mesh of meshes) mesh.setMatrixAt(n,item.matrix);
       meshes[1].setColorAt(n++,item.tint);

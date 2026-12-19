@@ -7,8 +7,8 @@ import { PAINTS } from '../../shared/looks.js';
 import { HOME, PARKED, WALLS } from '../../shared/solids.js';
 import { shops } from '../../shared/state.js';
 import { VT } from '../../shared/vehicles.js';
-import { CARGEO, WHEEL_LOW } from '../cars/carModels.js';
-import { GB, M, Q, S, UBOX, UCYL, UP, V, col, grain, tex } from '../core/build.js';
+import { parkingDisplay } from './parking.js';
+import { GB, UBOX, UCYL, col, grain, tex } from '../core/build.js';
 import { FACADE_MATS, LOT_MATS, MAT, addMesh } from './materials.js';
 import { registerBuilding, nightLight } from './lighting.js';
 
@@ -272,7 +272,7 @@ function market() {
 
 export function buildCity(tree, staffShop) {
   const district=market();
-  const walls = [new GB(), new GB(), new GB()], roof = new GB(), det = new GB(), carParks = [];
+  const walls = [new GB(), new GB(), new GB()], roof = new GB(), det = new GB();
   const lots = { grass: new GB(), paver: new GB(), lot: new GB(), conc: new GB() };
   const flat = (b, x0, z0, x1, z1, y, c = 0xffffff, sc = 8) => b.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], [[x0 / sc, -z0 / sc], [x0 / sc, -z1 / sc], [x1 / sc, -z1 / sc], [x1 / sc, -z0 / sc]], c);
   const building = (x0, z0, x1, z1, h) => {
@@ -302,23 +302,21 @@ export function buildCity(tree, staffShop) {
     }
   };
   const parkingLot = (x0, z0, x1, z1) => {
-    const parked=new GB(); carParks.push(parked);
+    const parked=[];
     flat(lots.lot, x0, z0, x1, z1, .03, 0xffffff, 4);
     const alongX = x1 - x0 >= z1 - z0;
     const A0 = alongX ? x0 : z0, A1 = alongX ? x1 : z1, B0 = alongX ? z0 : x0, B1 = alongX ? z1 : x1;
     const P = (a, b) => alongX ? [a, b] : [b, a];
     for (let b = B0 + 1; b + 11 < B1; b += 13) for (const [bc, dir] of [[b + 2.6, 1], [b + 8.4, -1]]) for (let a = A0 + 1.5; a + 2.6 < A1 - 1; a += 2.7) {
-      const [lx, lz] = P(a, bc); parked.box(lx, .045, lz, ...(alongX ? [.1, .01, 5] : [5, .01, .1]), 0xe6e6df);
+      const [lx, lz] = P(a, bc); det.box(lx, .045, lz, ...(alongX ? [.1, .01, 5] : [5, .01, .1]), 0xe6e6df);
       if (Math.random() < .65) {
-        const t = pick(['sedan', 'sedan', 'hatch', 'suv', 'suv', 'pickup', 'van']), m = CARGEO[t];
+        const t = pick(['sedan', 'sedan', 'hatch', 'suv', 'suv', 'pickup', 'van']);
         const [cx, cz] = P(a + 1.35, bc), ang = (alongX ? dir * PI / 2 : (dir > 0 ? 0 : PI)) + rnd(-.05, .05);
-        Q.setFromAxisAngle(UP, ang); M.compose(V.set(cx, .03, cz), Q, S.set(1, 1, 1));
         PARKED.push({ cx, cz: cz, h: -ang, L: VT[t].L, W: VT[t].W });
-        parked.add(m.body, M, col(pick(PAINTS))); parked.add(m.detail, M); parked.add(m.head, M, 0xd5dade); parked.add(m.tail, M, 0x5a1010);
-        const v = VT[t], base = M.clone();
-        for (const x of v.wx) for (const sz of [-1, 1]) { const w = new T.Matrix4().compose(new T.Vector3(x, v.R, sz * (v.W / 2 - .12)), new T.Quaternion().setFromAxisAngle(UP, sz < 0 ? PI : 0), new T.Vector3(v.R, v.R, v.R)); parked.add(WHEEL_LOW, w.premultiply(base)); }
+        parked.push({type:t,cx,cz,ang,paint:pick(PAINTS)});
       }
     }
+    if(parked.length) parkingDisplay(parked);
   };
   let home = false;
   for (let q = 0; q < 4; q++) {
@@ -362,5 +360,4 @@ export function buildCity(tree, staffShop) {
   addMesh(roof.build(), MAT.roof, true, true);
   addMesh(det.build(), MAT.static, true, true);
   for (const k in lots) if (lots[k].p.length) addMesh(lots[k].build(), LOT_MATS[k], false, true);
-  for(const parked of carParks) if (parked.p.length) addMesh(parked.build(), MAT.car, true, true);
 }

@@ -1,8 +1,8 @@
 /* Colours, type and the pieces every screen shares. One palette: night blue, cream, orange; green only for "good". */
 :root {
   color-scheme:dark;
-  --panel:#0c1425e8; --ink:#fff5df; --dim:#b4bfd0; --line:#ffffff26; --soft:#ffffff12;
-  --hot:#ff7a48; --on-hot:#17100d; --go:#45dcb4; --stop:#ff5244;
+  --panel:#0c1425e8; --ink:#fff5e1; --dim:#b4bfd0; --line:#ffffff26; --soft:#ffffff12;
+  --hot:#ff773d; --on-hot:#17100d; --go:#45dcb4; --stop:#ff5244;
 }
 * {box-sizing:border-box;min-width:0}
 [hidden] {display:none!important}

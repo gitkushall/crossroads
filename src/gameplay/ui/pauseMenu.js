@@ -24,7 +24,8 @@ $('#setInvert').addEventListener('change', e => setPref('invert', e.target.check
 for (const b of $('#setQuality').children) b.addEventListener('click', () => { setPref('quality', b.dataset.q); fill(); });
 $('#setHour').addEventListener('input', e => { sky3.hour = +e.target.value; $('#hour').value = sky3.hour; fill(); });
 $('#setRain').addEventListener('change', e => $(`#wx [data-w="${e.target.checked ? 1 : 0}"]`).click());
-$('#openControls').addEventListener('click', () => { $('#controlsList').replaceChildren(...[...document.querySelectorAll('#guide dl')].map(d => d.cloneNode(true))); page('#controls'); });
+$('#controlsList').replaceChildren(...[...document.querySelectorAll('#guide dl')].map(d => d.cloneNode(true))); // copied now: the title screen's guide changes its own list later
+$('#openControls').addEventListener('click', () => page('#controls'));
 // the sound button at the top and the M key change the same setting
 if (typeof MutationObserver === 'function') new MutationObserver(() => { const b = $('#sound'); if (state.player && !b.disabled) setPref('sound', b.getAttribute('aria-pressed') === 'true'); }).observe($('#sound'), { attributes: true, attributeFilter: ['aria-pressed'] });
 

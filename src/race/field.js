@@ -1,4 +1,4 @@
-import { objective, advance } from './objectives.js';
+import { objective, advance, breakChain } from './objectives.js';
 import { ground } from '../shared/ground.js';
 import { clamp } from '../shared/layout.js';
 import { DRIVE } from '../gameplay/player/settings.js';
@@ -38,11 +38,11 @@ export function makeField(course,model,laps,rivals,spec=null) {
   const me=field[slot];
   // A challenge has a single driver. Only the passing exercise adds
   // civilian traffic, moving with the road and never competing for rank.
-  spec?.traffic?.forEach((lane,i)=>{
-    const s=30+i*45, side=lane*3.3, p=course.at(s,side);
-    const car=freeCar(['hatch','sedan','taxi','van'][i%4],colours[i],p.x,p.z,p.h);
+  spec?.traffic?.forEach(({s,side,cruise},i)=>{
+    const p=course.at(s,side);
+    const car=freeCar(['hatch','sedan','taxi','van'][i%4],colours[i%colours.length],p.x,p.z,p.h);
     car.path=course;
-    car.v=7+i*.32;
+    car.v=cruise;
     field.push({car,s,side,lane:side,delay:0,pace:1,finish:null,cruise:car.v});
   });
   return {challenge:spec?objective(spec):null,course,laps:count(laps,maxLaps),field,me,spacing,elapsed:0,countdown:3,paused:false,
@@ -126,10 +126,20 @@ export function recover(race) {
   const {me,field,course}=race;
   // Always recover behind the last valid point and outside another car.
   let s=me.s;
-  // A reset cannot act as an instant brake to win the stopping exercise.
-  if(race.challenge?.spec.id==='stop') {
-    s=-5;
-    Object.assign(race.challenge,{peak:0,hold:0,inBox:false});
+  const q=race.challenge;
+  if(q) {
+    q.faults++;
+    breakChain(q);
+    const gate=q.spec.gates[q.next];
+    const repeat=q.repeat;
+    if(q.spec.id==='stop' || q.spec.id==='speed') {
+      // No instant braking by resetting in the scoring zone. Leave enough
+      // road to reach the target again without losing completed gates.
+      s=Math.min(s,gate.s-170);
+      Object.assign(q,{peak:0,hold:0,inBox:false,repeat:false});
+    }
+    q.flash=repeat?'Missed · Try again':'Reset';
+    q.until=race.elapsed+1.65;
   }
   while(field.some(r=>!r.retired && r!==me && Math.abs(gap(race,{s},r))<(me.car.L+r.car.L)/2+1.5)) s-=me.car.L+1.5;
   const p=course.at(s), c=me.car;
@@ -137,7 +147,7 @@ export function recover(race) {
     pitch:0,roll:0,bank:0,pv:0,rv:0,gasPedal:0,brakePedal:0,y:0,tilt:0});
   place(c);
   me.s=s; me.side=me.lane=0;
-  race.off=0; race.wrong=false;
+  race.off=0; race.wrong=false; race.trackS=null;
   if(state.ride) Object.assign(state.ride,{h:c.h,hv:0,yaw:0,pitch:0});
 }
 
@@ -163,10 +173,18 @@ export function tick(race,dt,controls) {
   c.brk=c.braking;
   // Keep visible crash dents, but never strand the player with a dead engine.
   c.hurt=0; c.pull=0;
-  const hit=course.project(me.s,c.cx,c.cz);
-  if(hit) {
-    me.s=hit.s; me.side=me.lane=hit.side;
-    race.wrong=Math.cos(hit.h-c.h)<-.35;
+  // Follow the car along the shoulder even during the countdown. Otherwise
+  // travelling a few metres forward makes rejoining look like a shortcut.
+  const sample=course.project(race.trackS??me.s,c.cx,c.cz,true);
+  const hit=sample && !sample.shoulder ? sample : null;
+  // Only keep a separate cursor while race progress is frozen. A gate
+  // passed out there wasn't crossed at the speed or position on re-entry.
+  const gate=race.challenge?.spec.gates[race.challenge.next];
+  if(hit && gate && previous<gate.s && race.trackS>=gate.s) hit.missedGate=true;
+  if(sample) race.trackS=sample.off?sample.s:null;
+  if(sample && !sample.off) {
+    me.s=sample.s; me.side=me.lane=sample.side;
+    race.wrong=Math.cos(sample.h-c.h)<-.35;
     race.off=0;
   } else {
     race.off+=dt;
@@ -174,12 +192,14 @@ export function tick(race,dt,controls) {
   }
   if(race.challenge) {
     if(hit) hit.collided=c.bumps!==bumps;
+    else if(c.bumps!==bumps) race.challenge.faults++;
     advance(race,dt,previous,hit);
+    if(race.challenge.repeat) recover(race);
     return;
   }
   for(const r of field) {
     const line=(r.times.length+1)*course.len;
-    if(r.finish!==null || r.s<line) continue;
+    if(r.finish!==null || r.s<line || (r===me && !hit)) continue;
     const time=race.elapsed-clamp((r.s-line)/Math.max(.1,r.car.v),0,dt);
     r.times.push(time-r.last); r.last=time;
     if(r.times.length===race.laps) r.finish=time;

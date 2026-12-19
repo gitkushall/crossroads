@@ -52,9 +52,10 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
   document.addEventListener('racetone', ({detail})=>{
     if(!enabled || !mix || document.hidden || isPaused()) return;
     const oscillator=ctx.createOscillator(), level=ctx.createGain(), t=ctx.currentTime;
-    oscillator.frequency.value=detail===0 ? 990 : 495;
+    oscillator.frequency.value=detail==='gate'?740:detail===0 ? 990 : 495;
+    if(detail==='gate') oscillator.frequency.setValueAtTime(1109,t+.055);
     level.gain.setValueAtTime(.001,t);
-    level.gain.exponentialRampToValueAtTime(.18,t+.012);
+    level.gain.exponentialRampToValueAtTime(detail==='gate'?.08:.18,t+.012);
     const end=t+(detail===0 ? .45 : .15);
     level.gain.exponentialRampToValueAtTime(.001,end);
     oscillator.connect(level); level.connect(mix.output);

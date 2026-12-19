@@ -14,6 +14,17 @@ const rA = new T.Vector3(), rB = new T.Vector3(), V = new T.Vector3();
 export function resize() { setResolution(); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 let seated = null, dialT0 = 0;
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+function gridApproach(r) {
+  // Travel back down the actual road during the existing countdown.
+  // Blend directly into the chase camera, ready before the start tone.
+  const t=clamp((r.countdown-.65)/2.35,0,1), w=t*t*(3-2*t);
+  const p=r.course.at(-10+78*w,3*Math.sin(t*Math.PI)), ahead=r.course.at(12+72*w);
+  camera.position.lerp(rA.set(p.x,4+28*w,p.z),w);
+  camera.getWorldDirection(rB);
+  const aim=V.set(ahead.x,.7,ahead.z).sub(camera.position).normalize();
+  camera.lookAt(rB.lerp(aim,w).normalize().add(camera.position));
+}
 export function applyView(dt, opening) {
   const v = opening || state.view, R = state.ride, driver = v.from === 'driver' ? v.car : null;
   if (driver !== seated) { seated = driver; seat(driver?.type==='bike'?null:driver); }
@@ -23,6 +34,8 @@ export function applyView(dt, opening) {
     camera.setViewOffset(innerWidth,innerHeight,shift*innerWidth,innerWidth>innerHeight ? 0 : .19*innerHeight,innerWidth,innerHeight);
   } else if(camera.view?.enabled) camera.clearViewOffset();
   if (driver) driverView(v, dt); else { camera.position.set(...v.eye); camera.up.set(...v.up); camera.lookAt(...v.at); }
+  if(!opening && !driver && !still.matches && state.race?.challenge && state.race.countdown>.65)
+    gridApproach(state.race);
   camera.updateMatrixWorld(); const e = camera.matrixWorld.elements; Object.assign(state.ears, { x: camera.position.x, z: camera.position.z, rx: e[0], rz: e[2] });
   const me = R && R.role === 'ped' ? R.who : null; // nobody's face fills the screen
   for (const p of peds) p.m.grp.visible = p === me || !me || !R.inside || Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > .55;

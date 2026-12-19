@@ -16,12 +16,13 @@ export function addStatic(geometry, material, cast=true, receive=true) {
     return mesh;
   }
   const position=geometry.attributes.position;
-  if(!mobile || geometry.index || position.count<60000 || material.transparent ||
+  if(geometry.index || position.count<(mobile?60000:120000) || material.transparent ||
     !geometry.boundingSphere || geometry.boundingSphere.radius<90) return place(geometry);
 
+  const size=mobile?96:168;
   const cells=new Map(), point=new T.Vector3();
   for(let i=0;i<position.count;i+=3) {
-    const x=Math.floor(position.getX(i)/96), z=Math.floor(position.getZ(i)/96);
+    const x=Math.floor(position.getX(i)/size), z=Math.floor(position.getZ(i)/size);
     const key=x+z*1024;
     let cell=cells.get(key);
     if(!cell) {
@@ -42,12 +43,15 @@ export function addStatic(geometry, material, cast=true, receive=true) {
 }
 
 export function limitDetail(cars,peds) {
-  if(!mobile) return;
   const eye=camera.position, far=scene.fog.far+12;
+  // Keep the outer edges of wide views and objects casting into the
+  // sunlight's shadow camera, even in dense fog.
+  const depth=mobile?far:Math.max(260,far*Math.hypot(1,1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]));
   for(const mesh of blocks) {
     const sphere=mesh.geometry.boundingSphere;
-    mesh.visible=sphere.center.distanceToSquared(eye)<(far+sphere.radius)**2;
+    mesh.visible=sphere.center.distanceToSquared(eye)<(depth+sphere.radius)**2;
   }
+  if(!mobile) return;
   // Keep the silhouettes and contact shadows beyond the close shadow zone.
   // Short actors at a distance need not be submitted to the sun a second time.
   for(const c of cars) {

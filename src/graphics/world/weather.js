@@ -36,6 +36,12 @@ const carGlow = pointCloud(840, 1.5); let lampGlow, pools;
 // Only the batched façades go into the skyline probe, without traffic or mirrors.
 const skyline = [], skyFill = new T.HemisphereLight(0xe4eeff,0x987f69);
 let probeKey, probeDelay=0;
+// Shader rehearsal disables drawing. Its empty reflection texture must
+// never satisfy the first real frame's cache lookup.
+export function invalidateProbe() {
+  probeKey=undefined;
+  probeDelay=0;
+}
 export function buildNight() {
   initLighting(reflective);
   envScene.add(skyFill);
@@ -139,7 +145,10 @@ export function updateSky(dt) { // glide to the chosen weather; only redo the sk
     probeKey=probe;
     probeDelay=.18;
   }
-  if (state.speed > 0) WET.uTime.value += dt * Math.min(state.speed, 1);
+  // Races stop the city simulation, but rain and wipers still move.
+  const race=state.race;
+  const rate=race ? (race.paused || race.complete ? 0 : 1) : clamp(state.speed,0,1);
+  WET.uTime.value += dt*rate;
 }
 // Mirror image for wet ground: flip the world about y = 0 and draw it from the same camera, so it lines up on screen
 const mirror = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType }), buf = new T.Vector2();
@@ -150,18 +159,26 @@ export function drawMirror() {
   if (mobile) return;
   if (sky3.rain < .02) { lastFov=undefined; return; }
   renderer.getDrawingBufferSize(buf);
-  const w=buf.x>>1, h=buf.y>>1;
+  const divisor=state.quality==='low'?4:state.quality==='medium'?3:2;
+  const w=Math.max(1,Math.floor(buf.x/divisor)), h=Math.max(1,Math.floor(buf.y/divisor));
   const resize=mirror.width!==w || mirror.height!==h;
   const cut=lastFov===undefined || Math.abs(camera.fov-lastFov)>3 ||
     lastEye.distanceToSquared(camera.position)>4 || Math.abs(lastRotation.dot(camera.quaternion))<.998;
   // Normally alternate with the rear-view mirror. Never reuse a different viewpoint.
-  if (++mirrorTick%2===0 && !cut && !resize) return;
+  if (++mirrorTick%divisor!==0 && !cut && !resize) return;
   lastEye.copy(camera.position); lastRotation.copy(camera.quaternion); lastFov=camera.fov;
   WET.uRes.value.copy(buf);
   if (resize) mirror.setSize(w,h);
   if (!groundMeshes) groundMeshes = scene.children.filter(o => o.material && reflective.has(o.material));
   const was = groundMeshes.map(o => o.visible), showRain=rainMesh.visible; groundMeshes.forEach(o => o.visible = false); rainMesh.visible = false;
-  sun.castShadow = false; WET.uRef.value = null; scene.scale.y = -1; scene.updateMatrixWorld(true);
-  renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
-  scene.scale.y = 1; scene.updateMatrixWorld(true); sun.castShadow = state.quality !== 'low'; WET.uRef.value = mirror.texture; rainMesh.visible = showRain; groundMeshes.forEach((o, i) => o.visible = was[i]);
+  // Both render passes update the scene matrices themselves.
+  const target=renderer.getRenderTarget();
+  sun.castShadow = false; WET.uRef.value = null; scene.scale.y = -1;
+  try {
+    renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, camera);
+  } finally {
+    renderer.setRenderTarget(target);
+    scene.scale.y = 1; sun.castShadow = state.quality !== 'low'; WET.uRef.value = mirror.texture;
+    rainMesh.visible = showRain; groundMeshes.forEach((o, i) => o.visible = was[i]);
+  }
 }

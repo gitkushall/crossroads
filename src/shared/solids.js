@@ -5,10 +5,22 @@ export const GARAGES = []; // repair shops: { x, z: middle of the bay, nx, nz: t
 export const STATIONS = []; // gas stations: { x, z: middle of the forecourt, nx, nz: the way out to the road, name, pumps: [{ x, z }] where a car stops to fill up }
 export const HOME = { x: 16, z: 70 }; // where the player's own car waits
 const POSTS = new Map(); // trunks and poles people must walk around, bucketed in 4 m cells
-export function post(x, z, rad) { const k = Math.floor(x / 4) + ',' + Math.floor(z / 4); (POSTS.get(k) || POSTS.set(k, []).get(k)).push({ x, z, rad }); }
+// Walkers query the same nine cells twice per simulation step. Cache them
+// in collision order, invalidating neighbours as the city is built.
+const nearby = new Map(), postKey = (i, j) => i * 4096 + j;
+export function post(x, z, rad) {
+  const i = Math.floor(x / 4), j = Math.floor(z / 4), k = postKey(i, j);
+  if (!POSTS.has(k)) POSTS.set(k, []);
+  POSTS.get(k).push({ x, z, rad });
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) nearby.delete(postKey(i + a, j + b));
+}
 export function postsNear(x, z) {
-  const out = [], i = Math.floor(x / 4), j = Math.floor(z / 4);
-  for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = POSTS.get((i + a) + ',' + (j + b)); if (l) out.push(...l); }
+  const i = Math.floor(x / 4), j = Math.floor(z / 4), key = postKey(i, j);
+  const cached = nearby.get(key);
+  if (cached) return cached;
+  const out = [];
+  for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = POSTS.get(postKey(i + a, j + b)); if (l) out.push(...l); }
+  nearby.set(key, out);
   return out;
 }
 // The walls round a point, without looking at every building in the city. The index rebuilds itself when walls are added.

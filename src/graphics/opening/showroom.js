@@ -1,3 +1,4 @@
+import { raceSaloon } from '../cars/raceSaloon.js';
 import { raceBus } from '../cars/raceBus.js';
 import { motorbike } from '../cars/motorbike.js';
 import * as T from 'three';
@@ -78,7 +79,9 @@ export function showroom() {
       group.add(wheel);
     }
     if(type==='bus') raceBus(group,1);
-    const entry={group,body};
+    const kit=type==='sedan'?raceSaloon():null;
+    if(kit) group.add(kit);
+    const entry={group,body,kit};
     models.set(type,entry);
     return entry;
   }
@@ -105,10 +108,11 @@ export function showroom() {
       turn(e.key==='ArrowLeft'?-15:15);
     }
   };
-  bay.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>turn(i?30:-30));
+  bay.querySelectorAll('.rotate-car > button').forEach((b,i)=>b.onclick=()=>turn(i?30:-30));
   return function display(force) {
     const {type,paint}=bay.dataset;
-    const id=[type,paint,angle,innerWidth,innerHeight,title.scrollTop].join('/');
+    const racing=!!bay.closest('.race-config,.challenge-config');
+    const id=[type,paint,racing,angle,innerWidth,innerHeight,title.scrollTop].join('/');
     if(!force && previous===id) return;
     previous=id;
     const v=VT[type], entry=models.get(type) || model(type);
@@ -117,6 +121,7 @@ export function showroom() {
       car.add(entry.group);
       current=entry;
     }
+    if(entry.kit) entry.kit.visible=racing;
     entry.body.material=paintMat(+paint);
     shadow.scale.set(v.L*1.42,v.W*1.57,1);
     car.rotation.y=angle*Math.PI/180;

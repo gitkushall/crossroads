@@ -1,7 +1,7 @@
 import { state } from '../shared/state.js';
 import { activeSlot, useSlot, SLOTS } from '../gameplay/player/save.js';
-import { challenges, briefFor } from './objectives.js';
-import { reward, collect, pendingCash } from './rewards.js';
+import { challenges, mission, briefFor, levels, colours, medals } from './missions.js';
+import { reward, collect, pendingCash, hasPaint } from './rewards.js';
 import { models } from './field.js';
 import { startRace } from './session.js';
 import './challenge.css';
@@ -27,10 +27,23 @@ export function challengeMenu(garage,open,close) {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[spec.id]}"/></svg>
         <strong>${spec.name}</strong><span></span>
       </button>`).join('')}</div>
+    <div id="levels" role="group" aria-label="Difficulty">${levels.map((name,i)=>`
+      <button data-level="${i}"><i></i>${name}</button>`).join('')}</div>
     <div id="brief" aria-live="polite"><b></b><p></p><div class="prize"><small></small>
       <select id="prize-slot" aria-label="Save to receive challenge rewards"></select></div></div>
     <button id="start-challenge">Start challenge <span>→</span></button>`;
   garage.append(panel);
+  const strip=document.createElement('div');
+  strip.id='loaner-paint';
+  strip.setAttribute('role','group');
+  strip.setAttribute('aria-label','Challenge paint');
+  strip.innerHTML=colours.map(([name,value])=>`<button style="--paint:#${value.toString(16).padStart(6,'0')}" aria-label="${name}"></button>`).join('');
+  garage.querySelector('.rotate-car button').after(strip);
+  const goals=document.createElement('div');
+  goals.id='medal-times';
+  goals.innerHTML=medals.slice(1).map((name,i)=>`<div data-medal="${i+1}"><small>${name}</small><b></b></div>`).join('')+
+    '<span></span>';
+  get('vehicle-name').after(goals);
   const slot=get('prize-slot');
   for(let n=1;n<=SLOTS;n++) slot.add(new Option('Save '+n,n));
   slot.onchange=()=>{useSlot(Number(slot.value));refresh();};
@@ -60,42 +73,75 @@ export function challengeMenu(garage,open,close) {
   get('slotList').addEventListener('click',showPending);
   wallet();
   const vehicles=['sedan','bike'].map(type=>models.find(m=>m[0]===type));
-  let vehicle=0, selected=0;
+  let vehicle=0, selected=0, tier=0, variant=Math.floor(Math.random()*8);
+  const paints=[0,0];
   const buttons=[...get('missions').children], loaners=[...get('loaners').children];
+  const difficulty=[...get('levels').children], swatches=[...strip.children];
+  const start=get('start-challenge');
   function refresh() {
     slot.value=activeSlot();
-    const [type,name,paint]=vehicles[vehicle], spec=challenges[selected];
-    Object.assign(get('display-bay').dataset,{type,paint});
+    const [type,name]=vehicles[vehicle], task=challenges[selected];
+    const spec=mission(task,tier,variant);
+    const stats=reward(task,type,tier);
+    if(!hasPaint(type,paints[vehicle])) paints[vehicle]=0;
+    Object.assign(get('display-bay').dataset,{type,paint:colours[paints[vehicle]][1]});
     get('vehicle-name').textContent=name;
     get('vehicle-state').textContent='';
     loaners.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===vehicle)));
     let wins=0;
     buttons.forEach((b,i)=>{
-      const {best,cash}=reward(challenges[i],type);
+      const {medal,cash,unlocked}=reward(challenges[i],type,tier);
       b.setAttribute('aria-pressed',String(i===selected));
-      b.querySelector('span').textContent=(best?'✓  ':'')+'$'+cash;
-      if(best) wins++;
+      b.querySelector('span').textContent=medal?medals[medal]:'$'+cash;
+      b.querySelector('span').dataset.medal=medal;
+      b.classList.toggle('locked',!unlocked);
+      for(let n=0;n<levels.length;n++) if(reward(challenges[i],type,n).best) wins++;
     });
-    panel.querySelector('header span').textContent=wins+' / '+challenges.length+' cleared';
-    const {best,cash}=reward(spec,type);
+    panel.querySelector('header span').textContent=wins+' / '+challenges.length*levels.length+' cleared';
+    difficulty.forEach((b,i)=>{
+      const {unlocked,medal}=reward(task,type,i);
+      b.classList.toggle('locked',!unlocked);
+      b.setAttribute('aria-pressed',String(i===tier));
+      b.setAttribute('aria-label',levels[i]+(!unlocked?' locked':medal?' '+medals[medal]:''));
+      b.dataset.medal=medal;
+    });
+    const times=[spec.deadline,spec.silver,spec.gold];
+    [...goals.querySelectorAll('b')].forEach((b,i)=>{
+      b.textContent=Math.floor(times[i]/60)+':'+String(times[i]%60).padStart(2,'0');
+    });
+    const hint=goals.querySelector('span');
+    hint.textContent='Clean run +20%  ·  Clean gold unlocks '+colours[tier+1][0]+' paint';
+    swatches.forEach((b,i)=>{
+      b.disabled=!hasPaint(type,i);
+      b.title=b.disabled?'Win '+levels[i-1]+' gold to unlock '+colours[i][0]:colours[i][0];
+      b.setAttribute('aria-pressed',String(i===paints[vehicle]));
+    });
     const brief=get('brief');
-    brief.querySelector('b').textContent=spec.course.name+'   /   '+spec.seconds+' sec';
+    brief.querySelector('b').textContent=spec.course.name+'  /  '+(spec.distance/1000).toFixed(2)+' km  /  '+spec.weather;
     brief.querySelector('p').textContent=briefFor(spec,type);
-    brief.querySelector('small').textContent=best?'Best '+best.toFixed(2)+' s   ·   Replay +$'+cash:
-      'First win +$'+cash+' for Free Roam';
+    brief.querySelector('small').textContent=!stats.unlocked?'Clear '+task.name+' on '+levels[tier-1]:
+      stats.best?'Best '+stats.best.toFixed(2)+' s  ·  Replay +$'+stats.cash:
+      'First win +$'+stats.cash+' for Free Roam';
+    start.disabled=!stats.unlocked;
+    start.firstChild.textContent=stats.unlocked?'Start challenge ':'Locked · Finish '+levels[tier-1]+' ';
   }
   buttons.forEach((b,i)=>b.onclick=()=>{selected=i;refresh();});
   loaners.forEach((b,i)=>b.onclick=()=>{vehicle=i;refresh();});
+  difficulty.forEach((b,i)=>b.onclick=()=>{tier=i;refresh();});
+  swatches.forEach((b,i)=>b.onclick=()=>{paints[vehicle]=i;refresh();});
   get('challenges').onclick=()=>{
     open('challenge-config',panel,buttons[selected]);
     refresh();
   };
-  get('start-challenge').onclick=()=>{
-    const spec=challenges[selected];
-    startRace(spec.course,vehicles[vehicle],1,0,home=>{
+  start.onclick=()=>{
+    const [type,name]=vehicles[vehicle];
+    if(!reward(challenges[selected],type,tier).unlocked) return;
+    const spec=mission(challenges[selected],tier,variant);
+    startRace(spec.course,[type,name,colours[paints[vehicle]][1]],1,0,(home,last)=>{
+      variant=(last.variant+5)%8;
       wallet();
       if(!home) refresh();
-      close(home,get('start-challenge'));
+      close(home,start);
     },spec);
   };
 }

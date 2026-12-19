@@ -9,6 +9,7 @@ import { stepSignal } from '../src/gameplay/traffic/signals.js';
 import { stepCars } from '../src/gameplay/traffic/sim.js';
 import { stepPeds } from '../src/gameplay/people/walking.js';
 import { routeTo } from '../src/graphics/view/directions.js';
+import { post, postsNear } from '../src/shared/solids.js';
 
 // The headless fixture has rectangular stand-ins for a different city.
 WALLS.length=0;
@@ -91,3 +92,23 @@ peds.length=0;
 advance(5);
 assert(car.s>stop,'failed to resume after a pedestrian cleared the road');
 console.log('Driver stopped and resumed on a curved street.');
+
+// The same destination must work from a near start, a long detour and
+// a return trip, even if the player's starting cell isn't traversable.
+for(const driving of [true,false]) {
+  const route=routeTo(0,0,driving);
+  const near=route.path(0,7);
+  for(const start of [[-270,120],[372,360],[21,-60]]) {
+    const path=route.path(...start);
+    assert.deepEqual(path[0],start);
+    assert.deepEqual(path.at(-1),route.end);
+    for(let i=2;i<path.length;i++)
+      assert(Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1])<=Math.SQRT2);
+  }
+  assert.deepEqual(route.path(0,7),near);
+}
+const count=postsNear(-.2,0).length;
+post(.1,-.1,.15);
+assert.equal(postsNear(-.2,0).length,count+1,'new pole in adjacent cell must be visible');
+assert(!postsNear(-5,0).some(p=>p.x===.1 && p.z===-.1));
+console.log('GPS rerouting and new obstacle visibility passed.');
