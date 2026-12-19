@@ -88,6 +88,7 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 ## Freezes when starting, getting in and at night (19 Dec)
 - [x] Shaders are built behind the loading screen, side by side (`graphics/core/warm.js`); night and rain in the background
 - [x] `tests/smooth.mjs`
+- [x] Drivers hold the steering wheel: shouting drivers no longer let their arms hang behind the seat, hands stay on the rim in turns
 - [ ] Safari draws slower than Chrome in general (about 20-30 ms a picture): find out what costs most
 
 ## Next phases (not started)

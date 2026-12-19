@@ -691,7 +691,7 @@ export function makePedMesh(p) {
     const [hx,hy]=at(.068,0); P(hand,UBOX,hx,hy,sw-.0271,.062,.014,.0006,shade(lit,.62),0,0,.62);
     for(let i=0;i<3;i++) { const [X,Y]=at(.035-i*.034,0); P(hand,UBOX,X,Y,sw-.0271,.054,.022,.0006,shade(lit,.8),0,0,.62); }
   }
-  const r = p.uniform || p.player ? 1 : Math.random();
+  const r = driver ? 1 : p.uniform || p.player ? 1 : Math.random();
   if (r < .26) { const bc = pick(BAGS); P(2, PS, -.163, 1.255, 0, .095, .216, .143, bc); P(2, PS, -.23, 1.2, 0, .054, .108, .116, shade(bc,.76));
     for(const sg of [-1,1]) {
       const strap=[[.022,1.115,.146],[.085,1.23,.112],[.111,1.32,.096],
@@ -740,7 +740,7 @@ export function makePedMesh(p) {
   mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.scale.setScalar(p.size);
   if (kid) bones[3].scale.setScalar(1.18);
-  if (!p.uniform && !p.phone && !p.carry && Math.random() < .75) { p.umb = new T.Mesh(UMB_GEO, pick(UMB_MATS)); p.umb.castShadow = true; p.umb.visible = false; mesh.add(p.umb); }
+  if (!driver && !p.uniform && !p.phone && !p.carry && Math.random() < .75) { p.umb = new T.Mesh(UMB_GEO, pick(UMB_MATS)); p.umb.castShadow = true; p.umb.visible = false; mesh.add(p.umb); }
   scene.add(mesh);
   p.m = { grp: mesh, B: bones };
 }
