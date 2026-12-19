@@ -48,7 +48,7 @@ function marker(course,gate) {
 // Use one bounded geometry for the run, even with lots of short slides.
 function skidMarks(car) {
   const axle=VT[car.type].wx[1], wheels=car.type==='bike'?[0]:[-car.W*.4,car.W*.4];
-  const geo=new T.BufferGeometry(), vertices=new T.BufferAttribute(new Float32Array(18*256),3);
+  const geo=new T.BufferGeometry(), vertices=new T.BufferAttribute(new Float32Array(18*2048),3);
   geo.setAttribute('position',vertices);
   geo.setDrawRange(0,0);
   const rubber=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x17161a,transparent:true,
@@ -63,7 +63,8 @@ function skidMarks(car) {
       const x=car.cx+axle*a-(side+delta)*b, z=car.cz+axle*b+(side+delta)*a;
       return [x,streetHeight(x,z)+.038,z];
     }));
-    if(start && n+6*wheels.length<=vertices.count) {
+    if(start) {
+      if(n+6*wheels.length>vertices.count) n=0;
       const d=Math.hypot(start[0][0][0]-end[0][0][0],start[0][0][2]-end[0][0][2]);
       if(d<.12) return;
       if(d<3.5) for(let i=0;i<wheels.length;i++) {
@@ -71,31 +72,51 @@ function skidMarks(car) {
         for(const point of [l,r,u,r,u,v]) vertices.setXYZ(n++,...point);
       }
       vertices.needsUpdate=true;
-      geo.setDrawRange(0,n);
+      geo.setDrawRange(0,Math.max(n,geo.drawRange.count));
     }
     start=end;
   };
 }
 
-let active, group, marks, markers=[];
+let active, group, marks;
+const markers=new Map();
+function dispose(root) {
+  root.traverse(m=>{
+    if(!m.isMesh) return;
+    m.geometry.dispose();
+    m.material.map?.dispose();
+    m.material.dispose();
+  });
+}
+function updateGates(r) {
+  const {next,spec}=r.challenge;
+  for(const [index,mesh] of markers) if(index<next) {
+    group.remove(mesh);dispose(mesh);markers.delete(index);
+  }
+  // Never draw a later lap's checkpoint on top of this one, and keep
+  // the canvas textures for only the next three gates on the GPU.
+  for(let i=next;i<Math.min(next+3,spec.gates.length);i++) {
+    const gate=spec.gates[i], near=gate.s-r.me.s<360;
+    if(near && !markers.has(i)) {
+      const mesh=marker(r.course,gate);
+      group.add(mesh);markers.set(i,mesh);
+    }
+    if(markers.has(i)) markers.get(i).visible=near;
+  }
+}
 export function drawCircuit() {
   const {course,challenge}=state.race || {};
   if(active===state.race) {
     if(marks) marks(challenge.sliding);
-    if(challenge) markers.forEach((mesh,i)=>{mesh.visible=i>=challenge.next && i<challenge.next+3;});
+    if(challenge) updateGates(state.race);
     return;
   }
   if(group) {
     scene.remove(group);
-    group.traverse(m=>{
-      if(!m.isMesh) return;
-      m.geometry.dispose();
-      m.material.map?.dispose();
-      m.material.dispose();
-    });
+    dispose(group);
     group=null;
   }
-  markers=[];marks=null;
+  markers.clear();marks=null;
   active=state.race;
   if(!course) return;
   group=new T.Group();
@@ -109,12 +130,7 @@ export function drawCircuit() {
   const dark=0x101a29, cream=0xfff8e5, orange=0xff652d;
   if(challenge) {
     if(challenge.spec.id==='slide') marks=skidMarks(state.race.me.car);
-    markers=challenge.spec.gates.map((gate,i)=>{
-      const mesh=marker(course,gate);
-      mesh.visible=i<3;
-      group.add(mesh);
-      return mesh;
-    });
+    updateGates(state.race);
   } else {
     // The first straight of every layout faces east.
     const {x,z}=points;
@@ -142,9 +158,9 @@ export function drawCircuit() {
 
   // Closer chevrons lead into each bend. Amber marks the braking zone.
   for(let s=5;s<course.len-4;) {
-    // The slalom and stopping box replace the centreline in the test area.
-    if(challenge && s<290 && ['stop','slalom','speed'].includes(challenge.spec.id)) {
-      s=290; continue;
+    // Keep the centreline clear through the slalom but guide each corner.
+    if(challenge?.spec.id==='slalom' && course.turn(s).distance>48) {
+      s+=6; continue;
     }
     const bend=course.turn(s), turn=bend.distance<=0;
     const tint=turn?0xff923a:bend.distance<43?0xffb535:0x19eddd;

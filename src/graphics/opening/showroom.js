@@ -105,7 +105,7 @@ export function showroom() {
       turn(e.key==='ArrowLeft'?-15:15);
     }
   };
-  bay.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>turn(i?30:-30));
+  bay.querySelectorAll('.rotate-car > button').forEach((b,i)=>b.onclick=()=>turn(i?30:-30));
   return function display(force) {
     const {type,paint}=bay.dataset;
     const id=[type,paint,angle,innerWidth,innerHeight,title.scrollTop].join('/');

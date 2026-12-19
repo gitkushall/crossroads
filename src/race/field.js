@@ -1,4 +1,4 @@
-import { objective, advance } from './objectives.js';
+import { objective, advance, breakChain } from './objectives.js';
 import { ground } from '../shared/ground.js';
 import { clamp } from '../shared/layout.js';
 import { DRIVE } from '../gameplay/player/settings.js';
@@ -40,11 +40,11 @@ export function makeField(course,model,laps,rivals,spec=null) {
   const me=field[slot];
   // A challenge has a single driver. Only the passing exercise adds
   // civilian traffic, moving with the road and never competing for rank.
-  spec?.traffic?.forEach((lane,i)=>{
-    const s=30+i*45, side=lane*3.3, p=course.at(s,side);
-    const car=freeCar(['hatch','sedan','taxi','van'][i%4],colours[i],p.x,p.z,p.h);
+  spec?.traffic?.forEach(({s,side,cruise},i)=>{
+    const p=course.at(s,side);
+    const car=freeCar(['hatch','sedan','taxi','van'][i%4],colours[i%colours.length],p.x,p.z,p.h);
     car.path=course;
-    car.v=7+i*.32;
+    car.v=cruise;
     field.push({car,s,side,lane:side,delay:0,pace:1,finish:null,cruise:car.v});
   });
   return {challenge:spec?objective(spec):null,course,laps:count(laps,maxLaps),field,me,spacing,elapsed:0,countdown:3,paused:false,
@@ -137,10 +137,20 @@ export function recover(race) {
   const {me,field,course}=race;
   // Always recover behind the last valid point and outside another car.
   let s=me.s;
-  // A reset cannot act as an instant brake to win the stopping exercise.
-  if(race.challenge?.spec.id==='stop') {
-    s=-5;
-    Object.assign(race.challenge,{peak:0,hold:0,inBox:false});
+  const q=race.challenge;
+  if(q) {
+    q.faults++;
+    breakChain(q);
+    const gate=q.spec.gates[q.next];
+    const repeat=q.repeat;
+    if(q.spec.id==='stop' || q.spec.id==='speed') {
+      // No instant braking by resetting in the scoring zone. Leave enough
+      // road to reach the target again without losing completed gates.
+      s=Math.min(s,gate.s-170);
+      Object.assign(q,{peak:0,hold:0,inBox:false,repeat:false});
+    }
+    q.flash=repeat?'Missed · Try again':'Reset';
+    q.until=race.elapsed+1.65;
   }
   while(field.some(r=>!r.retired && r!==me && Math.abs(gap(race,{s},r))<(me.car.L+r.car.L)/2+1.5)) s-=me.car.L+1.5;
   const p=course.at(s), c=me.car;
@@ -186,6 +196,7 @@ export function tick(race,dt,controls) {
   if(race.challenge) {
     if(hit) hit.collided=c.bumps!==bumps;
     advance(race,dt,previous,hit);
+    if(race.challenge.repeat) recover(race);
     return;
   }
   for(const r of field) {

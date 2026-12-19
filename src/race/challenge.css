@@ -131,3 +131,99 @@
   #start #slotList .slot {padding:4px 10px}
   #start #slots-menu .hint {margin:4px 0;font-size:12px}
 }
+
+/* Mission selection and medal times */
+#loaner-paint,#medal-times {display:none}
+.challenge-config .rotate-car span,.challenge-config #vehicle-size {display:none}
+.challenge-config #loaner-paint,.challenge-config #medal-times {display:flex;justify-content:center;align-items:center}
+#loaner-paint {gap:10px}
+#loaner-paint button {background:var(--paint);border:2px solid #ffffff45;width:30px;height:30px;padding:0;border-radius:50%;cursor:pointer}
+#loaner-paint button[aria-pressed=true] {outline:2px solid #fff5df;outline-offset:3px}
+#loaner-paint button:disabled {cursor:default;background:linear-gradient(#08102194,#08102194),var(--paint)}
+#loaner-paint button:disabled::before,#levels .locked i {
+  display:inline-block;content:"";height:12px;width:10px;background:#f0eadc;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath fill-rule='evenodd' d='M1 5h.5V3.5a3.5 3.5 0 0 1 7 0V5H9q1 0 1 1v5q0 1-1 1H1q-1 0-1-1V6q0-1 1-1M3 5h4V3.5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/contain no-repeat
+}
+#medal-times {flex-wrap:wrap;gap:6px 24px;margin-top:10px}
+#medal-times small {display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.12em}
+#medal-times b {font-size:22px}
+#medal-times span {width:100%;color:#c0cbdd;font-size:13px}
+#start [data-medal="1"] {color:#efa37d}
+#start [data-medal="2"] {color:#dceaff}
+#start [data-medal="3"] {color:#ffda70}
+#start #challenge-setup #start-challenge:disabled {background:#27344a;color:#b6c0d0;cursor:default}
+#levels {display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+#levels button {min-height:42px;padding:3px;font-size:14px}
+#levels .locked {color:#a5b1c2}
+#levels .locked i {height:10px;width:9px;margin-right:5px;opacity:.7}
+#missions .locked span {color:#a5b1c2}
+#start #missions button {padding:11px}
+#brief b {white-space:normal}
+#race-ui .result-medal {font-size:19px;font-weight:800;text-align:center;justify-content:center}
+#race-ui .result-medal[data-medal="1"] {color:#efa37d}
+#race-ui .result-medal[data-medal="2"] {color:#dceaff}
+#race-ui .result-medal[data-medal="3"] {color:#ffda70}
+@media(max-height:820px) {
+  #start #missions button {padding:9px}
+  #start #loaners {margin:12px 0}
+  #brief {margin:12px 0}
+  #start:has(.challenge-config) .title-stage {padding-block:10px}
+}
+@media(max-height:680px),(max-width:940px) {
+  #levels {margin-top:7px;gap:4px}
+  #levels button {font-size:12px;min-height:33px}
+  #loaner-paint {gap:8px}
+  #loaner-paint button {height:23px;width:23px}
+  #medal-times {margin:0;gap:2px 16px}
+  #medal-times small {font-size:10px}
+  #medal-times b {font-size:16px}
+  #medal-times span {font-size:11px}
+  #start #missions button {padding:7px}
+  #start #loaners {margin:7px 0}
+  #brief {margin:6px 0}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  #start #garage-menu.challenge-config #display-bay {top:4%;bottom:4%;width:49%}
+  #start #challenge-setup header {display:none}
+  #start #missions button {padding:5px;min-height:36px;grid-template-columns:auto 1fr auto;font-size:12px;column-gap:4px}
+  #missions svg {grid-row:auto;width:15px}
+  #missions span {font-size:11px}
+  #levels button {font-size:12px}
+  #levels .locked i {margin-right:3px;width:7px}
+  #start #brief p {font-size:12px}
+  #start #brief b {font-size:10px}
+  .challenge-config .rotate-car {gap:10px}
+  #objective:not([hidden])~#race-overlay ol {max-height:none;margin-bottom:10px}
+  #objective:not([hidden])~#race-overlay li {padding-block:4px}
+  #objective:not([hidden])~#race-overlay p {margin-bottom:9px}
+}
+@media(max-height:354px) and (orientation:landscape) {
+  #start #garage-menu.challenge-config {width:47vw}
+  #start #loaners,#levels {margin:3px 0}
+  #start #challenge-setup button {min-height:30px}
+  #start #missions {gap:3px}
+  #start #missions button {grid-template-columns:1fr auto}
+  #start #missions svg {display:none}
+  #start #brief p {margin:0}
+  #start #brief {margin:2px 0}
+}
+#challenge-run {position:absolute;left:16px;top:94px;background:var(--panel);border-radius:7px;padding:7px 14px;font-size:14px;font-weight:700}
+#challenge-run small {margin-bottom:3px}
+#challenge-run span {color:#e2ebf7}
+@media(max-width:930px),(max-height:540px) {
+  #challenge-run {left:8px;top:61px;padding:5px 8px;font-size:11px}
+}
+@media(pointer:coarse),(max-width:700px) {
+  #challenge-run {top:auto;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:6px 9px;font-size:11px}
+  #race-ui #challenge-run small {display:none}
+  #race-ui:not(.bike) #challenge-run {bottom:59px}
+}
+@media(max-width:730px) and (orientation:landscape) {
+  #challenge-run {display:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #race-ui.final-seconds #objective.urgent div+div b {animation:urgent-clock .8s ease-in-out infinite alternate}
+  #race-ui.stopped .result-medal {animation:medal-in .38s ease-out both}
+  @keyframes urgent-clock {to{color:#ffefe1;text-shadow:0 0 10px #ff653b}}
+  @keyframes medal-in {from{opacity:0;transform:scale(1.15)}}
+}
