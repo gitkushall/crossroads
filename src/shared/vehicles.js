@@ -11,3 +11,7 @@ export const VT = { // hf = nose height, R = wheel radius
   truck: { L: 8.3, W: 2.45, hb: 1.0, w: 7, R: .48 },
 };
 for (const t in VT) { const c = VT[t], L = c.L; c.wx = t === 'bus' ? [L / 2 - 2.6, -L / 2 + 3] : t === 'truck' ? [L / 2 - 1.2, -L / 2 + 1.6, -L / 2 + 2.9] : [L / 2 - .9, -L / 2 + .92]; }
+
+// Race-only sport motorbike. The axles sit on the centreline.
+VT.bike = { L: 2.08, W: .84, hb: .88, ch: .28, w: 0, R: .315,
+  wx: [.725,-.725], lh: .872, lt: .902 };

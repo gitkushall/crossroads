@@ -90,7 +90,8 @@ export function racePanel({pause,restart,leave,view,reset,keys}) {
     count.textContent=r.countdown>0?Math.ceil(r.countdown):r.elapsed<.9?'GO!':'';
     const bend=course.turn(me.s), line=r.laps*course.len-me.s;
     cue.classList.toggle('warning',!!r.off || r.wrong || bend.distance<43);
-    const safe=Math.sqrt(6/Math.abs(bend.k));
+    const turnGrip=me.car.type==='bus'?4.6:me.car.type==='bike'?7:6;
+    const safe=Math.sqrt(turnGrip/Math.abs(bend.k));
     // Allow half a second to react, then brake at a comfortable 6 m/s².
     const speed=Math.max(0,me.car.v);
     const brake=speed>safe+1 && bend.distance<speed*.5+(speed*speed-safe*safe)/12;
@@ -105,6 +106,11 @@ export function racePanel({pause,restart,leave,view,reset,keys}) {
   function play(r) {
     root.classList.remove('stopped');
     overlay.hidden=true;
+    if(r.me.car.type==='bike') {
+      root.classList.add('bike');
+      q('.race-keys').textContent='W S   Ride   ·   A D   Steer   ·   Space   Rear brake';
+      q('[data-key=hand]').innerHTML='Rear<br>brake';
+    }
     drawMap=map(q('canvas'),r.course);
     update(r);
     document.activeElement?.blur();

@@ -186,9 +186,9 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
         if (v > [5.7,10.8,Infinity][m.gear]) m.gear++;
         if (v < [0,4.1,8.8][m.gear]) m.gear--;
         const rpm = 1 + [ .25,.15,.093 ][m.gear]*v + .52*load;
-        ease(m.revs.playbackRate,rpm*m.tuning*doppler*(m.heavy ? .81 : 1.08),.14);
+        ease(m.revs.playbackRate,rpm*m.tuning*doppler*(c.type==='bike'?1.76:m.heavy?.81:1.08),.14);
         ease(m.position.pan,own ? 0 : at.pan);
-        ease(m.air.frequency,own ? 1400 : 1000+9200*distance*(.5+.5*at.focus));
+        ease(m.air.frequency,own ? (c.type==='bike'?3600:1400) : 1000+9200*distance*(.5+.5*at.focus));
         // In the cabin more of the engine reaches the listener through the
         // chassis, while the bodywork attenuates air and contact noise.
         const underLoad = .21+.18*load+.06*rolling;

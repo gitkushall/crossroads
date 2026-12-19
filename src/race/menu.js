@@ -41,7 +41,7 @@ export function installModes(show) {
   const setup=document.createElement('div');
   setup.id='race-setup'; setup.hidden=true;
   setup.innerHTML=`<h2>Race setup</h2>
-    <div id="race-models" class="pick" role="group" aria-label="Race car"></div>
+    <div id="race-models" class="pick" role="group" aria-label="Race vehicle"></div>
     <div class="track-card">
       <button aria-label="Previous circuit">‹</button>
       <svg viewBox="-340 -340 680 680" aria-hidden="true"><polygon/><circle r="37"/></svg>
@@ -58,7 +58,7 @@ export function installModes(show) {
     const [type,name,paint]=models[i];
     bay.dataset.type=type; bay.dataset.paint=paint;
     get('vehicle-name').textContent=name;
-    get('vehicle-state').textContent='Race car';
+    get('vehicle-state').textContent=type==='bike' ? 'Motorbike race' : type==='bus' ? 'Bus race' : 'Car race';
     [...get('race-models').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
   }
   models.forEach(([,name],i)=>{

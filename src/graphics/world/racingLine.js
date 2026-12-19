@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { streetHeight } from '../../shared/island.js';
 import { state } from '../../shared/state.js';
 import { scene } from '../core/renderer.js';
 import { GB, tex } from '../core/build.js';
@@ -55,7 +56,10 @@ export function drawCircuit() {
     const bend=course.turn(s), turn=bend.distance<=0;
     const tint=turn?0xff923a:bend.distance<43?0xffb535:0x19eddd;
     const p=course.at(s), a=Math.cos(p.h), b=Math.sin(p.h);
-    const pt=(u,v)=>[p.x+u*a-v*b,.047,p.z+u*b+v*a];
+    const pt=(u,v)=>{
+      const x=p.x+u*a-v*b,z=p.z+u*b+v*a;
+      return [x,.047+streetHeight(x,z),z];
+    };
     for(const side of [-1,1]) {
       const v=[pt(.92,0),pt(-.24,side*.95),pt(-.9,side*.95),pt(.28,0)];
       if(side>0) v.reverse();

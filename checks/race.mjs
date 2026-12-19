@@ -9,11 +9,31 @@ import { HALF } from '../src/shared/layout.js';
 // The headless fixture predates Chapel Run and puts solid buildings across it.
 WALLS.length=0;
 const stopped={turn:0,hand:true}, dt=1/60;
-for(const course of circuits) {
+const classes=['sedan','bike','bus'].map(key=>models.find(model=>model[0]===key));
+const speeds=[];
+for(const model of classes) {
+  cars.length=0;
+  const race=makeField(circuits[0],model,1,1);
+  for(let i=0;i<300;i++) tick(race,dt,{turn:0,gas:true});
+  speeds.push(race.me.car.v);
+  for(let i=0;i<20;i++) tick(race,dt,{turn:1});
+  if(model[0]==='bike') assert(race.me.car.roll>.1,'rider should lean into a right turn');
+  recover(race);
+  assert.equal(race.me.car.roll,0);
+}
+assert(speeds[1]>speeds[0] && speeds[0]>speeds[2],'bike, car and bus acceleration');
+
+for(const model of classes) for(const course of circuits) {
   seed(5);
   cars.length=0;
-  const race=makeField(course,models[0],1,99);
+  const race=makeField(course,model,1,99);
   assert.equal(race.field.length,13);
+  assert.equal(race.me.car.type,model[0]);
+  for(const a of race.field) for(const b of race.field) if(a!==b) {
+    if(model[0]!=='sedan') assert.equal(a.car.type,model[0]);
+    if(a.side===b.side) assert(Math.abs(a.s-b.s)>(a.car.L+b.car.L)/2+1);
+    else assert(Math.abs(a.side-b.side)>(a.car.W+b.car.W)/2+.5);
+  }
   assert.equal(new Set(race.field.map(r=>r.name)).size,13);
   for(let s=0;s<course.len;s+=.5) for(const side of [-race.spacing,0,race.spacing]) {
     const {x,z}=course.at(s,side);
@@ -33,22 +53,22 @@ for(const course of circuits) {
   tick(race,dt,stopped);
   assert.equal(race.countdown,left);
   race.paused=false;
-  for(let i=0;i<12000 && race.field.some(r=>!r.player && !r.finish);i++) tick(race,dt,stopped);
+  for(let i=0;i<20000 && race.field.some(r=>!r.player && !r.finish);i++) tick(race,dt,stopped);
   assert(race.field.every(r=>r.player || r.finish>0),'blocked field on '+course.name);
   assert.equal(race.rank,13);
   assert.equal(race.me.times.length,0);
   assert(!race.complete);
   recover(race);
   assert(race.me.s<=start+.1);
-  console.log('Full grid and course continuity passed:',course.name);
+  console.log('Full grid and course continuity passed:',model[1],course.name);
 }
 
 // Steer towards a short look-ahead point, braking before turns. No writes
 // to the player's position, laps, clock, or progress during the race.
 seed(5);
-for(const course of circuits) {
+for(const model of classes) for(const course of circuits) {
   cars.length=0;
-  const r=makeField(course,models[0],course===circuits[0]?2:1,5);
+  const r=makeField(course,model,course===circuits[0]?2:1,5);
   for(let i=0;i<18000&&!r.complete;i++) {
     const {s,car:c}=r.me;
     const p=course.at(s+5), bend=course.turn(s);
@@ -57,9 +77,10 @@ for(const course of circuits) {
     const speed=Math.min(24,Math.sqrt(Math.abs(5/bend.k)+Math.max(0,bend.distance-5)*9));
     tick(r,dt,{gas:c.v<speed,back:c.v>speed+1,turn:Math.max(-1,Math.min(1,angle*3))});
   }
-  assert(r.complete,course.name+' could not finish');
+  assert(r.field.every(o=>Number.isFinite(o.car.cx+o.car.cz+o.car.roll)));
+  assert(r.complete,model[1]+' '+course.name+' could not finish');
   assert.equal(r.me.times.length,r.laps);
   assert(Math.abs(r.me.times.reduce((a,b)=>a+b,0)-r.me.finish)<1e-6);
   assert.equal([...r.field].sort(order)[r.rank-1],r.me);
-  console.log(course.name,r.laps,'lap(s) in',r.me.finish.toFixed(2),'seconds');
+  console.log(model[1],course.name,r.laps,'lap(s) in',r.me.finish.toFixed(2),'seconds');
 }

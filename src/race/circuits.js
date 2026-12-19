@@ -21,7 +21,9 @@ export const circuits=[
 
 function circuit(name,vertices,narrow=false) {
   const parts=[], bends=[];
-  let len=0, last=[-52,vertices[0][1]];
+  // 97 metres behind the line for seven staggered rows of full-size buses.
+  const startX=-25;
+  let len=0, last=[startX,vertices[0][1]];
   function line(x,z) {
     const [u,v]=last, size=Math.hypot(x-u,z-v);
     parts.push({x:u,z:v,h:Math.atan2(z-v,x-u),start:len,size,k:0});
@@ -45,7 +47,7 @@ function circuit(name,vertices,narrow=false) {
     len+=size;
     last=[x+c*r,z+d*r];
   }
-  line(-52,vertices[0][1]);
+  line(startX,vertices[0][1]);
 
   // Distance along the centreline is shared by the racing line, cars, map
   // and timing. Positive side offsets are to the driver's right.

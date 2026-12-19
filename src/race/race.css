@@ -8,7 +8,7 @@
 #start .mode-choice:is(:hover,:focus-visible) {background:#252e40;border-color:var(--hot);outline:none}
 #start #garage-menu.race-config>:not(.home-back,#display-bay,#race-setup) {display:none}
 #start #race-setup h2 {margin:0 0 16px}
-#start #race-models {display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:16px}
+#start #race-models {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
 #start #race-models button {font-size:15px;font-weight:700;min-height:45px;border:1px solid #ffffff26;background:#192238;border-radius:5px;padding:2px}
 #start #race-models button[aria-pressed=true] {background:#313243;border-color:var(--hot)}
 .track-card,.race-count {background:#121c2d;border:1px solid #ffffff26;border-radius:6px}
@@ -45,6 +45,10 @@
   #race-setup .race-count button {min-height:34px}
   .race-count input {font-size:19px}
   #race-setup #start-race {padding:9px 15px;font-size:17px}
+}
+@media(max-width:970px){
+  #start #race-models button {font-size:clamp(11px,1.42vw,14px);letter-spacing:-.025em}
+  #start #race-models {gap:4px}
 }
 @media(max-height:365px) and (orientation:landscape) {
   #start #race-setup h2 {display:none}
@@ -104,6 +108,12 @@ body.racing :is(#hud,#hint,#ride,#island-map,#bubbles,#pad) {display:none!import
   #race-ui .race-touch button:active {background:#efffff;color:#101e28}
   #race-speed {right:50%;transform:translateX(50%);bottom:12px;padding:5px 10px}
   #race-speed b {font-size:24px}
+  @media(min-width:611px) {
+    #race-ui.bike #race-speed {
+      top:calc(71px + clamp(88px,24vh,148px));bottom:auto;left:8px;right:auto;transform:none;
+      min-width:clamp(88px,24vh,148px);text-align:center
+    }
+  }
   #course-map {left:8px;top:65px;width:clamp(88px,24vh,148px)}
 }
 @media(max-width:610px) {
