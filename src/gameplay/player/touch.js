@@ -38,7 +38,7 @@ for (const b of pad.querySelectorAll('.tb')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
-$('#prompt').addEventListener('click', () => { thumb('use', true); thumb('use', false); }); // the hint itself is a button
+$('#prompt').addEventListener('click', () => { const k = $('#prompt').textContent.startsWith('T ') ? 'tow' : 'use'; thumb(k, true); thumb(k, false); }); // the hint itself is a button
 
 // the stick appears wherever the thumb lands
 const zone = $('#stickZone'), base = $('#stickBase'), knob = base.firstElementChild; let held = null, ox = 0, oy = 0;

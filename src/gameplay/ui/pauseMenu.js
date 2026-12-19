@@ -5,6 +5,7 @@ import { prefs, setPref } from '../player/prefs.js';
 import { activeSlot, forget, load } from '../player/save.js';
 import { quit } from '../player/player.js';
 import { chooseSlot } from './menu.js';
+import { skipLessons } from './lessons.js';
 
 const pages = ['#pauseMain', '#settings', '#restart'], page = id => pages.forEach(p => { $(p).hidden = p !== id; });
 const QUALITY = { low: 'No shadows, softer picture, fewer cars and people. For older laptops and phones.', medium: 'Shadows on, a little fewer cars and people.', high: 'Everything, as sharp as your screen allows.' };
@@ -23,6 +24,8 @@ $('#setInvert').addEventListener('change', e => setPref('invert', e.target.check
 for (const b of $('#setQuality').children) b.addEventListener('click', () => { setPref('quality', b.dataset.q); fill(); });
 // the sound button at the top and the M key change the same setting
 if (typeof MutationObserver === 'function') new MutationObserver(() => { const b = $('#sound'); if (state.player && !b.disabled) setPref('sound', b.getAttribute('aria-pressed') === 'true'); }).observe($('#sound'), { attributes: true, attributeFilter: ['aria-pressed'] });
+
+$('#skipLessons').addEventListener('click', () => { skipLessons(state.player); $('#resume').click(); });
 
 const sure = $('#restartSave');
 $('#openRestart').addEventListener('click', () => { const s = load(); $('#restartWhat').textContent = `Starting over erases Save ${activeSlot()} for good${s && s.jobs ? ` (${s.jobs} job${s.jobs === 1 ? '' : 's'} done)` : ''}. Switching keeps it as it is.`; sure.textContent = 'Start this save over'; delete sure.dataset.sure; page('#restart'); });

@@ -78,6 +78,13 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [x] `tests/slots.mjs`, `tests/menus.mjs`
 - [ ] Saves in the cloud, with an account (later)
 
+## Beginner's guide (19 Dec)
+- [x] New games teach walking, getting in, driving, fuel and a first job, one step at a time; saved with the slot; can be skipped from the pause menu
+- [x] Controls page: the missing keys (T, H, Q, R), and a list of its own for touch screens
+- [x] Phones: tapping the hint for roadside help or a tow truck now calls it (it made you get out of the car)
+- [x] `tests/lessons.mjs`
+- [ ] Try it in Safari and Firefox, and on a weaker computer
+
 ## Next phases (not started)
 - [ ] Phase 2: traffic and people: driving behaviour, daily routines, talking to people and using objects
 - [ ] Phase 3: player and people: animations, faces, clothes, character customization
