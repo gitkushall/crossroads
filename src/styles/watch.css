@@ -1,0 +1,24 @@
+/* Watching the city instead of playing: the panel on the left and the ride-along bar. */
+#hud {position:fixed;left:14px;top:14px;width:256px;max-height:calc(100vh - 28px);overflow-y:auto;scrollbar-width:thin;padding:14px 16px 16px;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+#hud header {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hud.folded #body {display:none}
+#hud .lab {display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin:12px 0 4px}
+#fold {width:34px;height:34px;border-radius:6px;border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer}
+#again {min-height:34px;padding:0;border:0;background:none;color:var(--ink);font-weight:700;font-size:15px;cursor:pointer}
+#again:hover {color:var(--hot)}
+.seg {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--soft);border-radius:7px;padding:3px;gap:3px;margin-top:6px}
+.seg button {min-height:30px;border:0;border-radius:5px;background:transparent;color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}
+.seg button.on {background:var(--ink);color:var(--on-hot)}
+#shuffle {margin-top:14px;width:100%;min-height:38px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
+#shuffle:hover {border-color:var(--hot)}
+#ride {position:fixed;z-index:3;right:14px;bottom:14px;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 16px);padding:10px 12px 10px 18px;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+#ride strong {display:block;font-size:17px;line-height:1.2;white-space:nowrap}
+#ride span {display:block;color:var(--dim);font-size:13px;min-width:11em;white-space:nowrap}
+#ride button {min-height:40px;padding:0 13px;border:0;border-radius:6px;background:var(--soft);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+#ride button:hover {background:#ffffff2b}
+body.playing #hud,body:has(#start:not([hidden])) #hud {display:none}
+@media(max-width:640px) {
+  #hud {left:8px;top:8px;width:min(256px,calc(100vw - 78px));padding:10px 12px 12px}
+  #soundbar {top:8px;right:8px}
+  #ride {left:8px;right:8px;flex-wrap:wrap;justify-content:center;gap:8px}
+}

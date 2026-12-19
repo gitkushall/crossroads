@@ -116,7 +116,6 @@ export function showroom() {
       if(current) car.remove(current.group);
       car.add(entry.group);
       current=entry;
-      bay.querySelector('#vehicle-size').textContent=v.L.toFixed(2)+' m long  ·  '+v.W.toFixed(2)+' m wide';
     }
     entry.body.material=paintMat(+paint);
     shadow.scale.set(v.L*1.42,v.W*1.57,1);

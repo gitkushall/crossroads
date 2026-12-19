@@ -63,3 +63,12 @@ body:has(#chart-toggle[aria-expanded=true]) #map{visibility:hidden}
   #chart-sheet p{line-height:1.45}
   #chart-sheet :is(header,footer,p,#route-clear,#route-job){grid-column:2}
 }
+
+/* With keys, Tab opens the map and the small round map shows where you are: the button is for touch screens. */
+body:not(.touch) #chart-toggle{display:none!important}
+#island-map{font-family:Overpass,system-ui,sans-serif}
+#island-map #chart-toggle{border-radius:9px;background:var(--panel);border-color:var(--line);box-shadow:none;height:42px;width:48px;justify-content:center;padding:0}
+#chart-sheet{border-radius:9px;background:#0c1425f5;border-color:var(--line)}
+#chart-toggle svg{color:var(--ink)}
+#chart-sheet p{color:var(--dim)}
+#chart-sheet p:empty{display:none}

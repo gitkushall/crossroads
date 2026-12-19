@@ -1,11 +1,10 @@
 import { $, rnd } from '../../shared/layout.js';
-import { vehSig, walkOf } from '../../shared/signals.js';
-import { cars, peds, sky3, state } from '../../shared/state.js';
+import { sky3, state } from '../../shared/state.js';
 import { setView } from '../camera/controls.js';
 import { board, leaveRide } from '../camera/ride.js';
 import { clearAll, populate, randomizeRates, simStep } from '../population.js';
 import { setSpeed } from './speed.js';
-import { newGreen, untilChange } from '../traffic/signals.js';
+import { newGreen } from '../traffic/signals.js';
 
 // ---------- HUD ----------
 document.querySelectorAll('#views button').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
@@ -28,14 +27,3 @@ $('#fold').addEventListener('click', () => {
   $('#fold').setAttribute('aria-expanded', String(!f)); $('#fold').setAttribute('aria-label', f ? 'Show panel' : 'Hide panel');
 });
 if (innerWidth < 640) $('#fold').click();
-export function hud() {
-  for (const [axis, id] of [[0, 'NS'], [1, 'EW']]) {
-    const s = vehSig(axis);
-    $('#l' + id).querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', 'RYG'[i] === s));
-    $('#t' + id).textContent = Math.ceil(untilChange(axis)) + 's';
-    const w = walkOf(axis === 0 ? 1 : 0), el = $('#w' + id);
-    el.textContent = w === 'walk' ? 'walk' : w === 'flash' ? 'hurry' : '';
-    el.className = 'walk' + (w === 'walk' ? ' ok' : w === 'flash' ? ' fl' : '');
-  }
-  $('#nCars').textContent = cars.length; $('#nPeds').textContent = peds.length; $('#nThru').textContent = state.thru;
-}

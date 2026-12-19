@@ -18,18 +18,16 @@ function show() { // a new game: pick any first car. Later: the cars you own
   preview.dataset.type = type;
   preview.dataset.paint = String(colour);
   $('#vehicle-name').textContent = name;
-  $('#vehicle-state').textContent = !s ? (type === 'bike' ? 'Yours in every game' : 'First car') : owned ? 'Owned' : '$' + PRICES[type] + ' · Garage only';
   $('#play').disabled = !owned;
-  $('#play b').textContent = owned ? 'Enter the city' : 'Preview only';
-  $('#owned').textContent = owned ? 'Buy cars, swap and change colours at a garage.' : 'Choose an owned car to play. You can buy this one at a garage.';
+  $('#play b').textContent = owned ? 'Enter the city' : `$${PRICES[type]} at a garage`;
   [...$('#pickCar').children].forEach((b, i) => { const [t, n] = CARS[i]; b.classList.toggle('for-sale', !mine(t)); b.title = mine(t) ? n : `Preview ${n} · $${PRICES[t]} at a garage`; b.textContent = mine(t) ? n : `${n} $${PRICES[t]}`; b.setAttribute('aria-pressed', String(t === type)); });
   [...$('#pickPaint').children].forEach((b, i) => b.setAttribute('aria-pressed', String(COLOURS[i][1] === paint)));
-  $('#pickPaint').hidden = !!s || type === 'taxi'; $('#owned').hidden = !s; $('#saved').hidden = !s; if (s) $('#saved span').textContent = `Save ${activeSlot()} · You have $${s.money}.`;
+  $('#pickPaint').hidden = !!s || type === 'taxi'; $('#vehicle-state').textContent = s ? `$${s.money}` : '';
 }
 { const s = load(); if (s) type = s.type; show(); }
 $('#play').addEventListener('click', () => play(type, type === 'taxi' ? 0xf2c200 : paint));
 $('#watch').addEventListener('click', () => { $('#start').hidden = true; });
-const again = document.createElement('button'); again.id = 'again'; again.textContent = 'Play'; $('#body').prepend(again); again.addEventListener('click', () => { const s = load(); if (s) type = s.type; $('#start').hidden = false; show(); });
+$('#again').addEventListener('click', () => { const s = load(); if (s) type = s.type; $('#start').hidden = false; show(); });
 
 // ---- save slots: pick one, start a new game in an empty one, delete, back up
 const NAMES = Object.fromEntries(CARS);

@@ -28,7 +28,7 @@ export async function launch(stage) {
   try { await warm(draw, spare, bike, () => display(true), part => stage(.86 + .13 * part, 'Preparing the graphics')); } finally { gone(spare); gone(police); gone(bike); freeCar.n -= 3; }
   const title = $('#start'), garage = $('#garage-menu');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const avenue = { from:'point', eye:[-3.5,3.4,13.5], at:[0,2,-19], up:[0,1,0], near:.3, fov:43 };
+  const avenue = { from:'point', eye:[-1,8.5,20], at:[0,2.5,-25], up:[0,1,0], near:.3, fov:43 };
   let hour = sky3.hour, last = 0, mode, dirty = true;
   addEventListener('resize', () => { dirty = true; });
   function frame(t) { try { picture(t); } catch (e) { requestAnimationFrame(frame); throw e; } } // one bad picture must not freeze the game

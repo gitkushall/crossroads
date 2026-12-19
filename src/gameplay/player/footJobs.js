@@ -14,7 +14,7 @@ const nearest = (list, from) => list.reduce((a, b) => far(a, from) < far(b, from
 
 // ---- errands: a shopping list for someone who can't go themselves
 export const errand = {
-  id: 'errand', title: 'Errands', blurb: 'buy a shopping list for someone', car: false,
+  id: 'errand', title: 'Errands', blurb: 'Buy what is on the list', car: false,
   start(P) {
     const at = kerb(null, P.me, 20, 70); if (!at) return null;
     const trades = [...new Set(shops.filter(inside).map(s => s.trade))].sort(() => Math.random() - .5).slice(0, rnd(0, 1) < .5 ? 2 : 3); if (trades.length < 2) return null;
@@ -39,7 +39,7 @@ export const errand = {
 
 // ---- tourist guide: they follow in your footsteps, so lead them along the pavement
 export const guide = {
-  id: 'guide', title: 'Tourist guide', blurb: 'walk a lost tourist where they want to go', car: false,
+  id: 'guide', title: 'Tourist guide', blurb: 'Show a lost tourist the way', car: false,
   start(P) {
     const at = kerb(null, P.me, 15, 45); if (!at) return null;
     const places = [...shops.filter(inside).map(s => ({ ...shopTo(s) })), ...GARAGES.map(g => ({ x: g.x + g.nx * 5, z: g.z + g.nz * 5, name: g.name }))].filter(p => far(p, at) > 70 && far(p, at) < 170); if (!places.length) return null;
@@ -67,7 +67,7 @@ export const guide = {
 
 // ---- photo tour: a magazine wants pictures of three places
 export const photos = {
-  id: 'photo', title: 'Photo tour', blurb: 'photograph three places for a magazine', car: false,
+  id: 'photo', title: 'Photo tour', blurb: 'Photograph three places', car: false,
   start(P) {
     const all = spread(shops.filter(inside).sort(() => Math.random() - .5), 45); if (all.length < 3) return null;
     const list = []; let from = P.me; for (let i = 0; i < 3; i++) { const s = nearest(all.filter(s => !list.includes(s)), from); list.push(s); from = s; }

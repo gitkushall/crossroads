@@ -18,7 +18,7 @@ export const target = () => work.J && work.J.to; // { x, z, name }
 
 // ---- parcels: from one shop's counter to another's
 const parcel = {
-  id: 'parcel', title: 'Delivery', blurb: 'carry a parcel from one shop to another', car: false,
+  id: 'parcel', title: 'Delivery', blurb: 'Carry a parcel to another shop', car: false,
   start(P) {
     const open = shops.filter(inside), near = open.filter(s => far(s, P.me) > 12).sort((a, b) => far(a, P.me) - far(b, P.me)).slice(0, 6); if (!near.length) return null;
     const from = pick(near), ends = open.filter(s => s.trade !== from.trade && far(s, from) > 45), end = ends.length ? pick(ends) : null; if (!end) return null;
@@ -40,7 +40,7 @@ function doorOf(c, p) { // the side of the car they are standing on
   const s = -(p.x - c.cx) * Math.sin(c.h) + (p.z - c.cz) * Math.cos(c.h) > 0 ? 1 : -1, w = s * (c.W / 2 + .4); return { x: c.cx - Math.cos(c.h) * .5 - Math.sin(c.h) * w, z: c.cz - Math.sin(c.h) * .5 + Math.cos(c.h) * w };
 }
 const ride = {
-  id: 'ride', title: 'Passengers', blurb: 'give someone a lift, gently and on time', car: true,
+  id: 'ride', title: 'Passengers', blurb: 'Give someone a smooth lift', car: true,
   start(P) { const at = kerb(); if (!at) return null; P.car.bumps = P.car.reds = 0; news('Someone needs a lift. Pull up next to them.', 6); return { kind: 'ride', stage: 'pickup', who: waiting(at), at, to: { x: at.x, z: at.z, name: 'Passenger' }, t: 0 }; },
   step(J, dt, P) {
     const c = P.car;
@@ -74,7 +74,7 @@ export function jobBoard(close) { // what the job board offers: [label, note, ac
   const J = work.J, P = state.player;
   if (J) return [['Cancel: ' + kind(J).title, '', () => { close(); startJob(); }], ['Keep going', '', close]];
   const done = id => (P.done && P.done[id]) || 0;
-  return KINDS.map(K => [`${K.title}: ${K.blurb}`, (K.car ? 'car' : 'on foot') + (done(K.id) ? ` · ${done(K.id)} done` : ''), () => { close(); startJob(K.id); }]);
+  return KINDS.map(K => [`${K.title}\n${K.blurb}`, (K.car ? 'car' : 'on foot') + (done(K.id) ? ` · ${done(K.id)} done` : ''), () => { close(); startJob(K.id); }]);
 }
 export const atCounter = s => { const J = work.J, K = J && kind(J); return K && K.counter ? K.counter(J, s) : ''; }; // what the job wants at this counter
 export function useCounter(s) { const J = work.J; kind(J).useCounter(J, s); }

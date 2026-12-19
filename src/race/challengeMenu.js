@@ -67,7 +67,7 @@ export function challengeMenu(garage,open,close) {
     const [type,name,paint]=vehicles[vehicle], spec=challenges[selected];
     Object.assign(get('display-bay').dataset,{type,paint});
     get('vehicle-name').textContent=name;
-    get('vehicle-state').textContent='Challenge loaner';
+    get('vehicle-state').textContent='';
     loaners.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===vehicle)));
     let wins=0;
     buttons.forEach((b,i)=>{

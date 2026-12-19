@@ -4,7 +4,7 @@ import { OUTER, RING } from '../../shared/island.js';
 import { sig, walkOf } from '../../shared/signals.js';
 import { cars, peds, state } from '../../shared/state.js';
 import { VT } from '../../shared/vehicles.js';
-import { getUp } from '../people/knocked.js';
+import { getUp, pavement } from '../people/knocked.js';
 import { freeCar } from './playerCar.js';
 import { dropPerson, gone, person, scripted } from './playerWalk.js';
 import { hush, siren, thud } from '../sound/effects.js';
@@ -73,7 +73,7 @@ export function resolve() { // also what skipping does
   if (!I || I.stage === 'leave') return; const { p, side, legal, road } = I; if (I.resolving) return; I.resolving = true;
   if (I.npc) { getUp(p); for (const q of I.crew) { q.lean = .02; q.to = q.home; q.via = [q.round]; q.watch = null; } if (I.crew[0]) say(I.crew[0], 'You\'re OK. Take it slowly.', 3.5); if (!I.ran) charge(legal ? 45 : 25, 'They\'re all right. Fine: $'); I.stage = 'leave'; I.wait = 0; return; }
   fade(() => {
-    if (!I) return; const d = local(p.x, p.z)[1], [x, z] = road.from(side * 8.6, road.ring || d > 19.5 ? d : 19.5); p.down = false; p.x = x; p.z = z; p.vx = p.vz = 0;
+    if (!I) return; const d = local(p.x, p.z)[1], at = pavement(...road.from(side * 8.6, road.ring || d > 19.5 ? d : 19.5)); /* at a junction, beside one road is still on the other */ p.down = false; p.x = at.x; p.z = at.z; p.vx = p.vz = 0;
     for (const q of I.crew) { q.lean = .02; q.to = q.home; q.via = [q.round]; q.watch = null; } go('leave');
     news(legal ? 'You\'re patched up. The driver got a ticket.' : 'You\'re patched up. The police let you off with a warning.', 6);
     if (I.crew[0]) say(I.crew[0], 'You\'re good to go. Take it easy!', 3.5);

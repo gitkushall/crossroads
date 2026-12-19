@@ -15,7 +15,7 @@ panel.innerHTML=`
   <button id="chart-toggle" aria-label="Island map" aria-controls="chart-sheet" aria-expanded="false" title="Island map (Tab)">
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
       <path d="M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/>
-    </svg> Map <kbd>Tab</kbd>
+    </svg>
   </button>
   <div id="route-cue" hidden><strong></strong><small></small></div>
   <section id="chart-sheet" hidden>
@@ -32,8 +32,7 @@ document.body.append(panel);
 const toggle=panel.querySelector('#chart-toggle'), sheet=panel.querySelector('section');
 const ctx=panel.querySelector('canvas').getContext('2d');
 const status=panel.querySelector('p');
-const help=matchMedia('(pointer:coarse)').matches ? 'Tap to navigate · Drag to pan' :
-  'Click to navigate · Scroll to zoom · Drag to pan';
+const help='';
 const cue=panel.querySelector('#route-cue'), clear=panel.querySelector('#route-clear');
 const area=panel.querySelector('.chart-area'), jobButton=panel.querySelector('#route-job');
 const markers=new Map();

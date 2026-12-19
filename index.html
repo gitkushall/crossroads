@@ -15,46 +15,36 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
-<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/styles/base.css">
+<link rel="stylesheet" href="/src/styles/watch.css">
+<link rel="stylesheet" href="/src/styles/game.css">
+<link rel="stylesheet" href="/src/styles/pause.css">
+<link rel="stylesheet" href="/src/styles/touch.css">
 <link rel="stylesheet" href="/src/graphics/opening/title.css">
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="fade"></div>
 <div id="hud">
-  <header><h1>Crossroads</h1><button id="fold" aria-label="Hide panel" aria-expanded="true">–</button></header>
-  <p id="sub">A live junction in a random city.</p>
+  <header><button id="again">← Main menu</button><button id="fold" aria-label="Hide panel" aria-expanded="true">–</button></header>
   <div id="body">
-    <div class="sig">
-      <div class="row"><span class="lamp" id="lNS"><i class="r"></i><i class="y"></i><i class="g"></i></span><b>North–south</b><span class="walk" id="wNS"></span><em id="tNS">0</em></div>
-      <div class="row"><span class="lamp" id="lEW"><i class="r"></i><i class="y"></i><i class="g"></i></span><b>East–west</b><span class="walk" id="wEW"></span><em id="tEW">0</em></div>
-    </div>
-    <div class="stats">
-      <div><strong id="nCars">0</strong><span>vehicles</span></div>
-      <div><strong id="nPeds">0</strong><span>people</span></div>
-      <div><strong id="nThru">0</strong><span>passed</span></div>
-    </div>
-    <div class="lab">View</div>
     <div class="seg" id="views"><button data-v="sat" class="on">Satellite</button><button data-v="aerial">Aerial</button><button data-v="street">Street</button></div>
-    <div class="seg" id="roles" style="margin-top:4px"><button data-r="car">Driver</button><button data-r="ped">Pedestrian</button></div>
-    <label class="lab" for="hour"><span>Time of day</span><span id="hourV"></span></label>
+    <div class="seg" id="roles"><button data-r="car">Driver</button><button data-r="ped">Pedestrian</button></div>
+    <label class="lab" for="hour"><span>Time</span><span id="hourV"></span></label>
     <input type="range" id="hour" min="0" max="24" step="0.1" value="14">
     <div class="seg" id="wx"><button data-w="0" class="on">Clear</button><button data-w="1">Rain</button></div>
-    <div class="lab">Speed</div>
     <div class="seg" id="speeds"><button data-s="0">Pause</button><button data-s="0.5">½×</button><button data-s="1" class="on">1×</button><button data-s="3">3×</button></div>
     <label class="lab" for="traffic"><span>Traffic</span><span id="trafV"></span></label>
     <input type="range" id="traffic" min="0.2" max="2" step="0.05" value="1">
-    <label class="lab" for="crowd"><span>Pedestrians</span><span id="crowdV"></span></label>
+    <label class="lab" for="crowd"><span>People</span><span id="crowdV"></span></label>
     <input type="range" id="crowd" min="0.2" max="2" step="0.05" value="1">
-    <button id="shuffle">Shuffle everything</button>
+    <button id="shuffle">Shuffle</button>
   </div>
 </div>
-<p id="hint">Drag to rotate · scroll or pinch to zoom · right-drag to pan</p>
 <div id="ride" hidden><div><strong id="rWho"></strong><span id="rWhat"></span></div><button id="rNext" title="Key: N">Switch</button><button id="rCam" title="Key: C">Outside view</button><button id="rExit" title="Key: Esc">Leave</button></div>
 <div id="start" inert>
   <div class="title-stage">
     <section id="home" aria-label="Main menu">
-      <div class="location"><i></i>Harbour Island <b>/</b> London</div>
       <h2><img class="wordmark" src="/src/graphics/opening/crossroads.svg" alt="Crossroads"></h2>
       <nav aria-label="Game options">
         <button id="enter-city">
@@ -74,10 +64,10 @@
     </section>
     <section id="slots-menu" class="menu" hidden aria-label="Saved games">
       <button class="home-back">← Main menu</button>
-      <h2>Your saves</h2>
+      <h2>Saves</h2>
       <div id="slotList"></div>
-      <div class="backups"><button id="backupSave">Back up saves to a file</button><button id="restoreSave">Load a backup file</button><input type="file" id="backupFile" accept=".json,application/json" hidden></div>
-      <p class="hint">Saves live in this browser. A backup file keeps them safe if the browser is cleared, and moves them to another computer.</p>
+      <div class="backups"><button id="backupSave">Back up</button><button id="restoreSave">Restore</button><input type="file" id="backupFile" accept=".json,application/json" hidden></div>
+      <p class="hint" role="status"></p>
     </section>
     <section id="garage-menu" class="menu" hidden aria-label="Car selection">
       <button class="home-back">← Main menu</button>
@@ -86,79 +76,85 @@
         <div class="vehicle-heading" aria-live="polite">
           <span id="vehicle-state"></span>
           <strong id="vehicle-name"></strong>
-          <span id="vehicle-size"></span>
         </div>
         <div id="turntable" role="slider" aria-label="Rotate vehicle" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" tabindex="0"></div>
         <div class="rotate-car">
           <button aria-label="Rotate car left">←</button>
-          <span>Drag to rotate</span>
           <button aria-label="Rotate car right">→</button>
         </div>
       </div>
       <div class="pick" id="pickCar" role="group" aria-label="Your car or motorbike"></div>
       <div class="pick" id="pickPaint" role="group" aria-label="Colour"></div>
       <button id="play"><b>Enter the city</b> <span aria-hidden="true">→</span></button>
-      <p id="owned" hidden>Buy cars and change colours at a garage.</p>
-      <p id="saved" hidden><span></span></p>
     </section>
-    <section id="guide" hidden aria-label="Controls">
+    <section id="guide" class="controls" hidden aria-label="Controls">
       <button class="home-back">← Main menu</button>
       <h2>Controls</h2>
       <dl class="by-keys">
-        <div><dt>Walk or drive</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
+        <div><dt>Move</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
         <div><dt>Look around</dt><dd>Mouse</dd></div>
-        <div><dt>Run on foot</dt><dd><kbd>Shift</kbd></dd></div>
-        <div><dt>Enter, exit or interact</dt><dd><kbd>E</kbd></dd></div>
+        <div><dt>Run</dt><dd><kbd>Shift</kbd></dd></div>
+        <div><dt>Use, get in, get out</dt><dd><kbd>E</kbd></dd></div>
         <div><dt>Handbrake</dt><dd><kbd>Space</kbd></dd></div>
-        <div><dt>Change camera</dt><dd><kbd>C</kbd></dd></div>
-        <div><dt>Map and directions</dt><dd><kbd>Tab</kbd></dd></div>
-        <div><dt>Job board: find work</dt><dd><kbd>J</kbd></dd></div>
-        <div><dt>Tow truck or roadside help</dt><dd><kbd>T</kbd></dd></div>
+        <div><dt>Camera</dt><dd><kbd>C</kbd></dd></div>
+        <div><dt>Map</dt><dd><kbd>Tab</kbd></dd></div>
+        <div><dt>Jobs</dt><dd><kbd>J</kbd></dd></div>
+        <div><dt>Call for help</dt><dd><kbd>T</kbd></dd></div>
         <div><dt>Horn, indicators</dt><dd><kbd>H</kbd> <kbd>Q</kbd> <kbd>R</kbd></dd></div>
-        <div><dt>Pause and settings</dt><dd><kbd>Esc</kbd></dd></div>
+        <div><dt>Pause</dt><dd><kbd>Esc</kbd></dd></div>
       </dl>
       <dl class="by-touch">
-        <div><dt>Walk or steer</dt><dd>Left thumb: stick</dd></div>
-        <div><dt>Look around</dt><dd>Drag anywhere else</dd></div>
+        <div><dt>Move</dt><dd>Left thumb</dd></div>
+        <div><dt>Look around</dt><dd>Drag the screen</dd></div>
         <div><dt>Drive</dt><dd>Gas and Brake</dd></div>
-        <div><dt>Get in, fill up, call for help</dt><dd>Tap the hint</dd></div>
+        <div><dt>Get in, fill up, get help</dt><dd>Tap the hint</dd></div>
         <div><dt>Get out</dt><dd>Exit</dd></div>
         <div><dt>Find work</dt><dd>Jobs</dd></div>
-        <div><dt>Pause and settings</dt><dd>II</dd></div>
+        <div><dt>Pause</dt><dd>II</dd></div>
       </dl>
     </section>
-    <div class="menu-hints" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Select</div>
   </div>
 </div>
 <div id="game" hidden>
   <canvas id="map" width="360" height="360"></canvas>
-  <div id="dash"><strong id="kmh"></strong><div id="fuel" hidden><i></i></div><span id="cash"></span></div>
+  <div id="dash"><strong id="kmh"></strong><div id="fuel" class="gauge" hidden><svg viewBox="0 0 16 16" aria-label="Fuel"><path d="M1 15V2q0-1 1-1h6q1 0 1 1v6h1q1.500 0 1.500 1.500V12q0 .8.7.8t.7-.8V6L11 3.500 12 2.500l2.600 2.700q.4.4.4 1V12q0 2.300-2.200 2.300T10.500 12V9.500H9V15ZM2.800 3v3.500h4.400V3Z"/></svg><u><i></i></u></div><div id="health" class="gauge" hidden><svg viewBox="0 0 16 16" aria-label="Condition"><path d="M15 4.200 12.300 7 9 6.500 8.800 3.500 11.600.8Q8.300-.4 6.200 1.800T5.300 6.600L.9 11q-1 1.600.3 3t3.300.5l4.500-4.600q2.800.8 4.900-1.100T15 4.200Z"/></svg><u><i></i></u></div><span id="cash"></span></div>
   <p id="prompt" hidden></p>
   <p id="news" hidden role="status"></p>
   <p id="lesson" hidden role="status"></p>
-  <div id="keys"></div>
   <div id="pin" class="pin" hidden></div>
   <div id="pinGarage" class="pin" hidden></div>
   <div id="pinFuel" class="pin" hidden></div>
-  <div id="shop" hidden><h3 id="shopName"></h3><div id="goods"></div><p>1, 2 or 3 to buy · E to leave the counter</p></div>
+  <div id="shop" hidden><h3 id="shopName"></h3><div id="goods"></div><p></p></div>
 </div>
 <div id="bubbles"></div>
-<div id="pause" hidden><div class="menu"><h2>Paused</h2><p id="sofar"></p>
-  <div id="pauseMain"><button id="resume">Keep playing</button><button id="carHome">Bring my car back</button><button id="meHome">Take me back to my car</button><button id="skipLessons" hidden>Skip the beginner's guide</button><button id="openSettings">Settings</button><button id="openRestart">Restart or switch save</button><button id="quit">Stop playing, watch the city</button></div>
+<div id="pause" hidden><div class="menu">
+  <h2 id="pauseTitle">Paused</h2><p id="sofar"></p>
+  <div id="pauseMain">
+    <button id="resume">Resume</button>
+    <button id="openSettings">Settings</button>
+    <button id="openControls">Controls</button>
+    <button id="meHome">Go to my vehicle</button>
+    <button id="carHome">Bring vehicle to the start</button>
+    <button id="skipLessons" hidden>Skip the guide</button>
+    <button id="openRestart">Restart or switch save</button>
+    <button id="quit">Main menu</button>
+  </div>
   <div id="settings" hidden>
     <div class="set"><span>Sound</span><button id="setSound" aria-pressed="true">On</button></div>
     <label class="set"><span>Volume</span><input type="range" id="setVolume" min="1" max="100"></label>
-    <label class="set"><span>Look speed</span><input type="range" id="setLook" min="0.3" max="2.5" step="0.05"><output id="setLookV"></output></label>
-    <label class="set"><span>Invert looking up and down</span><input type="checkbox" id="setInvert"></label>
-    <div class="set"><span>Graphics</span><div id="setQuality" role="group" aria-label="Graphics"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div>
-    <p class="hint" id="qualityHint"></p>
-    <button class="back">Back</button>
+    <label class="set"><span>Look speed</span><output id="setLookV"></output><input type="range" id="setLook" min="0.3" max="2.5" step="0.05"></label>
+    <label class="set"><span>Invert look</span><input type="checkbox" id="setInvert"></label>
+    <label class="set"><span>Time</span><output id="setHourV"></output><input type="range" id="setHour" min="0" max="23.9" step="0.1"></label>
+    <label class="set"><span>Rain</span><input type="checkbox" id="setRain"></label>
+    <div class="set wide"><span>Graphics</span><div id="setQuality" role="group" aria-label="Graphics"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div>
+    <button class="back">← Back</button>
   </div>
+  <div id="controls" class="controls" hidden><div id="controlsList"></div><button class="back">← Back</button></div>
   <div id="restart" hidden>
     <p id="restartWhat"></p>
     <button id="restartSave">Start this save over</button>
     <button id="switchSave">Switch to another save</button>
-    <button class="back">Back</button>
+    <button class="back">← Back</button>
   </div>
 </div></div>
 <div id="soundbar" role="group" aria-label="London street sounds">

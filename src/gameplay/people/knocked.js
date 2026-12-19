@@ -7,7 +7,7 @@ import { thud } from '../sound/effects.js';
 import { ouch } from '../traffic/loose.js';
 import { say } from '../ui/talk.js';
 
-function pavement(x, z) { // the nearest bit of pavement
+export function pavement(x, z) { // the nearest bit of pavement
   for (let r = 0; r < 14; r += .6) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, X = x + r * Math.cos(a), Z = z + r * Math.sin(a), d = roadDistance(X, Z); if (d > HALF + .9 && d < SIDE - .6) return { x: X, z: Z }; }
   return { x, z };
 }

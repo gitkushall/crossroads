@@ -1,0 +1,59 @@
+/* On screen while playing: map and speed bottom left, one line of help, one hint, and the side panel for shops and jobs. */
+#game {position:fixed;inset:0;pointer-events:none}
+#map {position:absolute;left:18px;bottom:18px;width:164px;height:164px;border-radius:50%;box-shadow:0 0 0 3px #0c1425e0}
+#dash {position:absolute;left:200px;bottom:24px;text-shadow:0 1px 6px #0009}
+#kmh {display:block;font-weight:600;font-size:15px;line-height:1;font-variant-numeric:tabular-nums}
+#kmh b {font-size:44px;font-weight:800;font-style:italic;letter-spacing:-.03em}
+#cash {font-weight:800;font-size:19px}
+.gauge {display:flex;align-items:center;gap:7px;margin:5px 0}
+.gauge svg {width:14px;height:14px;fill:var(--ink);filter:drop-shadow(0 1px 2px #0009)}
+.gauge u {display:block;width:112px;height:6px;border-radius:3px;background:#0c1425b0;overflow:hidden}
+.gauge i {display:block;height:100%;width:100%;border-radius:3px;background:var(--ink);transition:width .3s}
+.gauge.low i {background:var(--stop)}
+.gauge.low svg {fill:var(--stop);animation:low 1s steps(2) infinite}
+@keyframes low {50% {opacity:.35}}
+
+#prompt,#news,#lesson {position:absolute;left:50%;transform:translateX(-50%);margin:0;width:max-content;max-width:min(560px,calc(100vw - 24px));background:var(--panel);border-radius:8px;text-align:center;font-weight:600}
+#prompt {bottom:76px;padding:10px 18px;font-size:17px}
+#prompt kbd {margin-right:5px;background:var(--hot);border-color:var(--hot);color:var(--on-hot);font-weight:800}
+#news {top:20px;z-index:5;padding:11px 20px;font-size:16px}
+#lesson {top:20px;padding:10px 20px 13px;font-size:16px;overflow:hidden}
+#lesson i {position:absolute;left:0;bottom:0;height:3px;background:var(--hot);transition:width .4s}
+#news:not([hidden])~#lesson {visibility:hidden}
+
+.pin {position:absolute;left:0;top:0;background:#12805f;color:#fff;font-weight:800;font-size:14px;padding:7px 13px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 10px #0006}
+.pin::after {content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#12805f}
+#pinGarage {background:#c04a1c}
+#pinGarage::after {border-top-color:#c04a1c}
+#pinFuel {background:#96660a}
+#pinFuel::after {border-top-color:#96660a}
+
+#shop {position:absolute;z-index:4;right:18px;top:50%;transform:translateY(-50%);width:min(350px,calc(100vw - 32px));max-height:calc(100dvh - 150px);overflow:auto;padding:20px;background:#0c1425f5;border:1px solid var(--line);border-radius:9px;pointer-events:auto}
+#shop h3 {margin:0 0 12px;font-size:26px;font-weight:800;letter-spacing:-.03em}
+#shop p {margin:12px 0 0;font-size:13px;color:var(--dim)}
+#goods button {display:flex;align-items:center;gap:12px;width:100%;min-height:46px;margin-bottom:6px;padding:6px 14px 6px 10px;border:1px solid transparent;border-radius:6px;background:var(--soft);color:var(--ink);font-weight:700;font-size:15.5px;line-height:1.25;text-align:left;cursor:pointer}
+#goods button:hover {border-color:var(--hot)}
+#goods span {flex:1}
+#goods small {display:block;color:var(--dim);font-weight:400;font-size:13px}
+#goods em {font-style:normal;font-weight:700;font-size:13px;color:var(--dim);white-space:nowrap}
+#goods em.price {color:var(--hot);font-weight:800;font-size:15px}
+
+@media(min-width:721px) {#game:has(#shop:not([hidden])) :is(#news,#lesson) {left:18px;transform:none;max-width:calc(100vw - 440px);text-align:left}}
+@media(max-width:720px),(max-height:560px) {
+  #map {width:112px;height:112px;left:10px;bottom:10px}
+  #dash {left:134px;bottom:14px}
+  #kmh b {font-size:30px}
+  #cash {font-size:16px}
+  .gauge {margin:3px 0}
+  #prompt {bottom:132px;font-size:15px}
+  #news,#lesson {top:10px;font-size:14px;padding:8px 14px 9px}
+  .pin {font-size:13px;padding:5px 10px}
+  #shop {right:10px;padding:14px;max-height:calc(100dvh - 20px)}
+  #shop h3 {font-size:20px;margin-bottom:8px}
+  #shop p {margin-top:8px}
+  #goods button {min-height:38px;font-size:14px;margin-bottom:4px}
+}
+@media(max-height:560px) and (min-width:721px) {#prompt {bottom:20px}}
+@media(max-width:528px) {#news,#lesson {max-width:calc(100vw - 130px)}}
+body:has(#chart-toggle[aria-expanded=true]) #game {visibility:hidden}
+@media(max-height:560px) {body:has(#shop:not([hidden])) #soundbar {display:none}}

@@ -30,7 +30,7 @@ function begin(P, into, on) {
   const me = P.me; B = { P, me, c: P.car, into, t: 0, rate: 1, walk: null, walked: 0, move: me.move, on, half: false }; me.move = () => {};
   me.vx = me.vz = 0; me.seat = { car: P.car, u: into ? 0 : 1, reach: 0, grab: 'out' };
 }
-export function startIn(P, on) { const path = roomForDoor(P.car) && pathTo(P.car, P.me); if (!path) return false; begin(P, true, on); B.walk = path; return true; }
+export function startIn(P, on) { P.car.fell = false; const path = roomForDoor(P.car) && pathTo(P.car, P.me); if (!path) return false; begin(P, true, on); B.walk = path; return true; }
 export function startOut(P, on) { if (!roomForDoor(P.car)) return false; begin(P, false, on); place(spots(P.car).gap, 0, 0); B.me.h = B.me.face; return true; }
 export const hurry = () => { if (B) B.rate = 2.6; };
 export function finish() { for (let i = 0; B && i < 900; i++) stepBoarding(1 / 30); }

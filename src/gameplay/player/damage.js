@@ -15,7 +15,7 @@ export function dent(c, px, pz, nx, nz, speed) { // px, pz: where, from the midd
 }
 export const power = c => c.hurt >= 1 ? 0 : 1 - .6 * clamp(((c.hurt || 0) - .25) / .75, 0, 1); // what is left of the engine
 export const repairCost = c => c.hurt ? Math.ceil(4 + c.hurt * DAMAGE.repair) : 0;
-export function mend(c) { c.hurt = 0; c.pull = 0; c.dents = []; c.dentId = (c.dentId || 0) + 1; }
+export function mend(c) { c.fell = false; c.hurt = 0; c.pull = 0; c.dents = []; c.dentId = (c.dentId || 0) + 1; }
 export function restore(c, was) { // exactly the car that was put away
   if (!was) return; if (was.fuel != null) c.fuel = Math.min(was.fuel, 30); if (was.dents && was.dents.length) Object.assign(c, { hurt: was.hurt, pull: was.pull || 0, dents: was.dents.map(d => ({ ...d })), dentId: 1 }); else battered(c, was.hurt);
 }

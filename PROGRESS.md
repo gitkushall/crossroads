@@ -94,7 +94,18 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 ## Motorbike in free roam (19 Dec)
 - [x] Everybody owns one: choose it in the menu or swap at any garage; older saves get it too
 - [x] Getting on and off, leaning into bends, a foot down at stops, helmet, rider's view; `tests/bike.mjs`
-- [ ] Ideas: falling off in a hard crash, a passenger on the back, bikes in traffic
+- [x] A hard crash throws you off; the bike lies on its side until you get back on
+- [ ] Ideas: a passenger on the back, bikes in traffic
+
+## Cleaner interface (19 Dec)
+- [x] One palette for menus and game; styles split by screen in `src/styles/`
+- [x] Cut: key hints on the dash, map button with keys, subtitles, explanations, signal timers and counters
+- [x] Speed, fuel and money by the map; a condition bar only when damaged
+- [x] Pause menu: Controls page, time of day and rain in Settings, Main menu goes to the title
+
+## Lock-ups found and fixed (19 Dec, `tests/stuck.mjs`)
+- [x] A left-turner that rolled past the line at amber waited in the main junction for good, and the whole centre queued behind it
+- [x] Hit at a side junction, the ambulance left you standing in the other road
 
 ## Next phases (not started)
 - [ ] Phase 2: traffic and people: driving behaviour, daily routines, talking to people and using objects

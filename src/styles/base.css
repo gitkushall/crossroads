@@ -1,0 +1,63 @@
+/* Colours, type and the pieces every screen shares. One palette: night blue, cream, orange; green only for "good". */
+:root {
+  color-scheme:dark;
+  --panel:#0c1425e8; --ink:#fff5df; --dim:#b4bfd0; --line:#ffffff26; --soft:#ffffff12;
+  --hot:#ff7a48; --on-hot:#17100d; --go:#45dcb4; --stop:#ff5244;
+}
+* {box-sizing:border-box;min-width:0}
+[hidden] {display:none!important}
+html,body {margin:0;height:100%;background:#0b1020;color:var(--ink);font:15px/1.4 Overpass,system-ui,sans-serif;overflow:hidden}
+canvas {display:block;width:100vw;height:100vh;touch-action:none;cursor:grab}
+canvas:active {cursor:grabbing}
+button {font-family:inherit}
+button:focus-visible,input:focus-visible {outline:2px solid var(--ink);outline-offset:2px}
+input[type=range] {width:100%;accent-color:var(--hot);height:20px;margin:0}
+kbd {font:700 12px/1 Overpass,system-ui,sans-serif;border:1px solid #ffffff52;border-radius:5px;padding:4px 7px 3px}
+
+#fade {position:fixed;inset:0;z-index:8;background:#000;opacity:0;pointer-events:none;transition:opacity .22s}
+#flash {position:fixed;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none}
+#flash.go {animation:flash .45s ease-out}
+@keyframes flash {0% {opacity:.9} 100% {opacity:0}}
+#load {position:fixed;inset:0;display:grid;place-items:center}
+#start,#pause {position:fixed;inset:0;z-index:5;overflow:auto;overscroll-behavior:contain}
+
+/* the sound button: a bare icon everywhere, with its slider only while watching the city */
+#soundbar {position:fixed;top:14px;right:14px;z-index:6;display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+#sound {display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer}
+#sound:hover {background:var(--soft)}
+#sound span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sound[aria-pressed=true] svg {color:var(--hot)}
+#sound[aria-pressed=true] .muted,#sound[aria-pressed=false] .waves {display:none}
+#volume {width:94px;margin:0 14px 0 4px;cursor:pointer}
+body:is(.playing,.racing,.riding) #volume,body:has(#start:not([hidden])) #volume,body.paused #soundbar {display:none}
+
+/* words over somebody's head */
+.say {position:fixed;left:0;top:0;background:#fff;color:#16181a;font-weight:800;font-size:15px;padding:7px 12px;border-radius:12px;white-space:nowrap;pointer-events:none}
+.say::after {content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+
+/* a save and its buttons */
+.menu {width:min(560px,calc(100vw - 32px))}
+#slotList {display:grid;gap:10px;margin:6px 0 16px}
+.slot {display:grid;grid-template-columns:1fr auto auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:#141e31ed}
+.slot.last {border-color:var(--hot)}
+.slot strong {font-size:17px}
+.slot span {grid-column:1;grid-row:2;color:var(--dim);font-size:13.5px}
+.slot :is(.go,.del) {grid-row:1/3;min-height:40px;border-radius:5px;cursor:pointer}
+.slot .go {grid-column:2;padding:0 16px;border:0;background:var(--hot);color:var(--on-hot);font-weight:800;font-size:15px}
+.slot.empty .go {background:#24324a;color:var(--ink)}
+.slot .del {grid-column:3;padding:0 12px;border:1px solid var(--line);background:none;color:var(--dim);font-weight:600;font-size:13px}
+.slot .del[data-sure] {color:#fff;background:var(--stop);border-color:var(--stop)}
+.backups {display:flex;gap:18px}
+.backups button {min-height:38px;padding:0;border:0;background:none;color:var(--dim);font-weight:600;font-size:14px;cursor:pointer}
+.backups button:hover {color:var(--hot)}
+.menu .hint {margin:8px 0 0;color:var(--dim);font-size:14px}
+.menu .hint:empty {display:none}
+
+/* which key does what: on the title screen and in the pause menu */
+.controls dl {margin:0}
+.controls dl div {border-top:1px solid #ffffff24;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:clamp(28px,3.8vh,44px);font-weight:600}
+.controls dd {margin:0;text-align:right;color:var(--dim);white-space:nowrap}
+.controls kbd {color:var(--ink)}
+.by-touch {display:none}
+body.touch .by-touch {display:block}
+body.touch .by-keys {display:none}

@@ -21,7 +21,7 @@ pad.innerHTML = `
   <button class="tb drive small" data-k="horn">Horn</button>
   <button class="tb drive small exit" data-k="use">Exit</button>
   <div id="tops"><button class="tb small" data-k="view">View</button><button class="tb small" data-k="job">Jobs</button><button class="tb small" data-k="pause" aria-label="Pause">II</button></div>
-  <div id="turn"><b>Turn your phone sideways</b><span>Crossroads plays in landscape.</span></div>`;
+  <div id="turn"><b>Turn your phone sideways</b></div>`;
 document.body.append(pad);
 
 function useTouch() {

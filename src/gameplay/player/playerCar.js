@@ -30,7 +30,7 @@ export function drive(c, dt, driver) { // driver: true for the keyboard, { gas, 
   controls(c, D, want, dt); roll(c, D, want, dt, live); solve(c); if (driver === true) burn(c, dt, want.gas);
   c.v = c.vx * Math.cos(c.h) + c.vz * Math.sin(c.h); c.a = (c.v - v0) / dt; c.ax = (c.ax || 0) + (Math.max(-12, Math.min(12, c.a)) - (c.ax || 0)) * Math.min(1, dt * 14);
   place(c); const bump = ride(c, dt); if (bump > .5 && Math.abs(c.v) > 4 && !(c.kerbT > 0)) { c.kerbT = .25; c.jolt = Math.max(c.jolt || 0, Math.min(.25, Math.abs(c.v) * .012)); if (driver === true) thud(.12, c.cx, c.cz); } c.kerbT = Math.max(0, (c.kerbT || 0) - dt);
-  if (bike) { c.foot = clamp((c.foot ?? 1) + (Math.abs(c.v) < 1.4 ? 3.5 : -3.5) * dt, 0, 1); bank(c, h0, dt, -(driver ? .07 : .16) * c.foot); } // standing still it rests on the rider's left foot, or on its stand
+  if (bike) { c.foot = clamp((c.foot ?? 1) + (Math.abs(c.v) < 1.4 ? 3.5 : -3.5) * dt, 0, 1); bank(c, h0, dt, c.fell ? 1.25 * c.fell : -(driver ? .07 : .16) * c.foot); } // standing still it rests on the rider's left foot, or on its stand
   if (c.sign && Math.abs(c.wheel) > .2) c.signed = true; else if (c.signed && Math.abs(c.wheel) < .04) { c.sign = 0; c.signed = false; } // indicators cancel after the turn
 }
 export const flip = h => Math.atan2(Math.sin(h + PI), Math.cos(h + PI));

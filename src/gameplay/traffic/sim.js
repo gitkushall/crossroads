@@ -230,7 +230,7 @@ export function stepCars(dt) {
       if (c.lane === 0 && dist > -.3 && (c.v < 1 || c.v * c.v / (2 * Math.max(dist, .1)) < 3)) for (const o of cars)
         if (o !== c && o.k === c.k && o.route === 'L' && o.s > P.stopS + .3 && o.s - o.L < P.boxS + 5 && (!o.committed || o.v < 3)) { queue = true; break; }
       if (c.stopDec === 'stop' || c.stopDec === 'hold' || noRoom || queue) { const g = dist - .6 + c.s0; if (g < gap) { gap = g; vl = 0; } }
-    } else if (!c.counted) { c.counted = true; state.thru++; }
+    } else { if (c.stopDec !== 'go') c.stopDec = null; /* too late to stop: a left-turner that kept waiting here blocked the junction for good */ if (!c.counted) { c.counted = true; state.thru++; } }
     if (!c.on) {
     if (c.route === 'S' && c.s < P.boxS) { // give way to an oncoming left-turner already crossing
       const ok = (c.k + 2) % 4;

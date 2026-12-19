@@ -18,6 +18,11 @@ const town = WALLS.splice(0), put = v => Object.assign(c, { cx: 100, cz: 100, h:
 put(0); go(4, ['up']); check('quick off the line', c.v > 17, (c.v * 3.6).toFixed(0) + ' km/h after 4 s'); check('both feet up when rolling', c.foot === 0);
 put(16); go(1, ['right']); const right = c.roll; put(16); go(1, ['left']); check('it leans into the bend', right > .3 && c.roll < -.3, `${(right * 57.3).toFixed(0)}° right, ${(-c.roll * 57.3).toFixed(0)}° left`);
 put(20); go(2.2, []); check('and stands up again on the straight', Math.abs(c.roll) < .03); put(15); go(4, ['space']); check('it stops and stays', Math.abs(c.v) < .01); WALLS.push(...town);
+// falling off: a hard crash throws you, a small bump does not
+const crash = v => { put(v); WALLS.push([110, 90, 114, 110]); const t = until(() => P.mode === 'walk', 2.5); WALLS.pop(); return t; };
+crash(5); check('a small bump keeps you in the saddle', P.mode === 'drive' && !P.me.down);
+crash(17); check('a hard crash throws you off', P.mode === 'walk' && P.me.down && peds.includes(P.me) && !state.rider && c.fell); check('     you land clear of the wall', P.me.x < 110); check('     and get up by yourself', until(() => !P.me.down, 5) < 3.5 && !state.ride.inside);
+[P.me.x, P.me.z] = toWorld(c, -.3, -1.2); run(.2); use(); until(() => P.mode === 'drive' && !P.busy); check('     then ride on', P.mode === 'drive' && !c.fell);
 // garage, money and saves
 Object.assign(c, { v: 0, vx: 0, vz: 0, hurt: .4, dents: [] }); P.money = 200; let menu = garageMenu(P, () => {}, () => {}); check('the garage speaks of a bike', menu.some(m => m[0].startsWith('Repair the bike')));
 menu.find(m => m[0] === 'Buy: Hatchback')[2](); check('a car can be bought with the bike kept', P.car.type === 'hatch' && P.cars.bike && P.cars.bike.hurt === .4); P.save(); game.quit();

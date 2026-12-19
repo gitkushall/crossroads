@@ -29,7 +29,7 @@ export const WALK = { walk: 1.65, run: 5.2, turn: 10, radius: .27,
   speedUp: 8.5, slowDown: 13, // m/s²: a body has weight, it does not start or stop at once
   back: .65, side: .85 };     // walking backwards and sideways is slower
 export const LOOK = { mouse: .0023 };
-export const HIT = { knockdown: 2.4 }; // car speed towards you (m/s) that knocks you over
+export const HIT = { knockdown: 2.4, thrown: 7 }; // m/s: a car coming at you that knocks you over; speed lost at once that throws you off the bike
 export const START_MONEY = 60;
 export { QUAY as EDGE } from '../../shared/island.js';               // where the city ends
 export const DAMAGE = {

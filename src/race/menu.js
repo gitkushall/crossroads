@@ -37,14 +37,14 @@ export function installModes(show) {
   const modes=document.createElement('section');
   modes.id='modes'; modes.hidden=true;
   modes.innerHTML=`<button class="home-back">← Main menu</button>
-    <h2>Choose a mode</h2>
-    <button id="roam" class="mode-choice">${city}<span><b>Free Roam</b>Explore on foot or by car</span><i>→</i></button>
-    <button id="race" class="mode-choice">${flag}<span><b>Race</b>Compete on closed city streets</span><i>→</i></button>
-    <button id="challenges" class="mode-choice">${trophy}<span><b>Challenges</b>Earn cash with car and bike skills</span><i>→</i></button>`;
+    <h2>Play</h2>
+    <button id="roam" class="mode-choice">${city}<span><b>Free Roam</b></span><i>→</i></button>
+    <button id="race" class="mode-choice">${flag}<span><b>Race</b></span><i>→</i></button>
+    <button id="challenges" class="mode-choice">${trophy}<span><b>Challenges</b></span><i>→</i></button>`;
   garage.before(modes);
   const setup=document.createElement('div');
   setup.id='race-setup'; setup.hidden=true;
-  setup.innerHTML=`<h2>Race setup</h2>
+  setup.innerHTML=`<h2>Race</h2>
     <div id="race-models" class="pick" role="group" aria-label="Race vehicle"></div>
     <div class="track-card">
       <button aria-label="Previous circuit">‹</button>
@@ -62,7 +62,7 @@ export function installModes(show) {
     const [type,name,paint]=models[i];
     bay.dataset.type=type; bay.dataset.paint=paint;
     get('vehicle-name').textContent=name;
-    get('vehicle-state').textContent=type==='bike' ? 'Motorbike race' : type==='bus' ? 'Bus race' : 'Car race';
+    get('vehicle-state').textContent='';
     [...get('race-models').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
   }
   models.forEach(([,name],i)=>{
@@ -103,11 +103,11 @@ export function installModes(show) {
     show(slots,slots.querySelector('.slot.last .go') || slots.querySelector('.slot .go'));
   };
   const slotsBack=slots.querySelector('.home-back');
-  slotsBack.textContent='← Game modes';
+  slotsBack.textContent='← Back';
   slotsBack.onclick=openModes;
   document.addEventListener('toslots',toSlots);
   document.addEventListener('slotchosen',()=>{
-    back.textContent='← Saved games';
+    back.textContent='← Saves';
     back.onclick=toSlots;
     show(garage,get('pickCar').querySelector('[aria-pressed="true"]'));
   });
@@ -119,7 +119,7 @@ export function installModes(show) {
       Object.assign(bay.dataset,{type,paint});
       get('vehicle-name').textContent=name; get('vehicle-state').textContent=info;
     };
-    back.textContent='← Game modes';
+    back.textContent='← Back';
     back.onclick=openModes;
     garage.classList.add(config);
     panel.hidden=false;

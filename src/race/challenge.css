@@ -91,14 +91,11 @@
   #start #garage-menu.challenge-config .home-back {min-height:27px}
   #start:has(#garage-menu.challenge-config) .title-stage {padding:6px 4vw}
   #start #garage-menu.challenge-config {margin:0;width:45vw}
-  #start #garage-menu.challenge-config #vehicle-size {display:none}
   #start #modes .mode-choice {margin:4px 0;padding:7px 16px}
 }
 
 @media(max-height:540px) and (orientation:landscape) {
   body:has(#start:not([hidden]) #garage-menu:not([hidden])) #soundbar {top:8px;right:10px}
-  body:has(#start:not([hidden]) #garage-menu:not([hidden])) #soundbar :is(span,#volume) {display:none}
-  body:has(#start:not([hidden]) #garage-menu:not([hidden])) #sound {width:42px;padding:0;justify-content:center}
   #start #garage-menu.challenge-config .vehicle-heading {gap:0}
   #start #garage-menu.challenge-config #vehicle-state {font-size:10px}
   #start #garage-menu.challenge-config #vehicle-name {font-size:24px}
@@ -112,7 +109,6 @@
   #race-ui #race-cue {top:8px}
   #race-ui #course-map {top:63px}
   #race-ui #race-speed {left:8px;right:auto;top:155px;bottom:auto;transform:none;width:86px;text-align:center}
-  body.racing #soundbar :is(#volume,span) {display:none}
 }
 #brief .prize {display:flex;align-items:center;justify-content:space-between;gap:6px}
 #prize-slot {color:var(--cream);background:#1b2942;border:1px solid #ffffff36;border-radius:5px;font:700 14px Overpass,system-ui,sans-serif;padding:6px;cursor:pointer}

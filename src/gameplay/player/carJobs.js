@@ -10,7 +10,7 @@ const beside = (c, at) => Math.abs(c.v) < .4 && Math.hypot(c.cx - at.x, c.cz - a
 
 // ---- courier: three parcels, three stops
 export const courier = {
-  id: 'courier', title: 'Courier run', blurb: 'drop three parcels at the kerb', car: true,
+  id: 'courier', title: 'Courier run', blurb: 'Drop off three parcels', car: true,
   start(P) {
     const stops = []; let from = { x: P.car.cx, z: P.car.cz }, length = 0;
     for (let n = 0; n < 40 && stops.length < 3; n++) { const at = kerb(null, from, 50, 150); if (!at) return null; if (stops.some(s => far(s, at) < 40)) continue; length += far(from, at); stops.push(at); from = at; }
@@ -44,7 +44,7 @@ function route(c) {
 }
 const MEDALS = [['gold', 45], ['silver', 28], ['bronze', 15]];
 export const race = {
-  id: 'race', title: 'Time trial', blurb: 'race through checkpoints against the clock', car: true,
+  id: 'race', title: 'Time trial', blurb: 'Checkpoints against the clock', car: true,
   start(P) {
     const c = P.car; let cps = null, length = 0;
     for (let n = 0; n < 40 && !cps; n++) [cps, length] = route(c); // a random route can run into a dead end: draw another
