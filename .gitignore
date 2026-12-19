@@ -4,3 +4,4 @@ dist
 tests/out
 play
 play.new
+tests/out-*
