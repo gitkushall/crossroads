@@ -278,7 +278,7 @@ body:has(#start:not([hidden])) :is(#ride,#bubbles) {visibility:hidden}
 #guide dd {font-size:.92em;color:#e1e9f7;text-align:right}
 #guide dl {min-height:clamp(360px,54vh,513px)}
 @media(orientation:landscape) and (min-height:661px) and (max-height:760px) {
-  #guide dl div {min-height:5.6vh}
+  #guide dl div {min-height:4.58vh}
   #guide dl {min-height:50.4vh}
 }
 #start:has(#guide:not([hidden])) .title-stage {padding-block:24px}

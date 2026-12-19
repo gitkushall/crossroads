@@ -125,6 +125,9 @@ export function front() {
 // city bindings as the source of the keyboard guide.
 export function prepareGuide() {
   const guide=get('guide'), list=guide.querySelector('dl');
+  // The tabbed guide renders the active input type into one shared list.
+  guide.querySelector('dl.by-touch')?.remove();
+  list.classList.remove('by-keys');
   const original=[...list.children];
   const tabs=document.createElement('div');
   tabs.className='presets';
@@ -138,22 +141,23 @@ export function prepareGuide() {
     row.innerHTML='<dt>'+icon(shape)+label+'</dt><dd>'+(keys?keycaps:value)+'</dd>';
     return row;
   });
-  const icons=['pad','sensitivity','run','interact','brake','camera','map','bag','pause','music','skip','sound','folder'];
+  const icons=['pad','sensitivity','run','interact','brake','camera','map','bag','reset','sound','pause','music','skip','sound','folder'];
   original.forEach((row,i)=>{
     const term=row.querySelector('dt');
     if(i===7) term.textContent='Job board';
     if(icons[i]) term.insertAdjacentHTML('afterbegin',icon(icons[i]));
   });
-  const keyboard=[original.slice(0,9),rows([
+  const keyboard=[original.slice(0,11),rows([
     ['pad','Steer','A D'],['go','Accelerate','W'],['brake','Brake or reverse','S'],
     ['brake','Handbrake or rear brake','Space'],['reset','Reset vehicle','R'],
     ['camera','Change camera','C'],['pause','Pause','Esc']
-  ],true),original.slice(9)];
+  ],true),original.slice(11)];
   const touch=[rows([
     ['pad','Walk or steer','Left stick'],['sensitivity','Look around','Swipe'],
     ['run','Run on foot','Hold Run'],['interact','Enter or interact','Use'],
     ['go','Accelerate','Gas'],['brake','Stop or reverse','Brake'],
-    ['camera','Camera','View'],['map','Directions','Map'],['bag','Job board','Jobs']
+    ['camera','Camera','View'],['map','Directions','Map'],['bag','Job board','Jobs'],
+    ['reset','Roadside help','Tap the hint']
   ]),rows([
     ['pad','Steer','‹  ›'],['go','Accelerate','Gas'],['brake','Brake or reverse','Brake'],
     ['brake','Drift','Hand / rear brake'],['reset','Reset vehicle','Reset'],
