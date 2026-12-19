@@ -3,13 +3,13 @@
 import { clamp, rnd } from '../../shared/layout.js';
 import { DAMAGE } from './settings.js';
 
-export const MASS = { hatch: 1.1, sedan: 1.4, taxi: 1.5, suv: 1.9, pickup: 2, van: 2.3, truck: 8, bus: 11 }; // tonnes
+export const MASS = { bike: .27, hatch: 1.1, sedan: 1.4, taxi: 1.5, suv: 1.9, pickup: 2, van: 2.3, truck: 8, bus: 11 }; // tonnes
 export function dent(c, px, pz, nx, nz, speed) { // px, pz: where, from the middle of the car; nx, nz: the way it was pushed; speed of the blow in m/s
   if (speed < DAMAGE.from || c.service) return 0;
   const ch = Math.cos(c.h), sh = Math.sin(c.h), tough = MASS[c.type] > 5 ? .3 : 1, hard = Math.pow(Math.min(1, (speed - DAMAGE.from) / DAMAGE.range), 1.15) * tough;
   const a = px * ch + pz * sh, b = -px * sh + pz * ch, na = nx * ch + nz * sh, nb = -nx * sh + nz * ch;
   c.hurt = Math.min(1, (c.hurt || 0) + hard * .75); c.pull = clamp((c.pull || 0) + Math.sign(b || 1) * hard * .05, -.07, .07); // bent wheels pull to one side
-  const same = (c.dents ||= []).find(d => Math.hypot(d.a - a, d.b - b) < .5), deep = clamp(.05 + hard * .62, .05, .55);
+  const same = (c.dents ||= []).find(d => Math.hypot(d.a - a, d.b - b) < .5), deep = clamp(.05 + hard * .62, .05, .55) * (c.type === 'bike' ? .3 : 1); // a bike is too thin to fold like a car
   if (same) same.deep = Math.min(.6, Math.max(deep, same.deep + deep * .4)); else if (c.dents.length < 12) c.dents.push({ a, b, na, nb, deep });
   c.dentId = (c.dentId || 0) + 1; return hard;
 }

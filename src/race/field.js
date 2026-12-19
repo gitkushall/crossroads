@@ -2,14 +2,12 @@ import { objective, advance } from './objectives.js';
 import { ground } from '../shared/ground.js';
 import { clamp } from '../shared/layout.js';
 import { DRIVE } from '../gameplay/player/settings.js';
-import { MASS } from '../gameplay/player/damage.js';
 import { state } from '../shared/state.js';
 import { gone } from '../gameplay/player/playerWalk.js';
 import { drive, freeCar } from '../gameplay/player/playerCar.js';
+import { bank } from '../gameplay/player/suspension.js';
 import { bodyMotion, place } from '../gameplay/traffic/sim.js';
 
-// The shared collision solver also needs the rider and bike's combined mass.
-MASS.bike=.27;
 export const models=[
   ['sedan','Saloon',0xf05a23], ['hatch','Hatchback',0x1c6bcf], ['suv','SUV',0x14604c],
   ['pickup','Pickup',0xa41a24], ['van','Van',0xe7e5d9], ['taxi','Taxi',0xf2c200],
@@ -106,15 +104,6 @@ function rival(race,r,dt) {
   bodyMotion(c,dt,h0);
   if(bike) bank(c,h0,dt);
   place(c);
-}
-
-function bank(c,h0,dt) {
-  // Balance centrifugal acceleration with gravity. Keep a little steering
-  // angle at slow speed and lean the rider progressively into faster turns.
-  const lateral=c.v*Math.atan2(Math.sin(c.h-h0),Math.cos(c.h-h0))/dt;
-  const target=clamp(Math.atan(lateral/9.81),-.76,.76);
-  c.bank=(c.bank||0)+(target-(c.bank||0))*Math.min(1,dt*7);
-  c.roll=c.bank;
 }
 
 function raceDrive(c,dt,controls) {

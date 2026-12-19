@@ -1,7 +1,7 @@
 // Walk to the driver's door, open it, sit down, pull it shut; and the same backwards.
 // Writes car.door (0 shut .. 1 open) and person.seat { car, u (0 standing .. 1 seated), reach, grab }; graphics does the rest.
 import { PI, smooth01 } from '../../shared/layout.js';
-import { cabinOf, toCar, toWorld } from '../../shared/cabinSpots.js';
+import { BIKE, cabinOf, toCar, toWorld } from '../../shared/cabinSpots.js';
 import { clearView3 } from '../camera/ride.js';
 import { stage } from '../camera/film.js';
 import { door, latch } from '../sound/effects.js';
@@ -9,10 +9,11 @@ import { touching } from './collide.js';
 
 let B = null;
 export const boarding = () => B;
-const spots = c => { const I = cabinOf(c.type); return { I, by: [I.rear - .3, -(I.half + .42)], gap: [I.ex - .02, -(I.half + .36)] }; };
+const onBike = c => c.type === 'bike';
+const spots = c => { if (onBike(c)) return { I: { ex: BIKE.hip[0] }, by: BIKE.by, gap: BIKE.gap }; const I = cabinOf(c.type); return { I, by: [I.rear - .3, -(I.half + .42)], gap: [I.ex - .02, -(I.half + .36)] }; };
 const free = (c, a, b, r = .22) => { let ok = true; const [x, z] = toWorld(c, a, b); touching(x, z, r, () => { ok = false; }, c); return ok; };
 export function roomForDoor(c) { // nothing in the way of the door, or of someone standing beside it?
-  if (!cabinOf(c.type)) return false; const { I, by, gap } = spots(c), l = I.front - I.rear;
+  if (onBike(c)) return free(c, ...BIKE.by); if (!cabinOf(c.type)) return false; const { I, by, gap } = spots(c), l = I.front - I.rear;
   return free(c, ...by) && free(c, ...gap) && free(c, I.front - l * .45, -(I.half + l * .9), .1);
 }
 function pathTo(c, me) { // round the car, never through it
@@ -47,6 +48,7 @@ function walk(dt) {
 export function stepBoarding(dt) {
   if (!B) return; dt *= B.rate; const { me, c, into } = B, { by, gap } = spots(c), s = me.seat;
   if (B.walk) { walk(dt); B.film = Math.min(1, (B.film || 0) + dt / 1.1); stage(() => shotOf(c), smooth01(0, 1, B.film)); return; }
+  if (onBike(c)) { mount(dt); return; }
   const was = B.t, t = B.t += dt, hit = at => was < at && t >= at;
   if (into) {
     if (hit(.38)) latch(c.cx, c.cz); if (hit(3.38)) door(c.cx, c.cz);
@@ -61,6 +63,17 @@ export function stepBoarding(dt) {
     s.grab = t < 1.6 ? 'in' : 'out'; s.reach = t < 1.6 ? span(t, .02, .28) * (1 - span(t, .6, .85)) : span(t, 2.3, 2.55) * (1 - span(t, 3.1, 3.35));
     place(blend(gap, by, span(t, 2, 2.55)), .35 + (PI / 2 - .35) * span(t, 2, 2.5), dt);
     if (hit(1.3)) { B.half = true; B.on.half(); } stage(() => shotOf(c), span(t, 0, 1) * (1 - span(t, 2.6, 3.5))); if (t >= 3.5) end();
+  }
+}
+const SWING = 1.35; // seconds to swing a leg over
+function mount(dt) { // take the handlebars, right leg over the back, sit; off again the same way
+  const { me, c, into } = B, { by, gap } = spots(c), t = B.t += dt, s = me.seat;
+  if (into) {
+    s.u = Math.min(1, Math.max(0, (t - .4) / SWING)); place(blend(by, gap, span(t, 0, .4)), PI / 2 * (1 - span(t, 0, .4)), dt); B.film = Math.min(1, (B.film || 0) + dt / 1.1);
+    if (!B.half && t > 1.35) { B.half = true; B.on.half(); } stage(() => shotOf(c), smooth01(0, 1, B.film) * (1 - span(t, 1.4, 2.2))); if (t >= 2.2) end();
+  } else {
+    s.u = 1 - Math.min(1, Math.max(0, t / SWING)); place(blend(gap, by, span(t, 1.35, 1.75)), -.9 * span(t, 1.35, 1.75), dt);
+    if (!B.half && t > .7) { B.half = true; B.on.half(); } stage(() => shotOf(c), span(t, 0, .6) * (1 - span(t, 1.2, 2))); if (t >= 2) end();
   }
 }
 function end() {

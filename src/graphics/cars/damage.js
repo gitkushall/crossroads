@@ -35,7 +35,7 @@ function bend(geo, dents, scrape, painted) {
   const s = smooth(g, .55); s.computeBoundingSphere(); return s;
 }
 function repaint(c) {
-  const m = c.m, parts = m.parts ||= m.grp.children.filter(o => o.isMesh && !o.userData.cabin).slice(0, 7).map(o => ({ o, geo: o.geometry, trim: o.userData.exterior && o.userData.exterior.trim }));
+  const m = c.m, parts = m.parts ||= m.grp.children.filter(o => o.isMesh && !o.userData.cabin).slice(0, c.type === 'bike' ? 6 : 7).map(o => ({ o, geo: o.geometry, trim: o.userData.exterior && o.userData.exterior.trim }));
   m.dentId = c.dentId; const dents = c.dents || [];
   parts.forEach((p, i) => {
     if (p.made) { p.made.dispose(); p.made = null; } const ext = p.o.userData.exterior, inside = ext && p.o.geometry === ext.bare, base = dents.length && ext && c.cockpit ? ext.bare : p.trim || p.geo;

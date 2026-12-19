@@ -3,7 +3,7 @@ import { $ } from '../../shared/layout.js';
 import { PRICES } from '../player/settings.js';
 import { play } from '../player/player.js';
 
-const CARS = [['hatch', 'Hatchback'], ['sedan', 'Saloon'], ['suv', 'SUV'], ['pickup', 'Pickup'], ['van', 'Van'], ['taxi', 'Taxi']], COLOURS = [['Red', 0x8e1717], ['Blue', 0x2a5aa8], ['Green', 0x2f4f3a], ['Orange', 0xd4651c], ['Silver', 0xb8bcc0], ['White', 0xf1f1ee], ['Black', 0x16171a]];
+const CARS = [['hatch', 'Hatchback'], ['sedan', 'Saloon'], ['suv', 'SUV'], ['pickup', 'Pickup'], ['van', 'Van'], ['taxi', 'Taxi'], ['bike', 'Motorbike']], COLOURS = [['Red', 0x8e1717], ['Blue', 0x2a5aa8], ['Green', 0x2f4f3a], ['Orange', 0xd4651c], ['Silver', 0xb8bcc0], ['White', 0xf1f1ee], ['Black', 0x16171a]];
 let type = 'hatch', paint = COLOURS[0][1];
 function row(id, list, make, choose) {
   list.forEach((item, i) => { const b = document.createElement('button'); make(b, item); b.addEventListener('click', () => { choose(item); show(); }); $(id).append(b); });
@@ -18,10 +18,10 @@ function show() { // a new game: pick any first car. Later: the cars you own
   preview.dataset.type = type;
   preview.dataset.paint = String(colour);
   $('#vehicle-name').textContent = name;
-  $('#vehicle-state').textContent = !s ? 'First car' : owned ? 'Owned' : '$' + PRICES[type] + ' · Garage only';
+  $('#vehicle-state').textContent = !s ? (type === 'bike' ? 'Yours in every game' : 'First car') : owned ? 'Owned' : '$' + PRICES[type] + ' · Garage only';
   $('#play').disabled = !owned;
   $('#play b').textContent = owned ? 'Enter the city' : 'Preview only';
-  $('#owned').textContent = owned ? 'Buy cars and change colours at a garage.' : 'Choose an owned car to play. You can buy this one at a garage.';
+  $('#owned').textContent = owned ? 'Buy cars, swap and change colours at a garage.' : 'Choose an owned car to play. You can buy this one at a garage.';
   [...$('#pickCar').children].forEach((b, i) => { const [t, n] = CARS[i]; b.classList.toggle('for-sale', !mine(t)); b.title = mine(t) ? n : `Preview ${n} · $${PRICES[t]} at a garage`; b.textContent = mine(t) ? n : `${n} $${PRICES[t]}`; b.setAttribute('aria-pressed', String(t === type)); });
   [...$('#pickPaint').children].forEach((b, i) => b.setAttribute('aria-pressed', String(COLOURS[i][1] === paint)));
   $('#pickPaint').hidden = !!s || type === 'taxi'; $('#owned').hidden = !s; $('#saved').hidden = !s; if (s) $('#saved span').textContent = `Save ${activeSlot()} · You have $${s.money}.`;

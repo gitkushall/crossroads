@@ -91,6 +91,11 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [x] Drivers hold the steering wheel: shouting drivers no longer let their arms hang behind the seat, hands stay on the rim in turns
 - [ ] Safari draws slower than Chrome in general (about 20-30 ms a picture): find out what costs most
 
+## Motorbike in free roam (19 Dec)
+- [x] Everybody owns one: choose it in the menu or swap at any garage; older saves get it too
+- [x] Getting on and off, leaning into bends, a foot down at stops, helmet, rider's view; `tests/bike.mjs`
+- [ ] Ideas: falling off in a hard crash, a passenger on the back, bikes in traffic
+
 ## Next phases (not started)
 - [ ] Phase 2: traffic and people: driving behaviour, daily routines, talking to people and using objects
 - [ ] Phase 3: player and people: animations, faces, clothes, character customization

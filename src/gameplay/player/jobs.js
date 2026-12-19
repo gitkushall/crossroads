@@ -67,6 +67,7 @@ export function startJob(id) { // no id: cancel the job in progress, or start th
   if (!id && work.J) { endJob(); news('Job cancelled.', 2.5); return; }
   const K = id ? KINDS.find(k => k.id === id) : P.mode === 'drive' ? ride : parcel; if (!K) return;
   if (K.car !== (P.mode === 'drive')) { news(K.car ? 'Get in your car for that one.' : 'That one is on foot. Get out of the car first.', 3.5); return; }
+  if (K === ride && P.car.type === 'bike') { news('No room for a passenger on the bike. Take a car, or try a courier run or a time trial (J).', 5); return; }
   endJob(); work.J = K.start(P); if (!work.J) news('No work like that nearby right now. Try again in a moment.', 3.5);
 }
 export function jobBoard(close) { // what the job board offers: [label, note, action]

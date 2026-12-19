@@ -60,7 +60,7 @@ function lookThrough(dt) {
     at = [eye[0] + Math.cos(p) * Math.cos(a), y + Math.sin(p), eye[2] + Math.cos(p) * Math.sin(a)];
   } else {
     const rush = R.rush = car ? (R.rush || 0) + (clamp(Math.abs(w.v) / 30, 0, 1) - (R.rush || 0)) * follow(dt, 1.6) : 0; // a little further back, and a wider view, at speed
-    const far = car ? w.L * .75 + 4.6 + rush * 1.6 : w.down ? 5 : 3.4, room = state.player ? clearView3(x, z, a, far) : far;
+    const far = car ? w.L * .75 + (w.type === 'bike' && state.player ? 2.7 : 4.6) + rush * 1.6 : w.down ? 5 : 3.4, room = state.player ? clearView3(x, z, a, far) : far;
     const dist = R.dist = R.dist == null || room < R.dist ? room : R.dist + (room - R.dist) * follow(dt, 3.5); // in at once when a wall is in the way, gently back out
     const hgt = car ? (w.L > 7 ? 3.4 : 1.5) : 1.35 * w.size, e = clamp(.24 - R.pitch, .04, 1.2);
     eye = [x - Math.cos(a) * dist * Math.cos(e), hgt + dist * Math.sin(e), z - Math.sin(a) * dist * Math.cos(e)]; at = [x, hgt + jolt * .18 * Math.sin(state.blinkT * 51), z];

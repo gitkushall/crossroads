@@ -19,11 +19,12 @@ function views(car) { // on foot, beside the car, at the wheel (twice: the mirro
     ...[0, 1].map(() => [{ role: 'car', who: car, inside: true }, { from: 'driver', car, yaw: 0, pitch: -.1, fov: 66, near: .07 }])];
 }
 const DENTS = [{ a: 1.9, b: .2, na: -1, nb: 0, deep: .45 }, { a: 0, b: .8, na: 0, nb: -1, deep: .3 }];
-function pictures(car, showroom) { // everything a player can meet in the first minutes, as [ride, view, what to do first]
+function pictures(car, bike, showroom) { // everything a player can meet in the first minutes, as [ride, view, what to do first]
   const all = views(car), dent = on => () => { car.dents = on ? DENTS : []; car.dentId = (car.dentId || 0) + 1; };
-  return [...all, ...all.slice(1).map((v, i) => i ? v : [...v, dent(true)]), [...all[0], () => { dent(false)(); showroom(); }]];
+  all.push([{ role: 'car', who: bike, inside: true }, { from: 'driver', car: bike, yaw: 0, pitch: -.1, fov: 66, near: .07 }]);
+  return [...all, ...all.slice(1, 4).map((v, i) => i ? v : [...v, dent(true)]), [...all[0], () => { dent(false)(); showroom(); }]];
 }
-function picture(draw, [ride, view, first]) { if (first) first(); state.ride = ride; draw(0, view); }
+function picture(draw, [ride, view, first]) { if (first) first(); state.ride = ride; state.view = view; draw(0, view); }
 const look = name => { [sky3.hour, sky3.rain] = SKIES[name]; sky3.wantRain = sky3.rain; };
 
 function rehearse(draw, shots) { // returns what there is to build for each sky: [program, its two shaders]
@@ -49,9 +50,9 @@ function later([list, ...rest]) { // one sky after the other, while the player i
   if (!list) return; build(list); (function wait() { if (!ready(list)) { setTimeout(wait, 200); return; } forget(list); performance.mark('built in the background'); later(rest); })();
 }
 
-// draw: draws one picture from a given view. car: a spare car with a cockpit, standing in the street. showroom: draws the menu's car. pause: lets the page show how far it is, 0 to 1.
-export async function warm(draw, car, showroom, pause) {
-  const kept = { hour: sky3.hour, rain: sky3.rain, wantRain: sky3.wantRain }, ride = state.ride, culled = [], shots = pictures(car, showroom), glows = [], show = scene.onBeforeRender;
+// draw: draws one picture from a given view. car: a spare car with a cockpit, standing in the street. bike: a spare motorbike. showroom: draws the menu's car. pause: lets the page show how far it is, 0 to 1.
+export async function warm(draw, car, bike, showroom, pause) {
+  const kept = { hour: sky3.hour, rain: sky3.rain, wantRain: sky3.wantRain }, { ride, view } = state, culled = [], shots = pictures(car, bike, showroom), glows = [], show = scene.onBeforeRender;
   scene.traverse(o => { if (o.isSprite || o.isPoints) glows.push([o, o.visible]); }); // smoke, sparks and blue lights: normally hidden until something happens
   scene.onBeforeRender = () => { for (const [o] of glows) o.visible = true; };
   scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } }); // what is behind us now will be in front of us later
@@ -62,12 +63,12 @@ export async function warm(draw, car, showroom, pause) {
     }
     look('day'); for (const shot of shots) { picture(draw, shot); await pause(1); }
     drawn.add(kind()); performance.mark('warm');
-  } finally { scene.onBeforeRender = show; for (const [o, was] of glows) o.visible = was; for (const o of culled) o.frustumCulled = true; state.ride = ride; Object.assign(sky3, kept); }
+  } finally { scene.onBeforeRender = show; for (const [o, was] of glows) o.visible = was; for (const o of culled) o.frustumCulled = true; Object.assign(state, { ride, view }); Object.assign(sky3, kept); }
 }
 // The first time the player chooses night or rain: draw the car and its mirror too, so the wait comes now and not on the road.
 const drawn = new Set(), kind = () => `${sky3.night > .05} ${sky3.rain > .02}`;
 export function warmSky(draw, car) { // after a picture, so the sky is the one on the screen
-  if (drawn.has(kind())) return; drawn.add(kind()); const ride = state.ride;
-  try { for (const [r, view] of views(car)) { state.ride = r; draw(0, view); } } finally { state.ride = ride; }
+  if (drawn.has(kind())) return; drawn.add(kind()); const { ride, view: seen } = state;
+  try { for (const [r, view] of views(car)) { state.ride = r; state.view = view; draw(0, view); } } finally { Object.assign(state, { ride, view: seen }); }
   draw(0);
 }

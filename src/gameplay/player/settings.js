@@ -10,6 +10,7 @@ export const DRIVE = {
   gasSpeed: 4.5, brakeSpeed: 7, // how quickly a foot presses the pedal, per second
   front: 1,           // share of the engine's push on the front wheels: 1 front-, 0 rear-, .5 four-wheel drive
   nose: .58,          // share of the weight on the front wheels
+  high: .55,          // height of the weight, in metres: how much moves to the front wheels under braking
   tail: 1.06,         // rear grip compared with the front: above 1 it pushes wide before it spins
   catch: .55,         // how much the wheel helps you catch a slide
   calm: 5,            // strength of the stability control
@@ -22,6 +23,7 @@ export const CARS = {
   suv:    { engine: 1.02, topSpeed: 1,    brake: .95,  tyre: .9,   steerSpeed: .88, front: .5, nose: .93 }, // four-wheel drive
   pickup: { engine: .95,  topSpeed: .95,  brake: .9,   tyre: .84,  steerSpeed: .82, front: 0, nose: .95, tail: .97 }, // light at the back: slides first
   van:    { engine: .78,  topSpeed: .85,  brake: .88,  tyre: .82,  steerSpeed: .78, front: 0, nose: .9 }, // slow and heavy
+  bike:   { engine: 1.6,  topSpeed: 1.2,  brake: .85,  tyre: 1.02, steer: .4, steerSpeed: 1.05, front: 0, nose: .88, tail: 1.15, calm: 3, high: .6 }, // light and quick: leans instead of rolling
 };
 export const WALK = { walk: 1.65, run: 5.2, turn: 10, radius: .27,
   speedUp: 8.5, slowDown: 13, // m/s²: a body has weight, it does not start or stop at once
@@ -36,11 +38,12 @@ export const DAMAGE = {
   repair: 85,  // what mending a wreck costs
   tow: 25,
 };
-export const PRICES = { hatch: 45, taxi: 60, sedan: 75, van: 80, pickup: 90, suv: 110 }; // swapping your car at a garage
+export const BIKE_PAINT = 0xff421f; // everybody owns a motorbike: ride it from the menu or from any garage
+export const PRICES = { bike: 40, hatch: 45, taxi: 60, sedan: 75, van: 80, pickup: 90, suv: 110 }; // swapping your car at a garage
 export const FUEL = {
   price: 3,    // dollars a gallon, at every station
-  tank: { hatch: 8, taxi: 10, sedan: 10, van: 14, pickup: 14, suv: 13 }, // gallons
-  range: { hatch: 10, taxi: 9.5, sedan: 9, van: 7, pickup: 7.5, suv: 8 },  // km on a full tank, driven gently
+  tank: { hatch: 8, taxi: 10, sedan: 10, van: 14, pickup: 14, suv: 13, bike: 4 }, // gallons
+  range: { hatch: 10, taxi: 9.5, sedan: 9, van: 7, pickup: 7.5, suv: 8, bike: 12 },  // km on a full tank, driven gently
   hard: 1.35,  // foot on the pedal burns more
   coast: .5,   // rolling without it burns less
   idle: .02,   // gallons a minute with the engine running and the car still

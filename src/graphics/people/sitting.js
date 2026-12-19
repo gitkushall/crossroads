@@ -9,7 +9,7 @@ import { HAND, poseHand } from './hands.js';
 const t = new T.Vector3(), x1 = new T.Vector3(), o1 = new T.Vector3(), n1 = new T.Vector3(), x2 = new T.Vector3(), o2 = new T.Vector3(), n2 = new T.Vector3(), pole = new T.Vector3(), goal = new T.Vector3(), goal2 = new T.Vector3();
 const M1 = new T.Matrix4(), M2 = new T.Matrix4(), q = new T.Quaternion(), q2 = new T.Quaternion(), E = new T.Euler(), Z = new T.Vector3(0, 0, 1);
 // turn two bones so that the end of the second one lands on a point; bend: +1 elbow, -1 knee
-function limb(upper, lower, L1, L2, to, towards, bend, w) {
+export function limb(upper, lower, L1, L2, to, towards, bend, w) {
   if (w <= 0) return; const par = upper.parent; t.copy(to); par.worldToLocal(t).sub(upper.position);
   const d = clamp(t.length(), Math.abs(L1 - L2) + .03, (L1 + L2) * .995), e = bend * (PI - Math.acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1)));
   x2.copy(t).normalize(); x1.set(L2 * Math.sin(e), -L1 - L2 * Math.cos(e), 0).normalize(); o1.set(0, -L1, 0).addScaledVector(x1, L1 * x1.y).normalize();

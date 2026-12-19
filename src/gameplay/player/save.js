@@ -1,6 +1,6 @@
 // Remembers money, belongings and your cars on this computer: three save slots, and a backup file to keep them safe or move them.
 import { clamp } from '../../shared/layout.js';
-import { PRICES } from './settings.js';
+import { BIKE_PAINT, PRICES } from './settings.js';
 
 export const SLOTS = 3;
 const OLD = 'crossroads-save', SLOT = 'crossroads-slot', keyOf = n => `crossroads-save-${n}`, num = v => typeof v === 'number' && isFinite(v);
@@ -15,7 +15,7 @@ function parse(text) { // a save as written, checked: null when it is missing or
     const s = typeof text === 'string' ? JSON.parse(text) : text; if (!s || !num(s.money) || !Array.isArray(s.bag)) return null;
     const from = s.cars && typeof s.cars === 'object' ? s.cars : { [s.type]: { paint: s.paint, hurt: s.hurt } }, cars = {}; // older saves knew one car
     for (const t in PRICES) if (from[t]) cars[t] = { paint: num(from[t].paint) ? from[t].paint : 0x8e1717, hurt: num(from[t].hurt) ? clamp(from[t].hurt, 0, 1) : 0, pull: num(from[t].pull) ? from[t].pull : 0, ...(num(from[t].fuel) ? { fuel: Math.max(0, from[t].fuel) } : {}), dents: dentsOf(from[t].dents) };
-    const type = cars[s.type] ? s.type : Object.keys(cars)[0]; const counts = o => o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([, n]) => num(n)).map(([k, n]) => [k, Math.max(0, Math.round(n))])) : {};
+    const type = cars[s.type] ? s.type : Object.keys(cars)[0]; if (type) cars.bike ||= { paint: BIKE_PAINT, hurt: 0, pull: 0, dents: [] }; const counts = o => o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([, n]) => num(n)).map(([k, n]) => [k, Math.max(0, Math.round(n))])) : {};
     return type ? { ...s, done: counts(s.done), medals: counts(s.medals), money: Math.max(0, Math.round(s.money)), played: num(s.played) ? Math.max(0, s.played) : 0, at: num(s.at) ? s.at : 0, lesson: num(s.lesson) ? s.lesson : 99, type, cars } : null;
   } catch { return null; }
 }

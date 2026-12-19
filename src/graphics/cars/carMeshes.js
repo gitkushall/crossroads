@@ -82,8 +82,12 @@ export function drawCars() {
       m.numbered=true;
     }
     if(c.type==='bike') {
-      m.rider.visible=!(state.ride?.inside && state.ride.who===c);
-      bikeDisplay(m,c.v);
+      // In a race the rider is part of the bike. In the city it is a real person: only their arms, seen through their eyes, come from here.
+      const eyes=state.ride?.inside && state.ride.who===c && (c.path || state.view.from==='driver');
+      m.rider.visible=!eyes && !!c.path;
+      m.hands.visible=!!(eyes || c.path);
+      c.driverHidden=!!eyes;
+      bikeDisplay(m,c.v,eyes);
       // Bank about the tyre contact patch, leaving both wheels on the road.
       m.grp.position.y+=.08*(1-Math.cos(c.roll));
       m.grp.rotation.z=c.tilt||0;

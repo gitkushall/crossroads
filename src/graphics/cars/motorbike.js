@@ -164,20 +164,36 @@ export function motorbike(paint,withRider=true) {
     wheel.position.set(wx[i],R,0);
     return wheel;
   });
-  const rider=new T.Group();
+  const rider=new T.Group(); let hands;
   if(withRider) {
     grp.add(rider);
     add(g.rider,MAT.wheel,rider);
     add(g.stripes,body.material,rider);
-    add(g.hands,MAT.wheel);
+    hands=add(g.hands,MAT.wheel);
   }
-  return {grp,group:grp,body,tail,il,ir,wheels,rider};
+  return {grp,group:grp,body,tail,il,ir,wheels,rider,hands};
+}
+// The same helmet for somebody else's head: its middle at the origin, facing +x.
+let shell;
+export function helmet() {
+  if(!shell) {
+    const b=new GB();
+    dot(b,ivory,0,0,0,.166,.166,.145,-.12);
+    dot(b,0xff421f,-.008,.003,0,.18,.169,.051,-.12);
+    dot(b,black,.063,-.004,0,.138,.089,.151,-.16);
+    dot(b,blue,.081,.008,0,.13,.065,.149,-.16);
+    dot(b,ivory,.1,-.088,0,.096,.062,.122,.12);
+    shell=b.build();
+  }
+  const mesh=new T.Mesh(shell,MAT.wheel);
+  mesh.castShadow=true;
+  return mesh;
 }
 
 // One live instrument for the rider camera. Other bikes use the baked dial.
 let dial, display, previousSpeed;
-export function bikeDisplay(m,speed) {
-  if(m.rider.visible) {
+export function bikeDisplay(m,speed,riding) {
+  if(!riding) {
     if(dial?.parent===m.grp) m.grp.remove(dial);
     return;
   }

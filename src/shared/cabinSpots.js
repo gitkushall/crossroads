@@ -2,8 +2,9 @@
 import { VT } from './vehicles.js';
 
 const made = {};
-export function cabinOf(type) { // null for buses and trucks: they have no driver's door that opens
-  if (type === 'bus' || type === 'truck') return null; if (made[type]) return made[type];
+export const BIKE = { hip: [-.36, .93], grip: [.31, .985, .31], peg: [-.21, .436, .25], eye: [-.23, 1.51], by: [-.3, -.85], gap: [-.3, -.56] }; // the rider's hips, hands, feet and eyes; where they stand before getting on
+export function cabinOf(type) { // null for buses and trucks: they have no driver's door that opens; and for motorbikes
+  if (type === 'bus' || type === 'truck' || type === 'bike') return null; if (made[type]) return made[type];
   const c = VT[type], top = .24 + c.hb, hw = (c.W - .2) / 2, roof = top + c.ch - .045, xf = c.co + c.cl / 2;
   return made[type] = { top, hw, roof, xf, tf: c.tf, ch: c.ch, tw: hw * .86, half: c.W / 2, back: c.co - c.cl / 2, floor: .3,
     ex: xf - c.tf - .36, ey: Math.min(roof - .12, top + .4), ez: -hw * .47, // the driver's eyes

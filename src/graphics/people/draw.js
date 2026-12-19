@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { HAND, poseHand } from './hands.js';
 import { seatPose } from './sitting.js';
+import { ridePose, takeOffHelmet } from './riding.js';
 import { runArm, runHeight, runLeg } from './run.js';
 import { distanceDetail } from './distance.js';
 import { walkingSurface } from '../../shared/ground.js';
@@ -32,7 +33,7 @@ export function drawPeds() {
     const {grp,B}=p.m, amp=p.motion, idle=1-amp, t=state.blinkT+p.seed;
     B[14].scale.y=.04+.96*smooth01(0,.09,Math.abs(p.blinkIn));
     grp.position.set(p.x,walkingSurface(p),p.z); grp.rotation.y=-p.h;
-    const lying=p.fallen?p.fallen*p.fallen*(3-2*p.fallen):0; grp.rotation.order='YXZ'; grp.rotation.z=1.5*lying; grp.position.y+=.14*lying; // knocked over
+    const lying=p.fallen?p.fallen*p.fallen*(3-2*p.fallen):0; grp.rotation.order='YXZ'; grp.rotation.x=0; grp.rotation.z=1.5*lying; grp.position.y+=.14*lying; // knocked over
     distanceDetail(grp);
     const sample=p.phase*16/PI, frame=Math.floor(sample), k=sample-frame;
     const row=p.cycle[frame], next=p.cycle[(frame+1)%32];
@@ -130,6 +131,6 @@ export function drawPeds() {
       (g(4)*energy-yaw)*(1-run)+.36*beat*run-.16*p.turn+wait*.055*shift,-p.lean-(.045*energy+g(6)*amp)*(1-run)-.15*run+breathing*(1+run),'YXZ');
     head.rotation.set(-.035*p.glance-g(5)*amp*.6*(1-run),-p.glance-g(4)*energy*.77*(1-run)-.23*beat*run,
       .68*p.lean-.035+.15*run-.5*p.phoneLift*(1-run)+wait*.022*Math.sin(t*1.3)+.012*amp*Math.cos(2*p.phase)-breathing,'YXZ');
-    if(p.seat) seatPose(p);
+    if(p.seat?.car.type==='bike') ridePose(p); else { takeOffHelmet(p); if(p.seat) seatPose(p); }
   }
 }

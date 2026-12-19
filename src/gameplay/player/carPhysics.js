@@ -7,7 +7,6 @@ import { clamp } from '../../shared/layout.js';
 import { VT } from '../../shared/vehicles.js';
 
 const STEPS = 4, G = 9.81, PEAK = .14; // PEAK: the angle (radians) at which a sliding tyre holds best
-const CG = .55; // height of the car's weight, in metres
 
 const curve = x => { const a = Math.abs(x), y = a < 1 ? 1.5 * a - .5 * a * a * a : Math.max(.82, 1 - .06 * (a - 1)); return Math.sign(x) * y; };
 const ease = (now, to, up, down) => now + clamp(to - now, -down, up);
@@ -34,7 +33,7 @@ export function roll(c, D, want, dt, live) {
     const ch = Math.cos(c.h), sh = Math.sin(c.h); let u = c.vx * ch + c.vz * sh, s = -c.vx * sh + c.vz * ch, w = c.twist || 0;
     const fast = Math.abs(u), way = u < 0 ? -1 : 1;
     // weight moves back when accelerating and forward when braking
-    const moved = clamp((c.ax || 0) * CG / (G * base), -.2, .2), front = D.nose - moved, rear = 1 - front;
+    const moved = clamp((c.ax || 0) * D.high / (G * base), -.2, .2), front = D.nose - moved, rear = 1 - front;
     const capF = A * front, capR = A * rear, sideF = A * (.5 - moved), sideR = A * (.5 + moved) * D.tail;
     // along the car
     let push = 0;
