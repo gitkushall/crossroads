@@ -6,6 +6,7 @@ import * as T from 'three';
 import { sky3, state } from '../../shared/state.js';
 import { mobile } from './quality.js';
 import { renderer, scene } from './renderer.js';
+import { invalidateProbe } from '../world/weather.js';
 
 const SKIES = { day: [13, 0], title: [17.8, 0], night: [22.5, 0], rain: [13, 1], 'night rain': [22.5, 1] };
 const FIRST = ['day', 'title']; // needed at once; the title screen is at sunset, with the street lamps on
@@ -60,7 +61,11 @@ export async function warm(draw, car, showroom, pause) {
       const { day, title, ...others } = rehearse(draw, shots), first = [...day, ...title]; performance.mark(`rehearsed ${day.length} + ${title.length}`);
       build(first); while (!ready(first)) await pause(first.filter(p => ready([p])).length / first.length); performance.mark('built'); forget(first); waiting = Object.values(others);
     }
-    look('day'); for (const shot of shots) { picture(draw, shot); await pause(1); }
+    // Build real reflections under the loading screen, at the actual
+    // starting hour. Waiting for the first positive dt defers them to Play.
+    invalidateProbe();
+    Object.assign(sky3, kept);
+    for (const shot of shots) { picture(draw, shot); await pause(1); }
     drawn.add(kind()); performance.mark('warm');
   } finally { scene.onBeforeRender = show; for (const [o, was] of glows) o.visible = was; for (const o of culled) o.frustumCulled = true; state.ride = ride; Object.assign(sky3, kept); }
 }

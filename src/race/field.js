@@ -188,7 +188,11 @@ export function tick(race,dt,controls) {
   // travelling a few metres forward makes rejoining look like a shortcut.
   const sample=course.project(race.trackS??me.s,c.cx,c.cz,true);
   const hit=sample && !sample.shoulder ? sample : null;
-  if(sample) race.trackS=sample.s;
+  // Only keep a separate cursor while race progress is frozen. A gate
+  // passed out there wasn't crossed at the speed or position on re-entry.
+  const gate=race.challenge?.spec.gates[race.challenge.next];
+  if(hit && gate && previous<gate.s && race.trackS>=gate.s) hit.missedGate=true;
+  if(sample) race.trackS=sample.off?sample.s:null;
   if(sample && !sample.off) {
     me.s=sample.s; me.side=me.lane=sample.side;
     race.wrong=Math.cos(sample.h-c.h)<-.35;
@@ -199,6 +203,7 @@ export function tick(race,dt,controls) {
   }
   if(race.challenge) {
     if(hit) hit.collided=c.bumps!==bumps;
+    else if(c.bumps!==bumps) race.challenge.faults++;
     advance(race,dt,previous,hit);
     if(race.challenge.repeat) recover(race);
     return;

@@ -46,6 +46,15 @@ for(const phone of [false,true]) {
     await click('#race');
     await click('#start-race');
     await page.waitForFunction(()=>__game.state.race?.me.car.m.kit?.name==='CR 01');
+    if(!phone) {
+      await page.keyboard.down('w');
+      await page.keyboard.press('ArrowUp');
+      await page.waitForFunction(()=>__game.state.race.me.car.v>1,null,{timeout:15000});
+      await page.keyboard.down('Alt');
+      await page.keyboard.up('w');
+      await page.keyboard.up('Alt');
+      await page.waitForFunction(()=>__game.state.race.me.car.gasPedal<.1,null,{timeout:5000});
+    }
     await click('#race-pause');
     await click('#race-edit');
     await back();

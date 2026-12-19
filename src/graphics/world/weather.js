@@ -36,6 +36,12 @@ const carGlow = pointCloud(840, 1.5); let lampGlow, pools;
 // Only the batched façades go into the skyline probe, without traffic or mirrors.
 const skyline = [], skyFill = new T.HemisphereLight(0xe4eeff,0x987f69);
 let probeKey, probeDelay=0;
+// Shader rehearsal disables drawing. Its empty reflection texture must
+// never satisfy the first real frame's cache lookup.
+export function invalidateProbe() {
+  probeKey=undefined;
+  probeDelay=0;
+}
 export function buildNight() {
   initLighting(reflective);
   envScene.add(skyFill);

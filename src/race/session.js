@@ -20,7 +20,13 @@ export function startRace(course,model,laps,rivals,exit,spec=null) {
   wake();
   const sound=document.getElementById('sound');
   if(prefs.sound && sound.getAttribute('aria-pressed')!=='true') sound.click();
-  const events=new AbortController(), keys=new Set();
+  const events=new AbortController(), keys=new Map();
+  // A key or finger owns only its own press. Releasing W must not cancel
+  // ArrowUp or another finger still holding the accelerator.
+  const held=action=>{
+    for(const value of keys.values()) if(value===action) return true;
+    return false;
+  };
   const tone=()=>document.dispatchEvent(new CustomEvent('racetone',{detail:Math.ceil(race.countdown)}));
   const sync=()=>document.dispatchEvent(new Event('racechange'));
   let race, last, pending, frameId, weather;
@@ -70,8 +76,9 @@ export function startRace(course,model,laps,rivals,exit,spec=null) {
   const bindings={KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowDown:'brake',
     KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Space:'hand'};
   function keyboard(e) {
-    if(e.ctrlKey || e.altKey || e.metaKey) return;
     const code=e.code, key=bindings[code];
+    if(e.type==='keyup') keys.delete(code);
+    if(e.ctrlKey || e.altKey || e.metaKey) return;
     if(!key && !['KeyR','KeyC','KeyN','Escape'].includes(code)) return;
     e.stopImmediatePropagation();
     if(race.paused || race.complete) {
@@ -79,9 +86,9 @@ export function startRace(course,model,laps,rivals,exit,spec=null) {
       return;
     }
     e.preventDefault();
-    if(e.type==='keyup') {keys.delete(key);return;}
+    if(e.type==='keyup') return;
     if(e.repeat) return;
-    if(key) keys.add(key);
+    if(key) keys.set(code,key);
     else if(code==='Escape') pause();
     else if(code==='KeyR') recover(race);
     else if(code==='KeyC') view();
@@ -90,6 +97,9 @@ export function startRace(course,model,laps,rivals,exit,spec=null) {
   addEventListener('keydown',keyboard,options);
   addEventListener('keyup',keyboard,options);
   addEventListener('blur',()=>{if(!race.paused) pause();},{signal:events.signal});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && !race.paused) pause();
+  },{signal:events.signal});
   function frame(t) {
     // The first city frame restores the original clock after the showroom.
     if(spec && !weather) {
@@ -100,8 +110,8 @@ export function startRace(course,model,laps,rivals,exit,spec=null) {
     const dt=last ? Math.min(.1,(t-last)/1000) : 0;
     last=t;
     if(!race.complete && !race.paused) {
-      const controls={gas:keys.has('gas'),back:keys.has('brake'),hand:keys.has('hand'),
-        turn:Number(keys.has('right'))-Number(keys.has('left'))};
+      const controls={gas:held('gas'),back:held('brake'),hand:held('hand'),
+        turn:Number(held('right'))-Number(held('left'))};
       const before=Math.ceil(race.countdown), score=race.challenge?.score;
       pending+=dt;
       while(pending>=1/60) {

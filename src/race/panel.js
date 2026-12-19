@@ -132,9 +132,9 @@ export function racePanel({pause,restart,leave,view,reset,keys}) {
     button.onpointerdown=e=>{
       e.preventDefault();
       button.setPointerCapture(e.pointerId);
-      keys.add(k);
+      keys.set(e.pointerId,k);
     };
-    button.onlostpointercapture=()=>keys.delete(k);
+    button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>keys.delete(e.pointerId);
     button.oncontextmenu=e=>e.preventDefault();
   }
   let drawMap;
@@ -161,7 +161,7 @@ export function racePanel({pause,restart,leave,view,reset,keys}) {
     warning.textContent=brake && !r.off && !r.wrong && line>bend.distance ?
       'Brake · '+Math.floor(safe*3.6)+' km/h' : '';
     cue.querySelector('b').textContent=r.off?'Off course · Reset in '+Math.ceil(2.5-r.off):
-      r.wrong?'Wrong way':line<bend.distance?'Finish · '+Math.ceil(line)+' m':
+      r.wrong?'Wrong way':line<=0 && !r.complete?'Return to the road':line<bend.distance?'Finish · '+Math.max(0,Math.ceil(line))+' m':
       (bend.k>0?'↱ Right':'↰ Left')+(bend.distance>0?' · '+Math.ceil(bend.distance)+' m':'');
     if(r.challenge && !r.off && !r.wrong && !r.complete) {
       const task=r.challenge, {spec}=task, gate=spec.gates[task.next];

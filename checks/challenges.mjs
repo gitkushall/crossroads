@@ -107,6 +107,23 @@ for(const model of ['sedan','bike']) for(const task of challenges) {
 resetRewards();
 const specs=challenges.map(task=>mission(task));
 const [speed,box,slalom,passes,slide,express]=specs;
+{
+  const r=start(slalom), gate=slalom.gates[0], c=r.me.car;
+  r.countdown=0;
+  r.me.s=gate.s-1;
+  for(let s=r.me.s;s<=slalom.gates[1].s+1;s+=.6) {
+    const p=r.course.at(s,13);
+    Object.assign(c,{cx:p.x,cz:p.z,h:p.h});
+    tick(r,dt,{turn:0});
+  }
+  assert(r.off>0 && r.off<2.5);
+  const p=r.course.at(r.trackS,gate.side);
+  Object.assign(c,{cx:p.x,cz:p.z,h:p.h,v:10,vx:10*Math.cos(p.h),vz:10*Math.sin(p.h)});
+  tick(r,dt,{turn:0});
+  assert.equal(r.challenge.score,0,'rejoining cannot earn skipped gates');
+  assert.equal(r.challenge.missed,2);
+  assert.equal(r.challenge.next,2,'next slalom gate stays ahead');
+}
 for(const spec of specs) {
   const r=start(spec);
   r.countdown=0;

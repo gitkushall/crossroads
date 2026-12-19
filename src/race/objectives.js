@@ -85,7 +85,7 @@ export function advance(r,dt,previous,hit) {
     return;
   }
   if(previous>=gate.s || me.s<gate.s) return;
-  const through=valid && c.v>0 && Math.abs(me.side-gate.side)<=(gate.width-c.W)/2;
+  const through=valid && !hit.missedGate && c.v>0 && Math.abs(me.side-gate.side)<=(gate.width-c.W)/2;
   if(id==='speed' && (!through || speed<gate.speed)) {
     q.repeat=true;
     return;
@@ -94,6 +94,11 @@ export function advance(r,dt,previous,hit) {
   if(through) q.score++;
   else {q.missed++;q.faults++;}
   if(id==='slalom') {
+    // One re-entry can span several gates. Leaving one behind the driver
+    // would make every later gate impossible to trigger.
+    while(q.next<target && gates[q.next].s<=me.s) {
+      q.next++;q.missed++;q.faults++;
+    }
     flash(r,through?'Gate cleared':'Miss '+q.missed+' / '+spec.misses);
     if(q.missed>spec.misses) finish(r,false,'Too many missed gates');
     else if(q.next===target) finish(r,true,q.score+' of '+target+' gates cleared');
