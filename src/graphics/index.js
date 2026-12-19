@@ -40,7 +40,15 @@ export function build() {
   const { plant, tree } = buildTrees(); buildCity(tree, staffShop); buildHarbour(tree); plant(); buildGarages(); buildStations(); buildNight(); resize();
 }
 // Draws one picture. dt = seconds since the last one.
+const title = document.getElementById('start');
 export function draw(dt, opening) {
+  // The start menu covers the canvas with a game still. Leave one warm-up
+  // render for shaders and cleanup, and retain live audio and a fallback
+  // street view if the image could not be loaded. Watch city passes no opening.
+  if (opening && dt > 0 && title.classList.contains('framed')) {
+    updateSound(state.ride, sky3);
+    return;
+  }
   if(!opening) adaptRes(dt * 1000);
   updateSky(Math.min(.1, dt)); updateDistricts(); atmosphere();
   drawCircuit(); drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); limitDetail(cars,peds); rearView(); drawMirror();

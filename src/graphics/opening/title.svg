@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 346 166" fill="#fff5e1" fill-rule="evenodd">
+  <title>Crossroads</title>
+  <defs>
+    <linearGradient id="orange" x2="0" y2="1">
+      <stop stop-color="#ff9b44"/><stop offset="1" stop-color="#ff582e"/>
+    </linearGradient>
+    <path id="r" d="M0 0H34Q47 0 47 13V32Q47 42 38 45L49 80H30L21 48H18V80H0ZM18 15V34H26Q29 34 29 30V19Q29 15 26 15Z"/>
+    <path id="o" d="M0 16Q0 0 16 0H33Q49 0 49 16V64Q49 80 33 80H16Q0 80 0 64ZM18 20V60Q18 65 23 65H26Q31 65 31 60V20Q31 15 26 15H23Q18 15 18 20Z"/>
+    <path id="s" d="M0 15Q0 0 15 0H32Q47 0 47 15V26H29V19Q29 15 25 15H22Q18 15 18 19V23Q18 26 22 29L39 41Q47 46 47 56V65Q47 80 32 80H15Q0 80 0 65V53H18V61Q18 65 22 65H25Q29 65 29 61V57Q29 54 25 51L8 39Q0 34 0 24Z"/>
+  </defs>
+  <g transform="translate(34 1) skewX(-11) scale(1.21 1)">
+    <path d="M0 16Q0 0 16 0H32Q48 0 48 16V31H30V20Q30 15 25 15H23Q18 15 18 20V60Q18 65 23 65H25Q30 65 30 60V49H48V64Q48 80 32 80H16Q0 80 0 64Z"/>
+    <use href="#r" x="52"/><use href="#o" x="104"/><use href="#s" x="157"/><use href="#s" x="208"/>
+  </g>
+  <g fill="url(#orange)" transform="translate(18 85) skewX(-11) scale(1.21 1) translate(-259)">
+    <use href="#r" x="259"/><use href="#o" x="311"/>
+    <path transform="translate(362)" d="M0 80 13 0H40L53 80H34L32 65H20L18 80ZM22 51H30L26 17Z"/>
+    <path transform="translate(418)" d="M0 0H32Q49 0 49 17V63Q49 80 32 80H0ZM18 15V65H25Q31 65 31 59V21Q31 15 25 15Z"/>
+    <use href="#s" x="471"/>
+  </g>
+</svg>

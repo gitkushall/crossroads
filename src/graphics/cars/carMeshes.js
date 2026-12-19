@@ -1,3 +1,4 @@
+import { raceSaloon } from './raceSaloon.js';
 import { raceBus } from '../cars/raceBus.js';
 import { motorbike, bikeDisplay } from './motorbike.js';
 import { mobile } from '../core/quality.js';
@@ -77,6 +78,10 @@ export function drawCars() {
   const on = (state.blinkT % .8) < .42;
   for (const c of cars) {
     const m = c.m; m.grp.position.set(c.cx, c.y || 0, c.cz); m.grp.rotation.set(c.roll, -c.h, c.pitch + (c.tilt || 0), 'YZX');
+    if(c.type==='sedan' && state.race?.me.car===c && !m.kit) {
+      m.kit=raceSaloon();
+      m.grp.add(m.kit);
+    }
     if(c.type==='bus' && c.raceNumber && !m.numbered) {
       raceBus(m.grp,c.raceNumber);
       m.numbered=true;
