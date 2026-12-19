@@ -40,7 +40,7 @@ export function smooth(geo, crease = .72) {
   g.setAttribute('normal', new T.Float32BufferAttribute(out, 3)); return g;
 }
 export const CAR_CL = .24;
-function bodyShell(c) { // side profile with real wheel arches, extruded across the width and tapered towards the ends
+export function bodyShell(c, distant=false) { // side profile with real wheel arches, extruded across the width and tapered towards the ends
   const b = .07, hl = c.L / 2, yb = CAR_CL + b, belt = CAR_CL + c.hb, f = c.co + c.cl / 2, r = Math.max(c.co - c.cl / 2, -hl + .2);
   const s = new T.Shape(), ra = c.R + .07 + b, dy = yb - c.R, hx = Math.sqrt(ra * ra - dy * dy);
   s.moveTo(-hl + b + .06, yb);
@@ -51,7 +51,7 @@ function bodyShell(c) { // side profile with real wheel arches, extruded across 
   s.lineTo(r, belt - b);
   s.quadraticCurveTo(-hl + b + .02, belt - b, -hl + b + .02, belt - .22);
   s.lineTo(-hl + b, yb + .14); s.closePath();
-  const g = new T.ExtrudeGeometry(s, { depth: c.W - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 10 });
+  const g = new T.ExtrudeGeometry(s, { depth: c.W - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: distant?1:3, curveSegments: distant?2:10 });
   g.translate(0, 0, -c.W / 2 + b);
   const P = g.attributes.position;
   for (let i = 0; i < P.count; i++) P.setZ(i, P.getZ(i) * (1 - .1 * Math.pow(Math.min(1, Math.abs(P.getX(i)) / hl), 4)));

@@ -41,7 +41,16 @@ export function build() {
 }
 // Draws one picture. dt = seconds since the last one.
 const title = document.getElementById('start');
+let frozenRace;
+document.addEventListener('racechange',()=>{ frozenRace=null; });
 export function draw(dt, opening) {
+  // Pause and results are HTML overlays. Keep the existing canvas until
+  // resume, resize (dt=0), or a new race instead of redrawing the city.
+  const race=state.race;
+  if(race && (race.paused || race.complete)) {
+    if(frozenRace===race && dt>0) return;
+    frozenRace=race;
+  } else frozenRace=null;
   // The start menu covers the canvas with a game still. Leave one warm-up
   // render for shaders and cleanup, and retain live audio and a fallback
   // street view if the image could not be loaded. Watch city passes no opening.

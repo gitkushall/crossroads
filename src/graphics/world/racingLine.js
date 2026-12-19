@@ -104,6 +104,16 @@ function updateGates(r) {
     if(markers.has(i)) markers.get(i).visible=near;
   }
 }
+function clearCircuit() {
+  if(group) {
+    scene.remove(group);
+    dispose(group);
+    group=null;
+  }
+  markers.clear();marks=null;active=null;
+}
+// Returning directly to the showroom skips the city draw loop.
+document.addEventListener('racechange',()=>{if(active && active!==state.race) clearCircuit();});
 export function drawCircuit() {
   const {course,challenge}=state.race || {};
   if(active===state.race) {
@@ -111,12 +121,7 @@ export function drawCircuit() {
     if(challenge) updateGates(state.race);
     return;
   }
-  if(group) {
-    scene.remove(group);
-    dispose(group);
-    group=null;
-  }
-  markers.clear();marks=null;
+  clearCircuit();
   active=state.race;
   if(!course) return;
   group=new T.Group();

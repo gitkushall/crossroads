@@ -46,6 +46,19 @@ for(const phone of [false,true]) {
     await click('#race');
     await click('#start-race');
     await page.waitForFunction(()=>__game.state.race?.me.car.m.kit?.name==='CR 01');
+    assert(await page.evaluate(()=>{
+      const lots=__sim.scene.children.filter(o=>o.name==='Parked cars');
+      const bodies=lots.flatMap(lot=>lot.levels[0].object.children.filter((_,i)=>i%2===0));
+      return bodies.length>0 && bodies.length===__game.PARKED.length && bodies.every(o=>{
+        const m=o.matrixWorld.elements;
+        return __game.PARKED.some(c=>Math.hypot(c.cx-m[12],c.cz-m[14])<.01);
+      });
+    }),'parked bodies must stay aligned with their collision positions');
+    const clock=()=>page.evaluate(()=>__sim.scene.children.find(o=>o.isLineSegments &&
+      o.material.uniforms?.dry).material.uniforms.t.value);
+    const startTime=await clock();
+    await page.waitForFunction(n=>__sim.renderer.info.render.frame>n,await frame());
+    assert(await clock()>startTime,'weather must advance while the city simulation is stopped for a race');
     if(!phone) {
       await page.keyboard.down('w');
       await page.keyboard.press('ArrowUp');
@@ -55,6 +68,15 @@ for(const phone of [false,true]) {
       await page.keyboard.up('Alt');
       await page.waitForFunction(()=>__game.state.race.me.car.gasPedal<.1,null,{timeout:5000});
     }
+    await click('#race-pause');
+    await page.waitForFunction(()=>__game.state.race.paused);
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    const paused=await frame(), pausedTime=await clock();
+    await page.waitForTimeout(250);
+    assert.equal(await frame(),paused,'paused race should not continuously redraw');
+    assert.equal(await clock(),pausedTime,'weather must pause with the race');
+    await click('#race-resume');
+    await page.waitForFunction(n=>__sim.renderer.info.render.frame>n,paused);
     await click('#race-pause');
     await click('#race-edit');
     await back();
