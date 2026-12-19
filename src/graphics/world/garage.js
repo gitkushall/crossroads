@@ -8,16 +8,16 @@ import { GB, UCYL, tex } from '../core/build.js';
 import { MAT, addMesh } from './materials.js';
 import { LAMP_MAT } from './furniture.js';
 
-const NAMES = ['Crossroads Garage', 'Ring Road Motors', 'Harbour Auto Repair', 'Parkside Garage'], WIDE = 7, DEEP = 8.4, FRONT = SIDE + 1.6, HIGH = 3.9;
+const NAMES = ['Crossroads Garage', 'Ring Road Motors', 'Harbour Auto Repair', 'Parkside Garage'], WIDE = 7, DEEP = 8.4; export const FRONT = SIDE + 1.6, HIGH = 3.9;
 const covers = (x0, z0, x1, z1) => WALLS.some(w => w[0] < x1 && w[2] > x0 && w[1] < z1 && w[3] > z0) || PARKED.some(c => c.cx > x0 - 2 && c.cx < x1 + 2 && c.cz > z0 - 2 && c.cz < z1 + 2) || HOME.x > x0 - 4 && HOME.x < x1 + 4 && HOME.z > z0 - 4 && HOME.z < z1 + 4;
 const posts = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + 3; x += 4) for (let z = z0; z <= z1 + 3; z += 4) if (postsNear(x, z).some(o => o.x > x0 - o.rad && o.x < x1 + o.rad && o.z > z0 - o.rad && o.z < z1 + o.rad)) return true; return false; };
 const box = (k, u0, u1, r0, r1) => { const [a, b] = rot(k, u0, r0), [c, d] = rot(k, u1, r1); return [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)]; };
-function plots() { // every free plot beside a straight street
+export function plots(WIDE, DEEP, gate = 2.4) { // every free plot beside a straight street: WIDE along it, DEEP back from the pavement, a drive 2 * gate wide
   const out = [], half = WIDE / 2 + .5;
   const tryAt = (bay, gate, n) => { const [cx, cz] = [(bay[0] + bay[2]) / 2, (bay[1] + bay[3]) / 2]; if (!covers(...bay) && !covers(...gate) && !posts(...bay) && !posts(...gate) && roadDistance(cx, cz) > SIDE + 3 && [0, 2].every(i => [1, 3].every(j => roadDistance(bay[i], bay[j]) > SIDE + .5))) out.push({ cx, cz, n }); };
   for (let k = 0; k < 4; k++) {
-    for (const s of [-1, 1]) for (let d = 26; d < OUTER + 60; d += 2) { if (Math.abs(d - RING) < 28 || Math.abs(d - OUTER) < 28) continue; const b = (a, c) => box(k, s * a, s * c, d - half, d + half); tryAt(b(FRONT, FRONT + DEEP + .5), box(k, s * HALF, s * FRONT, d - 2.4, d + 2.4), rot(k, -s, 0)); }
-    for (const R of [RING, OUTER]) for (const s of [-1, 1]) for (let u = 28 - R + 26; u < R - 54; u += 2) { if (Math.abs(u) < 28) continue; tryAt(box(k, u - half, u + half, R + s * FRONT, R + s * (FRONT + DEEP + .5)), box(k, u - 2.4, u + 2.4, R + s * HALF, R + s * FRONT), rot(k, 0, -s)); }
+    for (const s of [-1, 1]) for (let d = 26; d < OUTER + 60; d += 2) { if (Math.abs(d - RING) < 28 || Math.abs(d - OUTER) < 28) continue; const b = (a, c) => box(k, s * a, s * c, d - half, d + half); tryAt(b(FRONT, FRONT + DEEP + .5), box(k, s * HALF, s * FRONT, d - gate, d + gate), rot(k, -s, 0)); }
+    for (const R of [RING, OUTER]) for (const s of [-1, 1]) for (let u = 28 - R + 26; u < R - 54; u += 2) { if (Math.abs(u) < 28) continue; tryAt(box(k, u - half, u + half, R + s * FRONT, R + s * (FRONT + DEEP + .5)), box(k, u - gate, u + gate, R + s * HALF, R + s * FRONT), rot(k, 0, -s)); }
   }
   return out;
 }
@@ -40,7 +40,7 @@ function brickwork() {
   });
 }
 export function buildGarages() {
-  const free = plots(), chosen = []; if (!free.length) return;
+  const free = plots(WIDE, DEEP), chosen = []; if (!free.length) return;
   const near = (p, q) => Math.hypot(p.cx - q.cx, p.cz - q.cz); free.sort((a, b) => Math.hypot(a.cx - HOME.x, a.cz - HOME.z) - Math.hypot(b.cx - HOME.x, b.cz - HOME.z)); chosen.push(free[0]);
   while (chosen.length < 4) { let best = null, far = 110; for (const p of free) { const d = Math.min(...chosen.map(c => near(p, c))) - Math.max(0, Math.hypot(p.cx, p.cz) - 260); if (d > far) { far = d; best = p; } } if (!best) break; chosen.push(best); }
   const masonry=new GB(), glazing=new GB();

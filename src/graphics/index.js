@@ -20,6 +20,7 @@ import { atmosphere } from './view/atmosphere.js';
 import { applyView, rearView, resize, toScreen } from './view/camera.js';
 import { buildCity } from './world/city.js';
 import { buildGarages } from './world/garage.js';
+import { buildStations } from './world/fuel.js';
 import { buildFurniture, pedHeads } from './world/furniture.js';
 import { buildMarkings, buildRoads, buildSidewalks } from './world/roads.js';
 import { drawSignals } from './world/signalLights.js';
@@ -32,7 +33,7 @@ const updateSound = createStreetAudio({ camera, cars, peds, shops, pedHeads, wal
 // Builds the city once. Must also fill shared WALLS, PARKED, HOME, shops and posts, because the physics uses them.
 export function build() {
   buildRoads(); buildSidewalks(); buildMarkings(); buildFurniture();
-  const { plant, tree } = buildTrees(); buildCity(tree, staffShop); buildHarbour(tree); plant(); buildGarages(); buildNight(); resize();
+  const { plant, tree } = buildTrees(); buildCity(tree, staffShop); buildHarbour(tree); plant(); buildGarages(); buildStations(); buildNight(); resize();
 }
 // Draws one picture. dt = seconds since the last one.
 export function draw(dt, opening) {

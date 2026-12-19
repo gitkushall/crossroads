@@ -3,7 +3,7 @@ import { showroom } from './graphics/opening/showroom.js';
 import * as game from './gameplay/player/player.js';
 import { $ } from './shared/layout.js';
 import { sig } from './shared/signals.js';
-import { GARAGES, HOME, PARKED, WALLS, postsNear } from './shared/solids.js';
+import { GARAGES, HOME, PARKED, STATIONS, WALLS, postsNear } from './shared/solids.js';
 import { cars, peds, shops, sky3, state } from './shared/state.js';
 import { cam, goal } from './gameplay/camera/orbit.js';
 import { board } from './gameplay/camera/ride.js';
@@ -50,6 +50,6 @@ export async function launch(stage) {
     requestAnimationFrame(frame);
   }
   frame(performance.now());
-  window.__game = { state, game, incident, shout, shops, WALLS, PARKED, HOME, GARAGES, postsNear, camera }; // for the tests
+  window.__game = { state, game, incident, shout, shops, WALLS, PARKED, HOME, GARAGES, STATIONS, postsNear, camera }; // for the tests
   window.__sim = { scene, board, get ride() { return state.ride; }, sky3, renderer, stats, cars, peds, sig, simStep, goal, cam, get thru() { return state.thru; } };
 }

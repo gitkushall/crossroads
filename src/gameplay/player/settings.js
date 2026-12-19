@@ -37,3 +37,13 @@ export const DAMAGE = {
   tow: 25,
 };
 export const PRICES = { hatch: 45, taxi: 60, sedan: 75, van: 80, pickup: 90, suv: 110 }; // swapping your car at a garage
+export const FUEL = {
+  price: 3,    // dollars a gallon, at every station
+  tank: { hatch: 8, taxi: 10, sedan: 10, van: 14, pickup: 14, suv: 13 }, // gallons
+  range: { hatch: 10, taxi: 9.5, sedan: 9, van: 7, pickup: 7.5, suv: 8 },  // km on a full tank, driven gently
+  hard: 1.35,  // foot on the pedal burns more
+  coast: .5,   // rolling without it burns less
+  idle: .02,   // gallons a minute with the engine running and the car still
+  low: .2,     // warn below this share of the tank
+  rescue: 20, rescueGallons: 2, // roadside help when the tank is empty
+};

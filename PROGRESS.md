@@ -50,6 +50,15 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [x] Jobs done and medals are saved; `tests/work.mjs`
 - [ ] Ideas for later: night shifts that pay more, a ranking of best time-trial times, jobs that unlock with experience
 
+## Fuel (done 18 Dec)
+- [x] Five gas stations around the island, $3 a gallon at all of them
+- [x] Cars burn fuel as they drive, more with the pedal down; tanks of 8 to 14 gallons last about 7 to 10 km
+- [x] Fuel gauge beside the speed; a warning and a marker to the nearest station below 20%
+- [x] Stop at a pump, E: fill the tank, all you can afford, or $10 / $20 of fuel
+- [x] Empty tank: no power; T calls roadside help (2 gallons, $20 or what you have)
+- [x] Each car keeps its own tank in the save; `tests/fuel.mjs`
+- [ ] Pump icons on the big island map (Codex)
+
 ## Next phases (not started)
 - [ ] Phase 2: traffic and people: driving behaviour, daily routines, talking to people and using objects
 - [ ] Phase 3: player and people: animations, faces, clothes, character customization
