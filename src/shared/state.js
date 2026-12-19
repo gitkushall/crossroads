@@ -11,6 +11,7 @@ export const state = {
   ears: { x: 0, z: 0, rx: 1, rz: 0 }, // where the camera ended up; graphics writes it
   impacts: [],           // crashes to show sparks and glass for: { t (blinkT), x, z, nx, nz, k strength }; only ever added to, trimmed by gameplay
   rider: null,           // the player's own person while driving: not in peds, but still drawn in the seat (person.seat)
+  race: null,            // closed circuit and entrants, independent of the free-roam save
   player: null,          // the game in progress, or null when just watching
   hidden: null, envRT: null, thru: 0,
 };

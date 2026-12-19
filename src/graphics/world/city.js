@@ -1,5 +1,5 @@
 import { buildDistricts } from './districts.js';
-import { RING } from '../../shared/island.js';
+import { RING, fitPlot } from '../../shared/island.js';
 import { trades } from '../../shared/trades.js';
 import * as T from 'three';
 import { CURB_HEIGHT, HALF, PI, PLAZA, SHOP_FLOOR, SIDE, clamp, pick, rint, rnd, rot } from '../../shared/layout.js';
@@ -323,12 +323,16 @@ export function buildCity(tree, staffShop) {
   let home = false;
   for (let q = 0; q < 4; q++) {
     // Reserve a continuous right of way, including the inside of each bend.
-    const cuts = () => [SIDE+.6, 36+rnd(-3,3), 61+rnd(-3,3), 86+rnd(-3,3), 111, RING-SIDE-.6, RING+SIDE+.6, 184, 207];
+    const cuts = () => [SIDE+.6, 37+rnd(-3,3), 62+rnd(-2,2), 87+rnd(-2,2), 111, RING-SIDE-.6, RING+SIDE+.6, 184, 207];
     const xs=cuts(), zs=cuts();
     for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
       if(i===5 || j===5 || (i>=4 && j>=4)) continue;
-      const [ax, az] = rot(q, xs[i], zs[j]), [bx, bz] = rot(q, xs[i + 1], zs[j + 1]);
-      const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
+      const [ax,az]=rot(q,xs[i],zs[j]), [bx,bz]=rot(q,xs[i+1],zs[j+1]);
+      const [x0,z0,x1,z1]=fitPlot(Math.min(ax,bx),Math.min(az,bz),Math.max(ax,bx),Math.max(az,bz));
+      if(Math.min(x1-x0,z1-z0)<11) {
+        tree((ax+bx)/2,(az+bz)/2,.95);
+        continue;
+      }
       const near = Math.max(xs[i], zs[j]) < 110, t = Math.random();
       if (q === 0 && i === 0 && !home && zs[j] > 52) { // an open car park where the player's own car waits
         home = true; flat(lots.lot, x0, z0, x1, z1, .03, 0xffffff, 4);

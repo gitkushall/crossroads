@@ -1,0 +1,48 @@
+#car-radio {
+  position:fixed;z-index:6;top:66px;right:max(14px,env(safe-area-inset-right));width:232px;
+  padding:8px 10px 5px;border:1px solid #ffffff2e;border-radius:9px;overflow:hidden;
+  background:#0c1425ed;color:#fff5df;font:700 14px/1.25 Overpass,system-ui,sans-serif;
+  box-shadow:0 4px 18px #080e1c25;user-select:none;touch-action:manipulation
+}
+#car-radio[hidden],body:has(#chart-toggle[aria-expanded=true]) #car-radio {display:none}
+body.racing #car-radio {top:122px}
+.fm-row,.fm-options {display:flex;align-items:center;gap:7px}
+.fm-info {flex:1;min-width:0}
+.fm-info small {display:block;text-transform:uppercase;font-size:10px;letter-spacing:.12em;color:#ff925e}
+.fm-info i {display:inline-block;border-radius:50%;width:6px;height:6px;background:currentColor;margin:0 5px 1px 0}
+.on .fm-info i {background:#50f1d7;box-shadow:0 0 6px #50f1d788}
+.fm-info strong {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#car-radio button {display:flex;align-items:center;justify-content:center;gap:5px;border:0;background:none;color:inherit;padding:0;cursor:pointer;min-width:32px;min-height:32px;border-radius:5px}
+#car-radio button:hover {background:#ffffff20}
+#car-radio #fm-play {width:36px;height:36px;border-radius:50%;background:#ff7946;color:#101827}
+#car-radio #fm-play:hover {background:#ffad79}
+#car-radio svg {width:19px;height:19px;fill:currentColor}
+#fm-prev svg {transform:scaleX(-1)}
+#car-radio kbd {color:#c1cbdb;font:600 10px system-ui;border:1px solid #ffffff4d;border-radius:3px;padding:1px 4px}
+#fm-volume {width:0;min-width:0;flex:1;accent-color:#ff7946;cursor:pointer;margin:0;touch-action:none}
+#car-radio output {font-size:11px;color:#c1cbdb;min-width:30px}
+.fm-time {position:absolute;left:0;bottom:0;height:3px;background:#55edd3;width:var(--played,0%)}
+@media(pointer:coarse),(max-width:865px),(max-height:540px) {
+  #car-radio {width:197px;padding:5px 7px 3px;font-size:13px;right:max(8px,env(safe-area-inset-right));top:60px}
+  #car-radio kbd {display:none}
+  .fm-row,.fm-options {gap:4px}
+  #car-radio button {min-width:35px;min-height:35px}
+}
+@media(max-width:865px),(max-height:540px) {body.racing #car-radio {top:102px}}
+@media(max-height:365px),(max-width:610px) {
+  body.playing #car-radio {top:56px;width:183px;padding-block:2px}
+  body.playing #car-radio button {min-height:30px}
+  body.playing #car-radio #fm-play {height:32px;width:32px}
+  body.playing #car-radio .fm-options {padding-right:28px}
+  body.playing #car-radio output {display:none}
+}
+
+@media(max-height:340px) and (orientation:landscape) {
+  body.playing #car-radio {right:calc(100px + env(safe-area-inset-right))}
+}
+@media(max-width:528px) and (orientation:portrait) {
+  body.racing #car-radio {top:52px;right:60px}
+  body.racing #race-tools {top:153px}
+  body.racing #race-cue {top:201px}
+  body.racing #course-map {top:248px}
+}

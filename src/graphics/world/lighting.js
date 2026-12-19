@@ -1,3 +1,4 @@
+import { mobile } from '../core/quality.js';
 import * as T from 'three';
 import { smooth01 } from '../../shared/layout.js';
 import { PARKED } from '../../shared/solids.js';
@@ -14,12 +15,13 @@ export function registerBuilding(x0,z0,x1,z1,h) {
 export const district = {value:null}, nightLight = {value:0};
 function bakeDistrict() {
   const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=2048;
+  const size=mobile ? 1024 : 2048;
+  canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#000'; ctx.fillRect(0,0,2048,2048);
-  ctx.setTransform(2.56,0,0,2.56,1024,1024);
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,size,size);
+  ctx.setTransform(size/800,0,0,size/800,size/2,size/2);
   for (const {min,max} of buildings) {
-    ctx.fillStyle='#ff0000'; ctx.shadowColor='#ff0000'; ctx.shadowBlur=10;
+    ctx.fillStyle='#ff0000'; ctx.shadowColor='#ff0000'; ctx.shadowBlur=mobile ? 5 : 10;
     ctx.fillRect(min.x,min.z,max.x-min.x,max.z-min.z);
     ctx.shadowBlur=2;
     ctx.fillRect(min.x,min.z,max.x-min.x,max.z-min.z);
@@ -103,7 +105,7 @@ export function lightFrame(dt,sunDir) {
   const altitude=smooth01(3,85,camera.position.y);
   const fog=(1-.55*dawn)*(1-.52*rain);
   scene.fog.near=(35+175*altitude)*fog;
-  scene.fog.far=(310+590*altitude)*fog;
+  scene.fog.far=(mobile ? 205+515*altitude : 310+590*altitude)*fog;
   // Sample the direct light at the eye and a few metres ahead. Walking into
   // shade opens the exposure more slowly than returning to direct sunlight.
   untilSample-=dt;

@@ -1,7 +1,7 @@
 // Keep the title screen independent of WebGL so even a failed boot has a UI.
 const byId = id => document.getElementById(id);
 const loading = byId('load'), start = byId('start'), home = byId('home');
-const garage = byId('garage-menu'), guide = byId('guide'), slots = byId('slots-menu');
+const guide = byId('guide');
 const nextPaint = () => new Promise(resolve => requestAnimationFrame(resolve));
 
 async function stage(progress, label) {
@@ -11,7 +11,7 @@ async function stage(progress, label) {
   await nextPaint();
 }
 
-function menu() {
+function menu(installModes) {
   let active = home;
   function show(section, focus) {
     active.hidden = true;
@@ -20,13 +20,10 @@ function menu() {
     start.scrollTop = 0;
     focus.focus({ preventScroll: true });
   }
-  const toSlots = () => { document.dispatchEvent(new Event('showslots')); show(slots, slots.querySelector('.slot .go')); }; // Play: choose a save first, then the car
-  byId('enter-city').onclick = toSlots;
-  document.addEventListener('slotchosen', () => show(garage, byId('pickCar').querySelector('[aria-pressed="true"]')));
-  document.addEventListener('toslots', toSlots); // from the pause menu
   byId('guide-open').onclick = () => show(guide, guide.querySelector('button'));
-  for (const back of start.querySelectorAll('.home-back')) {
-    back.onclick = () => active === garage ? toSlots() : show(home, byId(active === slots ? 'enter-city' : 'guide-open'));
+  installModes(show);
+  for (const back of [guide, byId('modes')].map(section => section.querySelector('.home-back'))) {
+    back.onclick = () => show(home, byId(active === guide ? 'guide-open' : 'enter-city'));
   }
   byId('again').addEventListener('click', () => show(home, byId('enter-city')));
   window.addEventListener('keydown', event => {
@@ -37,7 +34,7 @@ function menu() {
       active.querySelector('.home-back').click();
       return;
     }
-    if (event.target.closest('#soundbar')) return;
+    if (event.target.closest('#soundbar,input,select')) return;
     if (event.target.id === 'turntable' && ['ArrowLeft','ArrowRight'].includes(event.key)) return;
     if (event.repeat && event.key === 'Enter') {
       event.preventDefault();
@@ -50,7 +47,7 @@ function menu() {
       options[(Math.max(i, 0) + step + options.length) % options.length].focus();
       event.preventDefault();
     } else if (event.key === 'Enter' && !event.target.closest('button') && !event.repeat) {
-      active.querySelector('button').click();
+      [...active.querySelectorAll('button:enabled')].find(b => b.getClientRects().length && !b.matches('.home-back'))?.click();
       event.preventDefault();
     }
   }, true);
@@ -61,7 +58,10 @@ async function boot() {
     await stage(.12, 'Loading Crossroads');
     const { launch } = await import('./main.js');
     await launch(stage);
-    menu();
+    const { startNeighbourhoods } = await import('./neighbourhoods.js');
+    startNeighbourhoods();
+    const { installModes } = await import('./race/menu.js');
+    menu(installModes);
     await stage(1, 'Ready');
     start.inert = false;
     loading.classList.add('ready');

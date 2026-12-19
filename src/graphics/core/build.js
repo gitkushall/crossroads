@@ -1,3 +1,4 @@
+import { mobile } from './quality.js';
 import * as T from 'three';
 import { PI, clamp, rint, rnd } from '../../shared/layout.js';
 import { ANISO } from './renderer.js';
@@ -60,7 +61,14 @@ export class GB {
 export function tex(w, h, draw, rep) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); draw(g, w, h);
-  const t = new T.CanvasTexture(c);
+  // Bake at authored size to preserve UVs and the generator's random sequence.
+  let source=c;
+  if(mobile && Math.max(w,h)>1024) {
+    source=document.createElement('canvas');
+    source.width=w/2; source.height=h/2;
+    source.getContext('2d').drawImage(c,0,0,source.width,source.height);
+  }
+  const t = new T.CanvasTexture(source);
   t.encoding = T.sRGBEncoding; t.anisotropy = ANISO;
   t.wrapS = t.wrapT = T.RepeatWrapping;
   if (rep) t.repeat.set(rep[0], rep[1]);

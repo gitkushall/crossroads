@@ -1,12 +1,18 @@
+import { createRadio } from './radio.js';
+import { state } from '../../shared/state.js';
+
 // Shared by the overhead and ride-along views. Audio is created only on a user gesture.
 export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, indicatorOn, heelPhase, isPaused}) {
   const button = document.getElementById('sound'), level = document.getElementById('volume');
   let ctx, mix, enabled = false, suspendTimer;
+  const radio=createRadio(()=>button.click());
   function sync() {
     const audible = enabled && !document.hidden && !isPaused();
     button.setAttribute('aria-pressed', String(enabled));
     button.querySelector('span').textContent = enabled ? 'Sound on' : 'Sound off';
     level.hidden = !enabled;
+    radio.setSound(enabled);
+    radio.update(state.ride,isPaused());
     if (!mix || button.disabled) return;
     clearTimeout(suspendTimer);
     if (audible && ctx.state !== 'running') ctx.resume().catch(unavailable);
@@ -21,6 +27,7 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
   function unavailable(error) {
     console.warn('Street audio unavailable', error);
     enabled = false;
+    radio.setSound(false);
     button.disabled = true;
     button.querySelector('span').textContent = 'No audio';
     button.title = 'Audio unavailable in this browser';
@@ -41,11 +48,24 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
   });
   level.addEventListener('input', sync);
   document.addEventListener('visibilitychange', sync);
+  document.addEventListener('racechange', sync);
+  document.addEventListener('racetone', ({detail})=>{
+    if(!enabled || !mix || document.hidden || isPaused()) return;
+    const oscillator=ctx.createOscillator(), level=ctx.createGain(), t=ctx.currentTime;
+    oscillator.frequency.value=detail===0 ? 990 : 495;
+    level.gain.setValueAtTime(.001,t);
+    level.gain.exponentialRampToValueAtTime(.18,t+.012);
+    const end=t+(detail===0 ? .45 : .15);
+    level.gain.exponentialRampToValueAtTime(.001,end);
+    oscillator.connect(level); level.connect(mix.output);
+    oscillator.start(t); oscillator.stop(end);
+  });
   document.getElementById('speeds').addEventListener('click', sync);
   window.addEventListener('keydown', e => {
     if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm') button.click();
   });
   return (ride, sky) => {
+    radio.update(ride,isPaused());
     if (enabled && !document.hidden && !isPaused()) try { mix.update(ride, sky); } catch (error) { unavailable(error); } // sound must never stop the game
   };
 
@@ -72,6 +92,7 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
     const limiter = ac.createDynamicsCompressor();
     limiter.threshold.value = -13; limiter.knee.value = 10; limiter.ratio.value = 6;
     limiter.attack.value = .004; limiter.release.value = .22; limiter.connect(output);
+    radio.attach(ac,limiter);
     const street = gain(limiter,1), outside = filter(street,'lowpass',16000);
     // A short, quiet reflection from each side of the street.
     for (const side of [-1,1]) {
@@ -174,16 +195,18 @@ export function createStreetAudio({camera, cars, peds, shops, pedHeads, walkOf, 
         if (v > [5.7,10.8,Infinity][m.gear]) m.gear++;
         if (v < [0,4.1,8.8][m.gear]) m.gear--;
         const rpm = 1 + [ .25,.15,.093 ][m.gear]*v + .52*load;
-        ease(m.revs.playbackRate,rpm*m.tuning*doppler*(m.heavy ? .81 : 1.08),.14);
+        ease(m.revs.playbackRate,rpm*m.tuning*doppler*(c.type==='bike'?1.76:m.heavy?.81:1.08),.14);
         ease(m.position.pan,own ? 0 : at.pan);
-        ease(m.air.frequency,own ? 1400 : 1000+9200*distance*(.5+.5*at.focus));
+        ease(m.air.frequency,own ? (c.type==='bike'?3600:1400) : 1000+9200*distance*(.5+.5*at.focus));
         // In the cabin more of the engine reaches the listener through the
         // chassis, while the bodywork attenuates air and contact noise.
         const underLoad = .21+.18*load+.06*rolling;
         ease(m.engine.gain,level*underLoad*(own ? 1.72 : 1));
-        ease(m.roll.frequency,(520+rolling*640)*doppler*m.tuning);
+        const slip=own && state.race?.challenge?.sliding ? limit(Math.abs(c.vz*Math.cos(c.h)-c.vx*Math.sin(c.h))/6) : 0;
+        ease(m.roll.frequency,(520+rolling*640+380*slip)*doppler*m.tuning);
+        if(own) ease(m.roll.Q,.85+slip*8);
         ease(m.road.playbackRate,(.73+.31*rolling)*doppler);
-        ease(m.tyres.gain,level*Math.pow(rolling,1.35)*(own ? .24 : .68));
+        ease(m.tyres.gain,level*Math.pow(rolling,1.35)*(own ? .24+slip*1.2 : .68));
         ease(m.spray.gain,level*wet*rolling*(own ? .11 : .24));
         if(m.heavy && m.moving && v < .6) {
           burst(outside,at.pan,2200,.53*distance,.85,.045,.58);

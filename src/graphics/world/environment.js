@@ -1,3 +1,4 @@
+import { mobile } from '../core/quality.js';
 import * as T from 'three';
 import { rnd } from '../../shared/layout.js';
 import { col } from '../core/build.js';
@@ -24,13 +25,14 @@ export const hemi = new T.HemisphereLight(0xdfeaff, 0x5b5245, 0.35); scene.add(h
 export const sun = new T.DirectionalLight(0xfff0d8, 2.4);
 export const sunTurn = rnd(-.5, .5);
 sun.castShadow = true;
-const resolution=Math.min(4096,renderer.capabilities.maxTextureSize);
+const resolution=Math.min(mobile ? 1024 : 4096,renderer.capabilities.maxTextureSize);
 sun.shadow.mapSize.set(resolution,resolution);
-Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 125, bottom: -125, near: 50, far: 700 });
-renderer.shadowMap.type = T.PCFShadowMap;
+const extent=mobile ? 60 : 125;
+Object.assign(sun.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: 50, far: 700 });
+renderer.shadowMap.type = mobile ? T.PCFSoftShadowMap : T.PCFShadowMap;
 sun.shadow.radius = 1.65;
 sun.shadow.bias = -.000075;
-sun.shadow.normalBias = .026;
+sun.shadow.normalBias = mobile ? .052 : .026;
 scene.add(sun); scene.add(sun.target);
 
 // shared by the wet-surface shader
@@ -68,6 +70,12 @@ export function wettable(m, paint=false) {
         float pud = smoothstep(.52, .68, vn(vWP.xz * .22) * .65 + vn(vWP.xz * .9) * .35) * step(abs(vWP.y), .1);
         float cosT = clamp(dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)), 0., 1.);
         float F = .07 + .93 * pow(1. - cosT, 4.);
+        ${mobile ? `
+        // Approximate sky and lamp sheen without drawing a second city.
+        vec3 skySheen=mix(vec3(.19,.23,.28),vec3(.024,.032,.055),nightLight);
+        gl_FragColor.rgb*=1.-uWet*(.27+.17*pud);
+        gl_FragColor.rgb+=skySheen*F*uWet*(.36+.72*pud);
+        ` : `
         // rain rings
         vec2 cell = vWP.xz * 3., id = floor(cell); float ph = fract(uTime * 1.6 + h21(id) * 7.);
         vec2 q = fract(cell) - .5; float ring = sin((length(q) - ph * .5) * 40.) * (1. - smoothstep(0., .1, abs(length(q) - ph * .5))) * (1. - ph);
@@ -76,6 +84,7 @@ export function wettable(m, paint=false) {
         for (int i = 0; i < 9; i++) { float o = (float(i) - 4. + j) / 4.; acc += min(texture2D(uRef, uv + vec2(o * spread * .12, o * spread)).rgb, vec3(1.6)); }
         vec3 lit = gl_FragColor.rgb * mix(1., mix(.62, .42, pud), uWet);
         gl_FragColor.rgb = lit + acc / 9. * F * mix(.5, 1., pud) * uWet;
+        `}
       }
       vec2 atlasUV = vWP.xz / 800. + .5;
       vec3 localLight = texture2D(district, atlasUV).rgb;

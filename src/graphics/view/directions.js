@@ -1,6 +1,6 @@
-import { QUAY, CORNER, junctionDistance, roadDistance } from '../../shared/island.js';
+import { QUAY, CORNER, LOCAL_HALF, roadDistance, localDistance, junctionDistance, streetDistance } from '../../shared/island.js';
 import { WALLS, PARKED, postsNear } from '../../shared/solids.js';
-import { CW_IN, CW_OUT, HALF } from '../../shared/layout.js';
+import { CW_IN, CW_OUT, HALF, SIDE } from '../../shared/layout.js';
 
 // One metre cells. The unused outer row keeps all neighbour lookups in bounds.
 const width=QUAY*2+1, count=width*width;
@@ -13,12 +13,16 @@ function terrain(drive) {
   const cost=new Uint8Array(count), clearance=drive?1.45:.55;
   for(let x=1-QUAY;x<QUAY;x++) for(let z=1-QUAY;z<QUAY;z++) {
     if(!onIsland(x,z)) continue;
-    const a=Math.abs(x), b=Math.abs(z), d=roadDistance(a,b);
+    const a=Math.abs(x), b=Math.abs(z), d=streetDistance(x,z);
     const along=junctionDistance(a,b);
-    const crossing=along>=CW_IN && along<=CW_OUT;
+    let crossing=along>=CW_IN && along<=CW_OUT;
+    if(!drive && localDistance(x,z)<LOCAL_HALF) {
+      const main=roadDistance(a,b);
+      crossing=main>HALF && main<SIDE;
+    }
     // Drivers can leave parking areas. Through trips strongly prefer the road.
     cost[cell(x,z)]=drive ? (d<HALF-1 ? 10 : 160) :
-      d<HALF ? (crossing ? 11 : 55) : d<=11 ? 10 : 13;
+      d<HALF ? (crossing ? 11 : 55) : d<=SIDE ? 10 : 13;
   }
   function block(x,z,X,Z) {
     for(let a=Math.max(-QUAY,Math.ceil(x-clearance));a<=Math.min(QUAY,X+clearance);a++)

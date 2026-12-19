@@ -1,21 +1,22 @@
+import { mobile } from '../core/quality.js';
 // Turns state.view (plain numbers written by the gameplay) into the real camera, and brings the car interior to life.
 import * as T from 'three';
 import { clamp } from '../../shared/layout.js';
 import { peds, sky3, state } from '../../shared/state.js';
 import { VT } from '../../shared/vehicles.js';
 import { UP } from '../core/build.js';
-import { camera, renderer, scene } from '../core/renderer.js';
+import { camera, renderer, scene, setResolution } from '../core/renderer.js';
 import { beamLight, clothMat, drawDial, drawNav, holePlanes, intMat, interiorOf, rearCam, rearRT, seat, skinMat } from './cabin.js';
 import { WET } from '../world/environment.js';
 import { rainMesh } from '../world/weather.js';
 
 const rA = new T.Vector3(), rB = new T.Vector3(), V = new T.Vector3();
-export function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+export function resize() { setResolution(); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 let seated = null, dialT0 = 0;
 export function applyView(dt, opening) {
   const v = opening || state.view, R = state.ride, driver = v.from === 'driver' ? v.car : null;
-  if (driver !== seated) { seated = driver; seat(driver); }
+  if (driver !== seated) { seated = driver; seat(driver?.type==='bike'?null:driver); }
   const fov = v.fov || (innerWidth < innerHeight ? 50 : 35); if (camera.fov !== fov || camera.near !== v.near) { camera.fov = fov; camera.near = v.near; camera.updateProjectionMatrix(); }
   if(opening) {
     const shift=innerWidth>innerHeight ? -.155 : 0;
@@ -29,6 +30,17 @@ export function applyView(dt, opening) {
   rideLight(R && R.role === 'car' ? R.who : null);
 }
 function driverView({ car: w, yaw, pitch: p }, dt) {
+  if(w.type==='bike') {
+    const g=w.m.grp;
+    g.updateMatrixWorld(true);
+    camera.position.set(-.23,1.51,0).applyMatrix4(g.matrixWorld);
+    // A rider keeps their gaze closer to level than the leaning chassis.
+    camera.up.set(0,1,0).applyQuaternion(g.quaternion).lerp(UP,.72).normalize();
+    const pitch=p-.155;
+    rA.set(Math.cos(pitch)*Math.cos(yaw),Math.sin(pitch),Math.cos(pitch)*Math.sin(yaw));
+    camera.lookAt(rA.applyQuaternion(g.quaternion).add(camera.position));
+    return;
+  }
   const g = w.m.grp, I = interiorOf(w); g.updateMatrixWorld(true);
   I.hole.forEach((p, i) => holePlanes[i].copy(p).applyMatrix4(g.matrixWorld)); camera.position.copy(I.eye).applyMatrix4(g.matrixWorld);
   camera.up.set(0, 1, 0).applyQuaternion(g.quaternion);
@@ -50,7 +62,7 @@ export function toScreen(x, y, z) { // where a point in the street lands on the 
 }
 let rearTick = 0;
 export function rearView() { // what the driver sees in the mirror: a small second render looking back
-  if (!state.ride || state.ride.role !== 'car' || !state.ride.inside || state.ride.who.L > 7 || rearTick++ % 2) return; // every other frame is plenty
+  if (!state.ride || state.ride.role !== 'car' || !state.ride.inside || state.ride.who.type==='bike' || state.ride.who.L > 7 || rearTick++ % (mobile ? 4 : 2)) return; // Throttle the second city view.
   const g = state.ride.who.m.grp, I = interiorOf(state.ride.who), wet = WET.uWet.value, rain = rainMesh.visible, auto = renderer.shadowMap.autoUpdate;
   rearCam.position.set(-state.ride.who.L / 2 + .1, I.mir.y, 0).applyMatrix4(g.matrixWorld); rearCam.up.set(0, 1, 0); rA.set(-state.ride.who.L / 2 - 20, I.mir.y - 1, 0).applyMatrix4(g.matrixWorld); rearCam.lookAt(rA);
   g.visible = false; WET.uWet.value = 0; rainMesh.visible = false; renderer.shadowMap.autoUpdate = false;
