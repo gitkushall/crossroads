@@ -1,3 +1,4 @@
+import { award } from './rewards.js';
 import { state } from '../shared/state.js';
 import { clearAll, populate } from '../gameplay/population.js';
 import { leaveRide } from '../gameplay/camera/ride.js';
@@ -7,7 +8,7 @@ import { racePanel } from './panel.js';
 
 // The city clock stays stopped while the closed course has its own fixed
 // timestep. Use a ride camera, never a free-roam player or its autosave.
-export function startRace(course,model,laps,rivals,exit) {
+export function startRace(course,model,laps,rivals,exit,spec=null) {
   if(state.player || state.race) return;
   leaveRide();
   const {speed,acc,blinkT,impacts}=state;
@@ -25,7 +26,7 @@ export function startRace(course,model,laps,rivals,exit) {
   function restart() {
     clearAll();
     keys.clear();
-    race=state.race=makeField(course,model,laps,rivals);
+    race=state.race=makeField(course,model,laps,rivals,spec);
     const car=race.me.car;
     state.ride={role:'car',who:car,inside:false,yaw:0,pitch:-.045,idle:9,fov:64,h:car.h,swap:false};
     state.impacts.length=0;
@@ -96,7 +97,7 @@ export function startRace(course,model,laps,rivals,exit) {
       }
       if(Math.ceil(race.countdown)!==before) tone();
       panel.update(race);
-      if(race.complete) { panel.status(race); sync(); }
+      if(race.complete) { award(race); panel.status(race); sync(); }
     }
     frameId=requestAnimationFrame(frame);
   }
