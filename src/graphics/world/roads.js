@@ -1,3 +1,4 @@
+import { buildSideStreets, straightWalk } from './sideStreets.js';
 import { RING, junctions } from '../../shared/island.js';
 import { buildCoastRoad } from './coastRoad.js';
 import * as T from 'three';
@@ -16,9 +17,10 @@ export function buildRoads() {
   const c = new T.PlaneGeometry(BOX * 2, BOX * 2); c.rotateX(-PI / 2);
   addMesh(c, MAT.centre, false, true);
   buildCoastRoad();
+  buildSideStreets();
 }
 
-const VIS=RING/2; // centre to halfway between junctions
+const VIS=24; // extent of each sculpted junction corner
 export function buildSidewalks() {
   // Cut two recesses in each corner. The inclined faces share their upper
   // edges with the sidewalk and end flush with the marked crossing.
@@ -69,6 +71,7 @@ export function buildSidewalks() {
   const crossing=new GB(), tiles=tactile.build(), pavement=new GB(), g=paving.build();
   for(const [x,z] of junctions) for(let k=0;k<4;k++) {
     const transform=new T.Matrix4().makeTranslation(x,0,z).multiply(ROT[k]);
+    straightWalk(pavement,x,z,k,VIS);
     crossing.add(tiles,transform); pavement.add(g,transform);
   }
   addMesh(crossing.build(),redTile,false,true);
@@ -90,10 +93,10 @@ export function buildMarkings() {
   for (let k = 0; k < 4; k++) {
     for (let x = -6.3; x <= 6.31; x += 1.2) rect(w, k, x - .3, x + .3, CW_IN, CW_OUT); // zebra
     rect(w, k, 0.15, HALF - .4, STOP - .25, STOP + .25); // stop line
-    rect(y, k, -.25, -.1, STOP, RING-STOP); rect(y, k, .1, .25, STOP, RING-STOP); // double yellow
-    for (const sx of [-1, 1]) {
-      rect(w, k, sx * LW - .07, sx * LW + .07, STOP, STOP + 22); // solid approach
-      for (let z = STOP + 25; z < RING-STOP-3; z += 9) rect(w, k, sx * LW - .07, sx * LW + .07, z, z + 3);
+    for(const sx of [-1,1]) {
+      rect(y,k,sx*.175-.075,sx*.175+.075,STOP,RING-STOP);
+      rect(w,k,sx*LW-.07,sx*LW+.07,STOP,STOP+22);
+      for(let z=STOP+25;z<RING-STOP-3;z+=9) rect(w,k,sx*LW-.07,sx*LW+.07,z,z+3);
     }
     for (const d of [24, 50]) {
       placeShape(w, AS, k, LANES[0], d + 5); placeShape(w, AL, k, LANES[0], d + 5);

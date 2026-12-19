@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { ground } from '../../shared/ground.js';
 import { col } from '../core/build.js';
-import { scene } from '../core/renderer.js';
+export { addStatic as addMesh } from '../core/blocks.js';
 import { reflective, wettable } from './environment.js';
 import { FACADES, centreTex, concTex, grassTex, groundTex, lotTex, paverTex, roofTex, speckTex, walkTex } from './textures.js';
 
@@ -26,7 +26,6 @@ for (const k in LOT_MATS) LOT_MATS[k] = vcMat({ map: LOT_MATS[k], roughness: .95
 for (const m of [MAT.centre, MAT.walk, MAT.mark, MAT.yellow, LOT_MATS.paver, LOT_MATS.lot, LOT_MATS.conc]) wettable(m,m===MAT.mark || m===MAT.yellow);
 reflective.add(MAT.ground); reflective.add(LOT_MATS.grass);
 
-export function addMesh(geo, mat, cast = true, recv = true) { const m = new T.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); return m; }
 
 // Pane mask in the same eight-by-eight grid as the procedural façade atlas.
 // Preserve the rough masonry and wooden mullions between panes.

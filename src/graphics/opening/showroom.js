@@ -1,3 +1,5 @@
+import { raceBus } from '../cars/raceBus.js';
+import { motorbike } from '../cars/motorbike.js';
 import * as T from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { VT } from '../../shared/vehicles.js';
@@ -57,9 +59,16 @@ export function showroom() {
   const lamps=HEAD.clone();
   lamps.emissiveIntensity=.5;
   function model(type) {
+    if(type==='bike') {
+      const entry=motorbike(0xffffff,false);
+      models.set(type,entry);
+      return entry;
+    }
     const g=CARGEO[type], v=VT[type], group=new T.Group();
     const body=new T.Mesh(g.body,paintMat(0xffffff));
-    group.add(body,new T.Mesh(occupiedTrim(type,v,null,g.bare),MAT.car),new T.Mesh(g.glass,glass),new T.Mesh(g.head,lamps),
+    const detail=g.glass?occupiedTrim(type,v,null,g.bare):g.bare;
+    if(g.glass) group.add(new T.Mesh(g.glass,glass));
+    group.add(body,new T.Mesh(detail,MAT.car),new T.Mesh(g.head,lamps),
       new T.Mesh(g.tail,TAIL_OFF),new T.Mesh(g.il,IND_OFF),new T.Mesh(g.ir,IND_OFF));
     for(const x of v.wx) for(const side of [-1,1]) {
       const wheel=new T.Mesh(WHEEL_GEO,MAT.wheel);
@@ -68,6 +77,7 @@ export function showroom() {
       if(side<0) wheel.rotation.y=Math.PI;
       group.add(wheel);
     }
+    if(type==='bus') raceBus(group,1);
     const entry={group,body};
     models.set(type,entry);
     return entry;
@@ -112,9 +122,11 @@ export function showroom() {
     shadow.scale.set(v.L*1.42,v.W*1.57,1);
     car.rotation.y=angle*Math.PI/180;
     const rect=area.getBoundingClientRect();
-    const height=.54*(.24+v.hb+v.ch);
+    const height=type==='bus'?1.76:type==='bike'?.61:.54*(.24+v.hb+v.ch);
+    const span=type==='bus'?14.5:type==='bike'?2.98:6.7;
+    floor.scale.setScalar(span/6.7);
     const focal=innerHeight/(2*Math.tan(camera.fov*Math.PI/360));
-    const range=Math.max(6.7*focal/rect.width,3.85*focal/rect.height);
+    const range=Math.max(span*focal/rect.width,Math.max(height*2.95,span*.57)*focal/rect.height);
     camera.position.set(.55*range,height+.245*range,-.835*range);
     camera.lookAt(0,height,0);
     camera.setViewOffset(innerWidth,innerHeight,(innerWidth-rect.width)/2-rect.left,

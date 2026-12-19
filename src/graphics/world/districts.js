@@ -3,7 +3,7 @@ import { sky3 } from '../../shared/state.js';
 import { WET, reflective } from './environment.js';
 import { glowTex } from './textures.js';
 import { rot, PI } from '../../shared/layout.js';
-import { parks } from '../../shared/island.js';
+import { parks, fitPlot, localDistance, LOCAL_SIDE } from '../../shared/island.js';
 import { WALLS, post } from '../../shared/solids.js';
 import { GB, UCYL, tex } from '../core/build.js';
 import { MAT, LOT_MATS, addMesh } from './materials.js';
@@ -132,6 +132,7 @@ export function buildDistricts(building,tree) {
     function solid(x,z,w,d) {WALLS.push(bounds(x,z,w,d));}
     function lamp(x,z) {
       const [a,f]=rot(k,x,z);
+      if(localDistance(a,f)<LOCAL_SIDE) return;
       post(a,f,.17);obj(UCYL,x,2.25,z,.08,4.5,.08,iron);
       obj(UCYL,x,.35,z,.18,.7,.18,iron);
       obj(cone,x,5.18,z,.49,.48,.49,iron);
@@ -141,7 +142,14 @@ export function buildDistricts(building,tree) {
     // Street-facing bay windows, recessed doors, chimney pots and cornices.
     // The larger wall/roof batches share the existing city's facade materials.
     function terrace(x,z,w,d,h,front) {
-      building(...bounds(x,z,w,d),h);
+      const [x0,z0,x1,z1]=fitPlot(...bounds(x,z,w,d),LOCAL_SIDE+1.6);
+      if(Math.min(x1-x0,z1-z0)<12) {
+        tree(...rot(k,x,z),1);
+        return;
+      }
+      [x,z]=rot(-k,(x0+x1)/2,(z0+z1)/2);
+      [w,d]=k%2?[z1-z0,x1-x0]:[x1-x0,z1-z0];
+      building(x0,z0,x1,z1,h);
       const face=z+front*d/2;
       const variant=Math.abs(Math.round(x+z*7+3*k))%8;
       art(x,3.62,face+front*.63,5.5,.69,front,0,1024+128*variant,1024,128);

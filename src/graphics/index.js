@@ -1,3 +1,5 @@
+import { limitDetail } from './core/blocks.js';
+import { maxRatio, minRatio } from './core/quality.js';
 import { updateDistricts } from './world/districts.js';
 import { updateMap, mapOpen } from './view/islandMap.js';
 import { buildHarbour } from './world/harbour.js';
@@ -10,7 +12,7 @@ import { IND_ON } from './cars/carModels.js';
 import { drawDamage, forgetDamage } from './cars/damage.js';
 import { drawDoors } from './cars/doors.js';
 import { drawServiceLights } from './cars/serviceCars.js';
-import { camera, renderer, scene } from './core/renderer.js';
+import { camera, renderer, scene, setResolution } from './core/renderer.js';
 import { drawPeds } from './people/draw.js';
 import { giveBag, removePersonMesh, showPerson } from './people/extras.js';
 import { makePedMesh } from './people/model.js';
@@ -24,12 +26,13 @@ import { buildStations } from './world/fuel.js';
 import { sun } from './world/environment.js';
 import { buildFurniture, pedHeads } from './world/furniture.js';
 import { buildMarkings, buildRoads, buildSidewalks } from './world/roads.js';
+import { drawCircuit } from './world/racingLine.js';
 import { drawSignals } from './world/signalLights.js';
 import { buildTrees, cullTrees } from './world/trees.js';
 import { buildNight, drawMirror, drawNight, updateSky } from './world/weather.js';
 
 provide({ updateMap, mapOpen, addCar: makeCarMesh, removeCar: c => { forgetDamage(c); removeCarMesh(c); }, addPerson: makePedMesh, removePerson: removePersonMesh, showPerson, giveBag, toScreen });
-const updateSound = createStreetAudio({ camera, cars, peds, shops, pedHeads, walkOf, indicatorOn: IND_ON, heelPhase: .5, isPaused: () => state.speed === 0 });
+const updateSound = createStreetAudio({ camera, cars, peds, shops, pedHeads, walkOf, indicatorOn: IND_ON, heelPhase: .5, isPaused: () => state.race ? state.race.paused || state.race.complete : state.speed === 0 });
 
 // Builds the city once. Must also fill shared WALLS, PARKED, HOME, shops and posts, because the physics uses them.
 export function build() {
@@ -40,20 +43,26 @@ export function build() {
 export function draw(dt, opening) {
   if(!opening) adaptRes(dt * 1000);
   updateSky(Math.min(.1, dt)); updateDistricts(); atmosphere();
-  drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); rearView(); drawMirror();
-  updateSound(state.ride, sky3); sun.castShadow = state.quality !== 'low'; renderer.render(scene, camera); // the Low graphics setting draws no shadows
+  drawCircuit(); drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); limitDetail(cars,peds); rearView(); drawMirror();
+  updateSound(state.ride, sky3);
+  sun.castShadow = state.quality !== 'low';
+  renderer.render(scene, camera);
 }
-// keep motion smooth: trade a little sharpness for frame rate when the machine falls behind
-const maxRatio = Math.min(devicePixelRatio, 2), res = { ratio: maxRatio, ms: 16, hold: 2, good: 0, wait: 8 };
-const top = () => state.quality === 'low' ? Math.min(devicePixelRatio, 1) * .8 : state.quality === 'medium' ? Math.min(devicePixelRatio, 1.5) : maxRatio; // sharpest the graphics setting allows
+// Trade sharpness for frame rate within both the phone budget and the selected quality.
+const res = { ratio: maxRatio, ms: 16, hold: 2, good: 0, wait: 8 };
 function adaptRes(ms) {
-  if (ms > 250) return; // tab was in the background
-  const most = top(), least = Math.min(most, state.quality === 'low' ? .6 : Math.min(1, maxRatio)); if (res.ratio > most + .001) { res.ratio = most; res.hold = 1.5; renderer.setPixelRatio(most); resize(); return; }
+  if (ms > 250) return;
+  const most = Math.min(maxRatio, state.quality === 'low' ? .8 : state.quality === 'medium' ? 1.5 : maxRatio);
+  const least = Math.min(most, state.quality === 'low' ? .6 : minRatio);
+  if (res.ratio > most + .001) {
+    res.ratio = most; res.hold = 1.5; setResolution(most);
+    return;
+  }
   res.ms += (ms - res.ms) * .05; const s = ms / 1000;
   if ((res.hold -= s) > 0) return;
   let next = res.ratio;
   if (res.ms > 20.5) { next = Math.max(least, res.ratio * (res.ms > 30 ? .75 : .87)); if (res.good < 0) res.wait = Math.min(120, res.wait * 2); res.good = 0; }
   else if (res.ms < 17.6 && res.ratio < most) { if ((res.good += s) > res.wait) { next = Math.min(most, res.ratio * 1.15); res.good = -4; } }
-  if (next !== res.ratio) { res.ratio = next; res.hold = 1.5; res.ms = 17.5; renderer.setPixelRatio(next); resize(); }
+  if (next !== res.ratio) { res.ratio = next; res.hold = 1.5; res.ms = 17.5; setResolution(next); }
 }
 export { renderer, scene, camera };

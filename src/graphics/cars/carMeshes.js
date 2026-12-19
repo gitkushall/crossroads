@@ -1,3 +1,6 @@
+import { raceBus } from '../cars/raceBus.js';
+import { motorbike, bikeDisplay } from './motorbike.js';
+import { mobile } from '../core/quality.js';
 import { glazing, occupiedTrim } from './trim.js';
 import * as T from 'three';
 import { PI } from '../../shared/layout.js';
@@ -11,6 +14,11 @@ import { MAT } from '../world/materials.js';
 
 // ---------- vehicles: meshes ----------
 export function makeCarMesh(c) {
+  if(c.type==='bike') {
+    c.m=motorbike(c.paint);
+    scene.add(c.m.grp);
+    return;
+  }
   const g = CARGEO[c.type], grp = new T.Group();
   const body = new T.Mesh(g.body, paintMat(c.paint)); body.castShadow = body.receiveShadow = true;
   const det = new T.Mesh(g.detail, MAT.car); det.castShadow = true; det.receiveShadow = true;
@@ -36,9 +44,10 @@ function distantWheel() {
   geo.setAttribute('color',new T.Float32BufferAttribute(colours,3));
   return geo;
 }
-const wheelBatches=[WHEEL_GEO,distantWheel()].map(geometry=>{
+const wheelBatches=[WHEEL_GEO,distantWheel()].map((geometry,i)=>{
   const batch=new T.InstancedMesh(geometry,MAT.wheel,1300);
-  batch.castShadow=batch.receiveShadow=true;
+  batch.castShadow=!mobile || i===0;
+  batch.receiveShadow=true;
   batch.frustumCulled=false;
   batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
   scene.add(batch);
@@ -49,8 +58,10 @@ function drawWheels() {
   for(const batch of wheelBatches) batch.count=0;
   const focal=camera.projectionMatrix.elements[5]*innerHeight*.5;
   for (const c of cars) {
+    if(c.type==='bike') continue;
     const distance2=(camera.position.x-c.cx)**2+(camera.position.z-c.cz)**2+camera.position.y**2;
-    const wheels=wheelBatches[distance2>(VT[c.type].R*focal/6)**2 ? 1 : 0];
+    if(mobile && distance2>(scene.fog.far+12)**2) continue;
+    const wheels=wheelBatches[distance2>(VT[c.type].R*focal/(mobile?10:6))**2 ? 1 : 0];
     const v = VT[c.type], ch = Math.cos(c.h), sh = Math.sin(c.h);
     v.wx.forEach((x, i) => { for (const sz of [-1, 1]) {
       if (wheels.count >= wheels.instanceMatrix.count) return;
@@ -66,6 +77,19 @@ export function drawCars() {
   const on = (state.blinkT % .8) < .42;
   for (const c of cars) {
     const m = c.m; m.grp.position.set(c.cx, c.y || 0, c.cz); m.grp.rotation.set(c.roll, -c.h, c.pitch + (c.tilt || 0), 'YZX');
+    if(c.type==='bus' && c.raceNumber && !m.numbered) {
+      raceBus(m.grp,c.raceNumber);
+      m.numbered=true;
+    }
+    if(c.type==='bike') {
+      m.rider.visible=!(state.ride?.inside && state.ride.who===c);
+      bikeDisplay(m,c.v);
+      // Bank about the tyre contact patch, leaving both wheels on the road.
+      m.grp.position.y+=.08*(1-Math.cos(c.roll));
+      m.grp.rotation.z=c.tilt||0;
+      m.wheels[0].rotation.set(0,-c.steer,-c.spin,'YXZ');
+      m.wheels[1].rotation.z=-c.spin;
+    }
     m.tail.material = c.brk ? TAIL_ON : TAIL_OFF;
     m.il.material = (c.blinker === -1 || c.hazard) && on ? IND_ON : IND_OFF; m.ir.material = (c.blinker === 1 || c.hazard) && on ? IND_ON : IND_OFF;
   }

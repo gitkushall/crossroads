@@ -1,4 +1,4 @@
-import { RING, BEND, OUTER, QUAY } from '../../shared/island.js';
+import { RING, localDistance, LOCAL_HALF, BEND, OUTER, QUAY } from '../../shared/island.js';
 import { HALF, SIDE, STOP, CW_IN, CW_OUT, CURB_HEIGHT, PAINT_HEIGHT, rot } from '../../shared/layout.js';
 import { GB } from '../core/build.js';
 import { MAT, addMesh } from './materials.js';
@@ -24,6 +24,8 @@ export function buildCoastRoad() {
         strip(yellow,A,B,sign*.18-.07,sign*.18+.07,H);
         if(dash) strip(white,A,B,sign*3.5-.07,sign*3.5+.07,H);
         if(!pave) continue;
+        const [x,,z]=A(sign*9,0),[X,,Z]=B(sign*9,0);
+        if(localDistance((x+X)/2,(z+Z)/2)<LOCAL_HALF) continue;
         strip(walk,A,B,Math.min(offset,edge),Math.max(offset,edge),K);
         for(const d of [offset,edge]) {
           const v=[A(d,-.06),A(d,K),B(d,K),B(d,-.06)];

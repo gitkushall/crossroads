@@ -1,3 +1,4 @@
+import { mobile } from '../core/quality.js';
 import { paintRoute } from './islandMap.js';
 import { chart } from '../../shared/island.js';
 import * as T from 'three';
@@ -19,7 +20,7 @@ const leatherTex = (() => { // pebbled grain used as a bump map, in metres via b
   t.encoding = T.LinearEncoding; return t; })();
 const clothTex = (() => { const t = tex(128, 128, (g, W, H) => { g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { g.fillStyle = `rgba(0,0,0,${((x + y) / 4 % 2 ? .05 : .01) + rnd(0, .04)})`; g.fillRect(x, y, 4, 4); } }); return t; })();
 export const intMat = vcMat({ roughness: .62, bumpMap: leatherTex, bumpScale: .0012 }), clothMat = vcMat({ roughness: 1, map: clothTex }), glossMat = vcMat({ roughness: .12 }), trimMat = vcMat({ roughness: .28, metalness: .75 }), skinMat = vcMat({ roughness: .7 }), glossMat2 = new T.MeshStandardMaterial({ color: col(0x0d0e10), roughness: .25 });
-export const rearRT = new T.WebGLRenderTarget(640, 176, { type: T.HalfFloatType }), rearCam = new T.PerspectiveCamera(17, 640 / 176, .3, 600);
+export const rearRT = new T.WebGLRenderTarget(mobile ? 320 : 640, mobile ? 88 : 176, { type: mobile ? T.UnsignedByteType : T.HalfFloatType }), rearCam = new T.PerspectiveCamera(17, 640 / 176, .3, 600);
 rearRT.texture.wrapS = T.RepeatWrapping; rearRT.texture.repeat.x = -1; rearRT.texture.offset.x = 1; // mirrors swap left and right
 const dialC = document.createElement('canvas'); dialC.width = 640; dialC.height = 208; const dialG = dialC.getContext('2d'), dialT = new T.CanvasTexture(dialC); dialT.encoding = T.sRGBEncoding;
 export const beamLight = new T.SpotLight(0xfff0d8, 0, 60, .5, .7, 1.2); beamLight.visible = false; scene.add(beamLight, beamLight.target);
@@ -48,7 +49,16 @@ export function drawNav(w, night) { // heading-up map of the island with this ca
   const g = navG, dark = night > .3, k = 2.1; g.fillStyle = dark ? '#10161d' : '#dfe4dc'; g.fillRect(0, 0, 480, 280); g.save(); g.translate(240, 196); g.rotate(-PI / 2 - w.h); g.scale(k, k); g.translate(-w.cx, -w.cz);
   chart(g,dark);
   if(state.player?.car===w) paintRoute(g);
-  const P = w.path; if (P) { g.strokeStyle = '#2f8cff'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w.cx, w.cz); for (let i = Math.max(0, Math.ceil(w.s / DS)); i < Math.min(P.n, w.s / DS + 420); i += 4) g.lineTo(P.X[i], P.Z[i]); g.stroke(); } g.restore();
+  const race=state.race;
+  if(race?.me.car===w) {
+    g.beginPath();
+    for(let d=0;d<=160;d+=2) {
+      const pos=race.course.at(race.me.s+d);
+      g.lineTo(pos.x,pos.z);
+    }
+    g.strokeStyle=dark?'#25ebd8':'#007e84'; g.lineWidth=4; g.stroke();
+  }
+  const P = race ? null : w.path; if (P) { g.strokeStyle = '#2f8cff'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w.cx, w.cz); for (let i = Math.max(0, Math.ceil(w.s / DS)); i < Math.min(P.n, w.s / DS + 420); i += 4) g.lineTo(P.X[i], P.Z[i]); g.stroke(); } g.restore();
   g.fillStyle = '#2f8cff'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(240, 178); g.lineTo(254, 212); g.lineTo(240, 204); g.lineTo(226, 212); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = 'rgba(12,16,20,.88)'; g.fillRect(0, 0, 480, 42); g.fillStyle = '#f1f4f6'; g.textBaseline = 'middle'; g.font = '600 22px Overpass,sans-serif'; g.textAlign = 'left'; g.fillText($('#hourV').textContent, 16, 22); g.textAlign = 'right'; g.fillText(sky3.rain > .3 ? '9°C  Rain' : dark ? '12°C' : '18°C', 464, 22);
   const left = P ? P.stopS - w.s : 0; if (left > 5) { g.fillStyle = 'rgba(12,16,20,.88)'; g.fillRect(12, 54, 214, 44); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '600 20px Overpass,sans-serif'; g.fillText((w.want === 'L' ? 'Left' : w.want === 'R' ? 'Right' : 'Straight') + ' in ' + Math.round(left / 10) * 10 + ' m', 24, 77); }
