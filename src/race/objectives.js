@@ -65,7 +65,8 @@ export function advance(r,dt,previous,hit) {
     if(id==='pass') traffic(r,valid && !hit.collided);
     else drift(r,dt,previous,hit,valid && !hit.collided);
     if(r.complete) return;
-    if(valid && me.s>=gate.s && previous<gate.s) {
+    // A driver who crossed on the shoulder must rejoin to finish.
+    if(valid && me.s>=gate.s) {
       if(q.score<target) return finish(r,false,id==='pass'?'Too few clean passes':'Drift target missed');
       finish(r,true,id==='pass'?q.score+' clean passes':Math.floor(q.score)+' drift points');
     }

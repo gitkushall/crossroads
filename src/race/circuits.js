@@ -1,5 +1,7 @@
-import { RING as I, OUTER as O, BEND, chapel, localDistance } from '../shared/island.js';
-import { clamp } from '../shared/layout.js';
+import { RING as I, OUTER as O, BEND, chapel, LOCAL_HALF } from '../shared/island.js';
+import { clamp, HALF } from '../shared/layout.js';
+
+const recoveryMargin=5; // metres past the kerb
 
 // Ordered corners in world metres. The last number is the tangent radius.
 // The long first straight leaves space behind the line for all thirteen cars.
@@ -57,7 +59,7 @@ function circuit(name,vertices,narrow=false) {
     if(p.street) {
       const u=t+p.offset, q=p.street.at(u,side);
       const dh=p.street.at(u+1).h-p.street.at(u-1).h;
-      return {...q,k:Math.atan2(Math.sin(dh),Math.cos(dh))/2};
+      return {...q,local:true,k:Math.atan2(Math.sin(dh),Math.cos(dh))/2};
     }
     const h=p.h+p.k*t, cos=Math.cos(h), sin=Math.sin(h);
     if(p.k) return {x:p.x+sin*(1/p.k-side),z:p.z-cos*(1/p.k-side),h,k:p.k};
@@ -70,7 +72,7 @@ function circuit(name,vertices,narrow=false) {
   }
   // Project only onto the current stretch. A different road or a shortcut
   // cannot advance the lap. Negative progress counts when reversing.
-  function project(s,x,z) {
+  function project(s,x,z,trackOutside=false) {
     let next=s;
     for(let i=0;i<3;i++) {
       const p=at(next), dx=x-p.x, dz=z-p.z;
@@ -78,9 +80,10 @@ function circuit(name,vertices,narrow=false) {
     }
     const p=at(next), dx=x-p.x, dz=z-p.z;
     const side=dz*Math.cos(p.h)-dx*Math.sin(p.h);
-    const local=narrow && localDistance(x,z)<10 && x>8 && x<I-8;
-    if(Math.hypot(dx,dz)>(local?5.6:8.5) || Math.abs(next-s)>3) return null;
-    return {s:next,side,h:p.h};
+    const distance=Math.hypot(dx,dz);
+    const shoulder=distance>(p.local?5.6:8.5);
+    if(Math.abs(next-s)>3 || (shoulder && !trackOutside)) return null;
+    return {s:next,side,h:p.h,shoulder,off:distance>(p.local?LOCAL_HALF:HALF)+recoveryMargin};
   }
   const outline=[];
   for(let s=0;s<len;s+=3) outline.push(at(s));

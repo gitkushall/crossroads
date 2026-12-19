@@ -158,7 +158,7 @@ export function recover(race) {
     pitch:0,roll:0,bank:0,pv:0,rv:0,gasPedal:0,brakePedal:0,y:0,tilt:0});
   place(c);
   me.s=s; me.side=me.lane=0;
-  race.off=0; race.wrong=false;
+  race.off=0; race.wrong=false; race.trackS=null;
   if(state.ride) Object.assign(state.ride,{h:c.h,hv:0,yaw:0,pitch:0});
 }
 
@@ -184,10 +184,14 @@ export function tick(race,dt,controls) {
   c.brk=c.braking;
   // Keep visible crash dents, but never strand the player with a dead engine.
   c.hurt=0; c.pull=0;
-  const hit=course.project(me.s,c.cx,c.cz);
-  if(hit) {
-    me.s=hit.s; me.side=me.lane=hit.side;
-    race.wrong=Math.cos(hit.h-c.h)<-.35;
+  // Follow the car along the shoulder even during the countdown. Otherwise
+  // travelling a few metres forward makes rejoining look like a shortcut.
+  const sample=course.project(race.trackS??me.s,c.cx,c.cz,true);
+  const hit=sample && !sample.shoulder ? sample : null;
+  if(sample) race.trackS=sample.s;
+  if(sample && !sample.off) {
+    me.s=sample.s; me.side=me.lane=sample.side;
+    race.wrong=Math.cos(sample.h-c.h)<-.35;
     race.off=0;
   } else {
     race.off+=dt;
@@ -201,7 +205,7 @@ export function tick(race,dt,controls) {
   }
   for(const r of field) {
     const line=(r.times.length+1)*course.len;
-    if(r.finish!==null || r.s<line) continue;
+    if(r.finish!==null || r.s<line || (r===me && !hit)) continue;
     const time=race.elapsed-clamp((r.s-line)/Math.max(.1,r.car.v),0,dt);
     r.times.push(time-r.last); r.last=time;
     if(r.times.length===race.laps) r.finish=time;

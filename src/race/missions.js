@@ -30,9 +30,9 @@ export function route(base,variant) {
     const p=base.at(d+offset,side*flip);
     return {x:a*flip*p.x-b*p.z,z:b*flip*p.x+a*p.z,h:heading(p.h),k:flip*p.k};
   }
-  function project(s,x,z) {
-    const p=base.project(s+offset,flip*(a*x+b*z),a*z-b*x);
-    return p && {s:p.s-offset,side:p.side*flip,h:heading(p.h)};
+  function project(s,x,z,trackOutside=false) {
+    const p=base.project(s+offset,flip*(a*x+b*z),a*z-b*x,trackOutside);
+    return p && {...p,s:p.s-offset,side:p.side*flip,h:heading(p.h)};
   }
   function turn(s) {
     const t=base.turn(s+offset);
