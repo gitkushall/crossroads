@@ -2,6 +2,7 @@ import { $ } from '../../shared/layout.js';
 import { state } from '../../shared/state.js';
 import { visuals } from '../../shared/visuals.js';
 import { LOOK } from './settings.js';
+import { prefs } from './prefs.js';
 
 const canvas = $('#c');
 
@@ -36,6 +37,6 @@ canvas.addEventListener('click', () => { if (free()) grab(); });
 addEventListener('mousemove', e => {
   const p = state.player; if (!p || p.paused || visuals.mapOpen() || !(document.pointerLockElement === canvas || e.buttons & 1)) return;
   if (Math.abs(e.movementX) > 300) return; // browsers sometimes report one wild jump after capturing
-  look(e.movementX * LOOK.mouse, -e.movementY * LOOK.mouse);
+  look(e.movementX * LOOK.mouse * prefs.look, -e.movementY * LOOK.mouse * prefs.look * (prefs.invert ? -1 : 1));
 });
 export const test = { hold: keys => { held.clear(); keys.forEach(k => held.add(k)); }, press: k => { const f = pressed.get(k); if (f) f(); }, turn: (x, y) => look(x, y) }; // for the automatic checks

@@ -1,4 +1,5 @@
 // Playing with thumbs: a stick on the left, buttons on the right, drag anywhere else to look round.
+import { DENSITY, prefs } from './prefs.js';
 // Shown on phones and tablets, or on any screen the moment it is touched.
 import { $ } from '../../shared/layout.js';
 import { state } from '../../shared/state.js';
@@ -57,7 +58,7 @@ zone.addEventListener('pointerup', letGoStick); zone.addEventListener('pointerca
 // looking round: drag on any free part of the screen
 const looking = new Map(), lookZone = $('#lookZone');
 lookZone.addEventListener('pointerdown', e => { e.preventDefault(); lookZone.setPointerCapture(e.pointerId); looking.set(e.pointerId, [e.clientX, e.clientY]); });
-lookZone.addEventListener('pointermove', e => { const p = looking.get(e.pointerId); if (!p) return; turnView((e.clientX - p[0]) * LOOK, -(e.clientY - p[1]) * LOOK); p[0] = e.clientX; p[1] = e.clientY; });
+lookZone.addEventListener('pointermove', e => { const p = looking.get(e.pointerId); if (!p) return; turnView((e.clientX - p[0]) * LOOK * prefs.look, -(e.clientY - p[1]) * LOOK * prefs.look * (prefs.invert ? -1 : 1)); p[0] = e.clientX; p[1] = e.clientY; });
 const stopLook = e => looking.delete(e.pointerId); lookZone.addEventListener('pointerup', stopLook); lookZone.addEventListener('pointercancel', stopLook);
 
 // a phone game fills the screen and lies on its side, where the browser allows it (not Safari on iPhone: add it to the Home Screen instead)
@@ -68,8 +69,8 @@ export function fullScreen() {
 $('#play').addEventListener('click', fullScreen);
 
 // fewer cars and people on a phone, so it stays smooth and cool
-export function phoneCity() {
-  if (!phone) return; state.trafficMul = .6; state.crowdMul = .55;
+export function phoneCity() { // the Low graphics setting, which phones start on (prefs.js), also means fewer cars and people
+  if (!phone) return; state.trafficMul = Math.min(state.trafficMul, DENSITY[prefs.quality]); state.crowdMul = Math.min(state.crowdMul, DENSITY[prefs.quality]);
   for (const [id, v] of [['#traffic', state.trafficMul], ['#crowd', state.crowdMul]]) $(id).value = v;
 }
 

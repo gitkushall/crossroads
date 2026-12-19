@@ -72,6 +72,13 @@
         </button>
       </nav>
     </section>
+    <section id="slots-menu" class="menu" hidden aria-label="Saved games">
+      <button class="home-back">← Main menu</button>
+      <h2>Your saves</h2>
+      <div id="slotList"></div>
+      <div class="backups"><button id="backupSave">Back up saves to a file</button><button id="restoreSave">Load a backup file</button><input type="file" id="backupFile" accept=".json,application/json" hidden></div>
+      <p class="hint">Saves live in this browser. A backup file keeps them safe if the browser is cleared, and moves them to another computer.</p>
+    </section>
     <section id="garage-menu" class="menu" hidden aria-label="Car selection">
       <button class="home-back">← Main menu</button>
       <h2>Choose your car</h2>
@@ -92,7 +99,7 @@
       <div class="pick" id="pickPaint" role="group" aria-label="Colour"></div>
       <button id="play"><b>Enter the city</b> <span aria-hidden="true">→</span></button>
       <p id="owned" hidden>Buy cars and change colours at a garage.</p>
-      <p id="saved" hidden><span></span> <button id="forget">Start from zero</button></p>
+      <p id="saved" hidden><span></span></p>
     </section>
     <section id="guide" hidden aria-label="Controls">
       <button class="home-back">← Main menu</button>
@@ -124,7 +131,24 @@
   <div id="shop" hidden><h3 id="shopName"></h3><div id="goods"></div><p>1, 2 or 3 to buy · E to leave the counter</p></div>
 </div>
 <div id="bubbles"></div>
-<div id="pause" hidden><div class="menu"><h2>Paused</h2><p id="sofar"></p><button id="resume">Keep playing</button><button id="carHome">Bring my car back</button><button id="meHome">Take me back to my car</button><button id="quit">Stop playing, watch the city</button></div></div>
+<div id="pause" hidden><div class="menu"><h2>Paused</h2><p id="sofar"></p>
+  <div id="pauseMain"><button id="resume">Keep playing</button><button id="carHome">Bring my car back</button><button id="meHome">Take me back to my car</button><button id="openSettings">Settings</button><button id="openRestart">Restart or switch save</button><button id="quit">Stop playing, watch the city</button></div>
+  <div id="settings" hidden>
+    <div class="set"><span>Sound</span><button id="setSound" aria-pressed="true">On</button></div>
+    <label class="set"><span>Volume</span><input type="range" id="setVolume" min="1" max="100"></label>
+    <label class="set"><span>Look speed</span><input type="range" id="setLook" min="0.3" max="2.5" step="0.05"><output id="setLookV"></output></label>
+    <label class="set"><span>Invert looking up and down</span><input type="checkbox" id="setInvert"></label>
+    <div class="set"><span>Graphics</span><div id="setQuality" role="group" aria-label="Graphics"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div>
+    <p class="hint" id="qualityHint"></p>
+    <button class="back">Back</button>
+  </div>
+  <div id="restart" hidden>
+    <p id="restartWhat"></p>
+    <button id="restartSave">Start this save over</button>
+    <button id="switchSave">Switch to another save</button>
+    <button class="back">Back</button>
+  </div>
+</div></div>
 <div id="soundbar" role="group" aria-label="London street sounds">
   <button type="button" id="sound" aria-label="Street sound" aria-pressed="false" aria-keyshortcuts="M" title="Toggle street sound (M)">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

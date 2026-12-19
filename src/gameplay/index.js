@@ -9,6 +9,7 @@ import { hud, label } from './ui/hud.js';
 import './camera/controls.js';
 import { phoneCity } from './player/touch.js';
 import './ui/menu.js';
+import './ui/pauseMenu.js';
 
 export function start() { randomizeRates(); phoneCity(); label(); populate(); for (let i = 0; i < 240; i++) simStep(1 / 30); orbitView(); hud(); }
 let hudT = 0;

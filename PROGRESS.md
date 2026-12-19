@@ -68,6 +68,16 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [ ] Record the voices (needs the user's ElevenLabs key); until then the browser's own voice is used
 - [ ] Walkers could also turn and point when they shout
 
+## Saves and settings (19 Dec)
+- [x] Three save slots: Continue, New game, Delete (asks first); money, car, jobs, time played and when it was saved on each
+- [x] Back up all saves to a file, and load them back (keeps them safe when the browser is cleared, moves them to another computer)
+- [x] The old single save becomes slot 1
+- [x] Pause > Settings: sound, volume, look speed, invert up/down, graphics Low / Medium / High; remembered
+- [x] Graphics: Low has no shadows, a softer picture and fewer cars and people; Medium caps sharpness; phones start on Low
+- [x] Pause > Restart: start this save over (asks first), or switch to another save
+- [x] `tests/slots.mjs`, `tests/menus.mjs`
+- [ ] Saves in the cloud, with an account (later)
+
 ## Next phases (not started)
 - [ ] Phase 2: traffic and people: driving behaviour, daily routines, talking to people and using objects
 - [ ] Phase 3: player and people: animations, faces, clothes, character customization

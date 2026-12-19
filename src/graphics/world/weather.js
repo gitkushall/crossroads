@@ -160,5 +160,5 @@ export function drawMirror() {
   const was = groundMeshes.map(o => o.visible), showRain=rainMesh.visible; groundMeshes.forEach(o => o.visible = false); rainMesh.visible = false;
   sun.castShadow = false; WET.uRef.value = null; scene.scale.y = -1; scene.updateMatrixWorld(true);
   renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
-  scene.scale.y = 1; scene.updateMatrixWorld(true); sun.castShadow = true; WET.uRef.value = mirror.texture; rainMesh.visible = showRain; groundMeshes.forEach((o, i) => o.visible = was[i]);
+  scene.scale.y = 1; scene.updateMatrixWorld(true); sun.castShadow = state.quality !== 'low'; WET.uRef.value = mirror.texture; rainMesh.visible = showRain; groundMeshes.forEach((o, i) => o.visible = was[i]);
 }

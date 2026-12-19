@@ -150,3 +150,20 @@ body.touch.playing #game{z-index:3} /* above the touch layer: only the hint and 
 #flash{position:fixed;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:flash .45s ease-out}
 @keyframes flash{0%{opacity:.9}100%{opacity:0}}
 #goods em{white-space:nowrap;font-size:13px}
+/* save slots */
+#slotList{display:grid;gap:10px;margin:6px 0 16px;text-align:left}
+.slot{display:grid;grid-template-columns:1fr auto auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(18,20,23,.88)}
+.slot.last{border-color:var(--amber)}.slot strong{font-size:17px}.slot span{grid-column:1;grid-row:2;color:var(--dim);font-size:13.5px}.slot.empty span{font-style:italic}
+.slot .go{grid-row:1/3;grid-column:2;min-height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--go);color:#0b1a10;font:800 15px Overpass,sans-serif;cursor:pointer}
+.slot.empty .go{background:#2a2e33;color:var(--ink);border:1px solid var(--line)}
+.slot .del{grid-row:1/3;grid-column:3;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--dim);font:600 13px Overpass,sans-serif;cursor:pointer}.slot .del[data-sure]{color:#fff;background:var(--stop);border-color:var(--stop)}
+.backups{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.backups button{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:rgba(18,20,23,.9);color:var(--ink);font:600 13.5px Overpass,sans-serif;cursor:pointer}
+.menu p.hint{margin:12px auto 0;max-width:430px;color:var(--dim);font-size:13px}
+/* settings in the pause menu */
+#settings,#restart{width:min(420px,calc(100vw - 32px));margin:0 auto;text-align:left}
+#settings .set{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:46px;border-bottom:1px solid var(--line);font-size:15px}
+#settings input[type=range]{flex:1;max-width:190px;accent-color:var(--amber)}#settings output{width:40px;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}#settings input[type=checkbox]{width:20px;height:20px;accent-color:var(--amber)}
+#pause #settings .set button,#pause #setQuality button{display:inline-block;width:auto;margin:0;min-height:34px;padding:0 14px}#setQuality{display:flex;gap:6px}
+#pause #setQuality button[aria-pressed=true],#pause #setSound[aria-pressed=true]{background:var(--amber);color:#1a1205;border-color:var(--amber)}
+#pause .back,#restart button{margin-top:14px}#restart p{text-align:center;color:var(--ink)}#pause #restartSave[data-sure]{background:var(--stop);border-color:var(--stop);color:#fff}
+#pauseMain[hidden],#settings[hidden],#restart[hidden]{display:none}

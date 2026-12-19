@@ -15,7 +15,7 @@ const me = () => p.evaluate(() => { const P = __game.state.player, f = x => +x.t
 
 await wait(800); check('a touch screen gets touch controls', await p.evaluate(() => document.body.classList.contains('touch')));
 check('fewer cars and people on a phone', await p.evaluate(() => __game.state.trafficMul < 1 && __game.state.crowdMul < 1), await p.evaluate(() => `${__sim.cars.length} cars, ${__sim.peds.length} people`));
-await shot('title'); await tapAt(...await centre('#enter-city')); await wait(400); await shot('garage'); await tapAt(...await centre('#play')); await wait(1200);
+await shot('title'); await tapAt(...await centre('#enter-city')); await wait(400); await shot('slots'); await tapAt(...await centre('#slotList .slot .go')); await wait(400); await shot('garage'); await tapAt(...await centre('#play')); await wait(1200);
 check('in the game with the stick and buttons showing', await p.evaluate(() => getComputedStyle(document.querySelector('#pad')).display === 'block' && document.querySelector('#pad').dataset.mode === 'walk')); await shot('walk');
 // walk with the stick: a little push walks, a full push runs
 let a = await me(); await down(1, 110, 300); await move(1, 110, 282); await wait(1400); const slow = (await me()).sp; await move(1, 110, 230); await wait(1400); const fast = (await me()).sp; await up(1); let b = await me();

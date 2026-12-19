@@ -21,6 +21,7 @@ import { applyView, rearView, resize, toScreen } from './view/camera.js';
 import { buildCity } from './world/city.js';
 import { buildGarages } from './world/garage.js';
 import { buildStations } from './world/fuel.js';
+import { sun } from './world/environment.js';
 import { buildFurniture, pedHeads } from './world/furniture.js';
 import { buildMarkings, buildRoads, buildSidewalks } from './world/roads.js';
 import { drawSignals } from './world/signalLights.js';
@@ -40,17 +41,19 @@ export function draw(dt, opening) {
   if(!opening) adaptRes(dt * 1000);
   updateSky(Math.min(.1, dt)); updateDistricts(); atmosphere();
   drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); rearView(); drawMirror();
-  updateSound(state.ride, sky3); renderer.render(scene, camera);
+  updateSound(state.ride, sky3); sun.castShadow = state.quality !== 'low'; renderer.render(scene, camera); // the Low graphics setting draws no shadows
 }
 // keep motion smooth: trade a little sharpness for frame rate when the machine falls behind
 const maxRatio = Math.min(devicePixelRatio, 2), res = { ratio: maxRatio, ms: 16, hold: 2, good: 0, wait: 8 };
+const top = () => state.quality === 'low' ? Math.min(devicePixelRatio, 1) * .8 : state.quality === 'medium' ? Math.min(devicePixelRatio, 1.5) : maxRatio; // sharpest the graphics setting allows
 function adaptRes(ms) {
   if (ms > 250) return; // tab was in the background
+  const most = top(), least = Math.min(most, state.quality === 'low' ? .6 : Math.min(1, maxRatio)); if (res.ratio > most + .001) { res.ratio = most; res.hold = 1.5; renderer.setPixelRatio(most); resize(); return; }
   res.ms += (ms - res.ms) * .05; const s = ms / 1000;
   if ((res.hold -= s) > 0) return;
   let next = res.ratio;
-  if (res.ms > 20.5) { next = Math.max(Math.min(1, maxRatio), res.ratio * (res.ms > 30 ? .75 : .87)); if (res.good < 0) res.wait = Math.min(120, res.wait * 2); res.good = 0; }
-  else if (res.ms < 17.6 && res.ratio < maxRatio) { if ((res.good += s) > res.wait) { next = Math.min(maxRatio, res.ratio * 1.15); res.good = -4; } }
+  if (res.ms > 20.5) { next = Math.max(least, res.ratio * (res.ms > 30 ? .75 : .87)); if (res.good < 0) res.wait = Math.min(120, res.wait * 2); res.good = 0; }
+  else if (res.ms < 17.6 && res.ratio < most) { if ((res.good += s) > res.wait) { next = Math.min(most, res.ratio * 1.15); res.good = -4; } }
   if (next !== res.ratio) { res.ratio = next; res.hold = 1.5; res.ms = 17.5; renderer.setPixelRatio(next); resize(); }
 }
 export { renderer, scene, camera };

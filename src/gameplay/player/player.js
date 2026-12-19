@@ -1,7 +1,8 @@
 import { chart } from '../../shared/island.js';
 // The person you play: on foot, at the wheel, in a shop.
 import { atCounter, atRedLight, clearJobs, jobBoard, jobHere, stepJob, target, teleported, tidy, useCounter, useJob, watchLights } from './jobs.js';
-import { autosave, load, save } from './save.js';
+import { activeSlot, autosave, load, save } from './save.js';
+import { prefs } from './prefs.js';
 import { $, PI, clamp } from '../../shared/layout.js';
 import { HOME, STATIONS } from '../../shared/solids.js';
 import { cars, peds, shops, sky3, state } from '../../shared/state.js';
@@ -36,7 +37,7 @@ function look(role, who, h) {
   state.ride = { role, who, player: true, inside: view[role === 'car' ? 'car' : 'foot'], yaw: 0, pitch: role === 'car' ? 0 : -.05, idle: 9, fov: 66, h, swap: false };
   if (role === 'ped') state.ride.look = h;
 }
-function kept() { const s = load(); return s ? { money: s.money, bag: s.bag, earned: s.earned, jobs: s.jobs, stars: s.stars, done: s.done, medals: s.medals } : {}; }
+function kept() { const s = load(); return s ? { money: s.money, bag: s.bag, earned: s.earned, jobs: s.jobs, stars: s.stars, done: s.done, medals: s.medals, played: s.played } : {}; }
 export function play(type, paint) {
   leaveRide(); clearView(); $('#start').hidden = true; $('#ride').hidden = true; document.body.classList.add('riding', 'playing'); $('#game').hidden = false;
   setSpeed(1); state.acc = 0; const before = load(); if (before) { if (!before.cars[type]) type = before.type; paint = before.cars[type].paint; } // you drive what you own; garages sell the rest
@@ -44,7 +45,7 @@ export function play(type, paint) {
   if (before) restore(car, before.cars[type]);
   const P = state.player = { me, car, mode: 'walk', money: START_MONEY, bag: [], cars: before ? before.cars : {}, ...kept(), save: () => save(P), paused: false, shopping: null, steps: 0 };
   me.move = dt => stepPlayer(me, dt, (c, speed, nx, nz) => { if (incident()) return; closeShop(); state.ride.inside = false; release(); knockedDown(me, c, speed, nx, nz); });
-  look('ped', me, -.35); wake(); if ($('#sound').getAttribute('aria-pressed') !== 'true') $('#sound').click(); grab();
+  look('ped', me, -.35); wake(); if (prefs.sound !== ($('#sound').getAttribute('aria-pressed') === 'true')) $('#sound').click(); grab();
   P.save(); news('That\'s your car. Walk up to it, or go exploring.', 6); hints(); return P;
 }
 export function quit() {
@@ -115,7 +116,7 @@ export function buy(i) {
 }
 // ---- pause
 let pausedAt = 0;
-export function pause() { const P = state.player; if (!P || P.paused) return; letGo(); P.paused = true; P.was = state.speed || 1; state.speed = 0; pausedAt = performance.now(); release(); $('#pause').hidden = false; $('#sofar').textContent = `$${P.money}` + (P.jobs ? ` · ${P.jobs} job${P.jobs > 1 ? 's' : ''} done` : '') + (P.stars && P.stars.length ? ` · ${(P.stars.reduce((a, b) => a + b, 0) / P.stars.length).toFixed(1)} stars` : '') + (P.bag.length ? ' · You have: ' + [...new Set(P.bag)].slice(-6).join(', ') : ''); $('#carHome').hidden = false; $('#meHome').hidden = P.mode === 'drive'; document.body.classList.add('paused'); $('#hud').classList.remove('folded'); document.dispatchEvent(new Event('visibilitychange')); }
+export function pause() { const P = state.player; if (!P || P.paused) return; letGo(); P.paused = true; P.was = state.speed || 1; state.speed = 0; pausedAt = performance.now(); release(); $('#pause').hidden = false; for (const [id, h] of [['#pauseMain', false], ['#settings', true], ['#restart', true]]) $(id).hidden = h; $('#sofar').textContent = `Save ${activeSlot()} · $${P.money}` + (P.jobs ? ` · ${P.jobs} job${P.jobs > 1 ? 's' : ''} done` : '') + (P.stars && P.stars.length ? ` · ${(P.stars.reduce((a, b) => a + b, 0) / P.stars.length).toFixed(1)} stars` : '') + (P.bag.length ? ' · You have: ' + [...new Set(P.bag)].slice(-6).join(', ') : ''); $('#carHome').hidden = false; $('#meHome').hidden = P.mode === 'drive'; document.body.classList.add('paused'); $('#hud').classList.remove('folded'); document.dispatchEvent(new Event('visibilitychange')); }
 export function resume(quiet) { const P = state.player; if (!P || !P.paused) return; P.paused = false; state.speed = P.was; $('#pause').hidden = true; document.body.classList.remove('paused'); document.dispatchEvent(new Event('visibilitychange')); if (!quiet) grab(); }
 onLost(() => { if (!state.player.shopping && !visuals.mapOpen()) pause(); });
 addEventListener('pagehide', () => { if (state.player) state.player.save(); });

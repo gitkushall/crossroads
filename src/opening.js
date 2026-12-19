@@ -1,7 +1,7 @@
 // Keep the title screen independent of WebGL so even a failed boot has a UI.
 const byId = id => document.getElementById(id);
 const loading = byId('load'), start = byId('start'), home = byId('home');
-const garage = byId('garage-menu'), guide = byId('guide');
+const garage = byId('garage-menu'), guide = byId('guide'), slots = byId('slots-menu');
 const nextPaint = () => new Promise(resolve => requestAnimationFrame(resolve));
 
 async function stage(progress, label) {
@@ -20,18 +20,14 @@ function menu() {
     start.scrollTop = 0;
     focus.focus({ preventScroll: true });
   }
-  byId('enter-city').onclick = () => show(garage, byId('pickCar').querySelector('[aria-pressed="true"]'));
+  const toSlots = () => { document.dispatchEvent(new Event('showslots')); show(slots, slots.querySelector('.slot .go')); }; // Play: choose a save first, then the car
+  byId('enter-city').onclick = toSlots;
+  document.addEventListener('slotchosen', () => show(garage, byId('pickCar').querySelector('[aria-pressed="true"]')));
+  document.addEventListener('toslots', toSlots); // from the pause menu
   byId('guide-open').onclick = () => show(guide, guide.querySelector('button'));
   for (const back of start.querySelectorAll('.home-back')) {
-    back.onclick = () => show(home, byId(active === garage ? 'enter-city' : 'guide-open'));
+    back.onclick = () => active === garage ? toSlots() : show(home, byId(active === slots ? 'enter-city' : 'guide-open'));
   }
-  // Preserve the original reset handler, but protect the save from a
-  // stray Enter when navigating with the keyboard.
-  byId('forget').addEventListener('click', event => {
-    if (!window.confirm('Start from zero? This will erase your saved cars, money and progress on this device.')) {
-      event.stopImmediatePropagation();
-    }
-  }, true);
   byId('again').addEventListener('click', () => show(home, byId('enter-city')));
   window.addEventListener('keydown', event => {
     if (start.hidden || start.inert || event.ctrlKey || event.metaKey || event.altKey) return;
