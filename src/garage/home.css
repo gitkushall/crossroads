@@ -65,6 +65,7 @@
   #catalogue small {font-size:10px}
 }
 /* Use odd counts so the centred selection leaves complete tiles on both sides. */
+@container (max-width:224px) {#catalogue button {flex-basis:100%}}
 @container (min-width:375px) {#catalogue button {flex-basis:20%}}
 @container (min-width:615px) {#catalogue button {flex-basis:calc(100% / 7)}}
 @container (min-width:840px) {#catalogue button {flex-basis:calc(100% / 9)}}
@@ -128,4 +129,28 @@
   #start #garage-menu:not(.race-config,.challenge-config) #display-bay {height:31dvh;margin-bottom:0}
   #start #garage-menu #pickCar button {min-height:54px;font-size:12px}
   #pickCar svg {width:34px}
+}
+@media (max-width:700px) and (orientation:landscape) {
+  #start #garage-menu:not(.lobby,.race-config,.challenge-config) {margin-inline:0}
+  #start #garage-menu:not(.lobby,.race-config,.challenge-config) #display-bay {
+    position:absolute;height:auto;margin:0;top:12%
+  }
+  #start:has(#garage-menu:not([hidden],.lobby,.race-config,.challenge-config))::before {
+    background:linear-gradient(90deg,#080e1c 33%,transparent 62%)
+  }
+  #garage-menu:not(.lobby) .vehicle-heading {gap:2px}
+  #garage-menu:not(.lobby) #vehicle-name {font-size:22px}
+  #garage-spec {font-size:11px}
+}
+@media (max-height:400px) and (orientation:landscape) {
+  #start #garage-menu:not(.lobby,.race-config,.challenge-config) #pickCar {
+    display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding:5px;gap:7px;margin:0 -5px 4px
+  }
+  #start #garage-menu #pickCar button {flex:0 0 max(88px,calc((100% - 14px)/3));scroll-snap-align:center}
+  #start #garage-menu #pickPaint button {width:26px}
+  #receipt {gap:4px}
+  #receipt button {padding:0 4px}
+  .lobby #garage-spec {max-width:42vw}
+  .lobby #customise::before {content:none}
+  .lobby {--rail:62px;--action:123px}
 }

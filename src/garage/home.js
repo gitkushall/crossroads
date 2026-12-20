@@ -47,6 +47,10 @@ export function installGarage(panel) {
     const card=cards[keys.indexOf(owned)];
     card.click();
     card.focus({preventScroll:true});
+    if(grid.scrollWidth>grid.clientWidth) {
+      const offset=card.getBoundingClientRect().left-grid.getBoundingClientRect().left;
+      grid.scrollLeft+=offset+(card.offsetWidth-grid.clientWidth)/2;
+    }
   };
   panel.querySelector('.home-back').addEventListener('click',e=>{
     if(panel.matches('.lobby,.race-config,.challenge-config')) return;
@@ -116,11 +120,17 @@ export function installGarage(panel) {
   }
   cards.forEach(b=>b.addEventListener('click',select));
   const swatches=[...palette.children];
+  // The starter bike has its own orange. Keep that swatch available so
+  // trying another colour and returning to orange costs nothing.
+  function colourAt(f,i) {
+    if(type==='bike' && profile.cars.bike.paint===BIKE_PAINT && f===finishes[0] && i===3) return BIKE_PAINT;
+    return f.paints[i];
+  }
   swatches.forEach((b,i)=>b.addEventListener('click',()=>{
-    paint=finish.paints[i];
+    paint=colourAt(finish,i);
     render();
   }));
-  const previewPaint=f=>f.paints[Math.max(0,finish.paints.indexOf(paint))];
+  const previewPaint=f=>f===finish?paint:colourAt(f,paint===BIKE_PAINT?3:Math.max(0,finish.paints.indexOf(paint)));
   const repaintCost=(value,f)=>{
     const car=profile.cars[type];
     return car?.paint===value?0:(car?15:0)+f.cost;
@@ -178,9 +188,10 @@ export function installGarage(panel) {
       b.setAttribute('aria-pressed',String(finish===f));
     });
     swatches.forEach((b,i)=>{
-      b.style.background='#'+finish.paints[i].toString(16).padStart(6,'0');
-      b.setAttribute('aria-pressed',String(paint===finish.paints[i]));
-      const cost=repaintCost(finish.paints[i],finish);
+      const value=colourAt(finish,i);
+      b.style.background='#'+value.toString(16).padStart(6,'0');
+      b.setAttribute('aria-pressed',String(paint===value));
+      const cost=repaintCost(value,finish);
       b.title=colours[i]+(cost?' · $'+cost:' · Current paint');
       b.setAttribute('aria-label',b.title);
     });
