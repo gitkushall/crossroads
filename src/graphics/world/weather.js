@@ -123,7 +123,8 @@ function applySky() {
   lampGlow.visible = pools.visible = n > .05; lampGlow.material.opacity = n; pools.material.opacity = n; beams.material.opacity = n;
   beams.material.color.setRGB(.16,.149,.123);
   WET.uWet.value = rain; rainMesh.visible = rain > .02; rainMesh.material.uniforms.a.value = .3 * rain; rainMesh.material.uniforms.c.value.setScalar(.25 + .6 * day);
-  state.grip = rain > .3 ? .8 : 1;
+  // Let braking and cornering change continuously as the road gets wet.
+  state.grip = 1 - .2 * smooth01(0, .8, rain);
   envSun.position.copy(sun.position).normalize().multiplyScalar(900); envSun.material.color.copy(sun.color).multiplyScalar(moon ? .02 : up * (1 - .97 * rain));
   skyFill.intensity=.12+.92*day;
   for(const mat of skyline) mat.emissiveIntensity=n;

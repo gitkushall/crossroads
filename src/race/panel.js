@@ -1,6 +1,7 @@
 import { progress } from './objectives.js';
 import { briefFor, levels, medals, colours } from './missions.js';
 import { order } from './field.js';
+import { state } from '../shared/state.js';
 
 function time(t) {
   const n=Math.floor(t*100);
@@ -153,13 +154,14 @@ export function racePanel({pause,restart,leave,view,reset,keys}) {
     const bend=course.turn(me.s), line=r.challenge?Infinity:r.laps*course.len-me.s;
     cue.classList.toggle('warning',!!r.off || r.wrong || bend.distance<43);
     const turnGrip=me.car.type==='bus'?4.6:me.car.type==='bike'?7:6;
-    const safe=Math.sqrt(turnGrip/Math.abs(bend.k));
-    // Allow half a second to react, then brake at a comfortable 6 m/s².
+    const safe=Math.sqrt(turnGrip*state.grip/Math.abs(bend.k));
+    // Allow half a second to react, with more braking distance in the wet.
     const speed=Math.max(0,me.car.v);
-    const brake=speed>safe+1 && bend.distance<speed*.5+(speed*speed-safe*safe)/12;
+    const brake=speed>safe+1 && bend.distance<speed*.5+(speed*speed-safe*safe)/(12*state.grip);
     const warning=cue.querySelector('small');
     warning.textContent=brake && !r.off && !r.wrong && line>bend.distance ?
-      'Brake · '+Math.floor(safe*3.6)+' km/h' : '';
+      'Brake · '+Math.floor(safe*3.6)+' km/h' :
+      r.brakeHold && speed<.5 && !r.challenge?.inBox ? 'Release and brake again to reverse' : '';
     cue.querySelector('b').textContent=r.off?'Off course · Reset in '+Math.ceil(2.5-r.off):
       r.wrong?'Wrong way':line<=0 && !r.complete?'Return to the road':line<bend.distance?'Finish · '+Math.max(0,Math.ceil(line))+' m':
       (bend.k>0?'↱ Right':'↰ Left')+(bend.distance>0?' · '+Math.ceil(bend.distance)+' m':'');
