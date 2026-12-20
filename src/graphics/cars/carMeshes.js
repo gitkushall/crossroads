@@ -67,10 +67,13 @@ function drawWheels() {
     if(mobile && distance2>(scene.fog.far+12)**2) continue;
     const wheels=wheelBatches[distance2>(VT[c.type].R*focal/(mobile?10:6))**2 ? 1 : 0];
     const v = VT[c.type], ch = Math.cos(c.h), sh = Math.sin(c.h);
+    // Ackermann steering: the inner tyre follows the tighter arc.
+    const base=v.wx[0]-v.wx[v.wx.length-1], tangent=Math.tan(c.steer);
     v.wx.forEach((x, i) => { for (const sz of [-1, 1]) {
       if (wheels.count >= wheels.instanceMatrix.count) return;
       const z = sz * (c.W / 2 - .12 * (v.R > .45 ? .7 : 1)), flip = sz < 0;
-      wE.set(0, -c.h - (i === 0 ? c.steer : 0) + (flip ? PI : 0), flip ? c.spin : -c.spin);
+      const steer=i===0 ? Math.atan2(base*tangent,base-z*tangent) : 0;
+      wE.set(0, -c.h - steer + (flip ? PI : 0), flip ? c.spin : -c.spin);
       M.compose(V.set(c.cx + ch * x - sh * z, v.R + (c.y || 0) + (c.tilt || 0) * x, c.cz + sh * x + ch * z), Q.setFromEuler(wE), S.set(v.R, v.R, v.R)); wheels.setMatrixAt(wheels.count++, M);
     } });
   }
@@ -108,3 +111,29 @@ export function drawCars() {
   }
 }
 export function removeCarMesh(c) { scene.remove(c.m.grp); }
+
+// At this size the passengers are only a few pixels high. Use the original
+// opaque window mesh and skip the separate transparent pass for distant traffic.
+// Restore before the next update so doors, damage and occupants see the real trim.
+const simplified=[];
+export function simplifyTraffic() {
+  const focal=camera.projectionMatrix.elements[5]*innerHeight*.5;
+  const threshold=Math.max(50,focal/10)**2;
+  for(const c of cars) {
+    if(!c.path || c.free || c.service || c.cockpit || c.dents?.length ||
+       c.m.grp.position.distanceToSquared(camera.position)<threshold) continue;
+    const det=c.m.grp.children[1], ext=det?.userData.exterior;
+    if(!ext || !ext.pane.visible || det.geometry!==ext.trim) continue;
+    det.geometry=CARGEO[c.type].detail;
+    ext.pane.visible=false;
+    simplified.push(det);
+  }
+}
+export function restoreTraffic() {
+  for(const det of simplified) {
+    const ext=det.userData.exterior;
+    det.geometry=ext.trim;
+    ext.pane.visible=true;
+  }
+  simplified.length=0;
+}

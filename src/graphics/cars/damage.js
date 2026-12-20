@@ -60,8 +60,19 @@ function burst(i) {
     bp[j * 3] = i.x; bp[j * 3 + 1] = .45 + Math.random() * .4; bp[j * 3 + 2] = i.z; const b = .4 + Math.random() * .5; bc.set(spark ? [2.6, 1.3, .25] : [b, b, b * 1.05], j * 3);
   }
 }
+let lastRace;
 export function drawDamage(dt) {
-  const go = state.speed ? Math.min(dt, .05) * state.speed : 0;
+  const race=state.race;
+  if(lastRace!==race) {
+    lastRace=race;
+    shown=-1;
+    for(const s of puffs) s.visible=false;
+    for(const v of bv) v.t=9;
+    bp.fill(-99);
+  }
+  // A race runs its own clock while the Free Roam simulation is stopped.
+  const rate=race ? (race.paused || race.complete ? 0 : 1) : state.speed;
+  const go=Math.min(dt,.05)*rate;
   for (const c of cars) {
     if (c.dentId) { if (c.m.dentId !== c.dentId) repaint(c); wearPaint(c); }
     if (go && c.hurt > .55 && Math.random() < go * (c.hurt > .9 ? 9 : 4)) { const f = c.L * .36, w = (Math.random() - .5) * .7; puff(c.cx + Math.cos(c.h) * f - Math.sin(c.h) * w, .95, c.cz + Math.sin(c.h) * f + Math.cos(c.h) * w, c.hurt > .9); }

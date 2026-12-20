@@ -10,6 +10,7 @@ import { sportSaloon } from '../cars/sport.js';
 import { alloy } from './alloy.js';
 import { buildBay } from './bay.js';
 import { mobile } from '../core/quality.js';
+import { state } from '../../shared/state.js';
 import { tex } from '../core/build.js';
 import { finishOf, finishes } from '../../shared/finishes.js';
 import { glazing } from '../cars/trim.js';
@@ -153,7 +154,7 @@ export function showroom() {
   }
 
   let angle=0, drag, current, previous='';
-  let room,last=0,orbit=.63;
+  let room,last=0,nextFrame=0,orbit=.63;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const pause=()=>document.getElementById('orbit');
   function turn(delta) {
@@ -188,13 +189,17 @@ export function showroom() {
     const racing=!as && !!bay.closest('.race-config,.challenge-config');
     const open=as ? as.open : !racing && !!bay.closest('.lobby');
     const now=performance.now();
-    if(open && !as && !document.hidden && !motion.matches && pause().getAttribute('aria-pressed')==='true') {
-      if(now-last>=1000/(mobile?15:24)) {
+    if(document.hidden && !force) return;
+    const low=state.quality==='low';
+    if(open && !as && !motion.matches && pause().getAttribute('aria-pressed')==='true') {
+      if(now>=nextFrame) {
+        const interval=1000/(low?12:mobile?15:24);
+        nextFrame=Math.max(nextFrame+interval,now+interval*.5);
         orbit-=Math.min(now-last,100)*.000109;
         last=now;
       }
-    } else last=now;
-    const id=[type,paint,racing,open,orbit,angle,innerWidth,innerHeight,title.scrollTop].join('/');
+    } else { last=now; nextFrame=now; }
+    const id=[type,paint,racing,open,orbit,angle,innerWidth,innerHeight,title.scrollTop,state.quality].join('/');
     if(!force && previous===id) return;
     previous=id;
     const v=VT[type], entry=models.get(type) || model(type);
@@ -216,17 +221,11 @@ export function showroom() {
     if(room) room.visible=open;
     lobby.value=open?1:0;
     car.rotation.y=open?0:angle*Math.PI/180;
-    const rect=area.getBoundingClientRect();
     const height=type==='bus'?1.76:type==='bike'?.61:.54*(.24+v.hb+v.ch);
     const span=type==='bus'?14.5:type==='bike'?2.98:6.7;
     floor.scale.setScalar(open?1:span/6.7);
     camera.fov=open?59:27;
     const focal=innerHeight/(2*Math.tan(camera.fov*Math.PI/360));
-    const range=Math.max(span*focal/rect.width,Math.max(height*2.95,span*.57)*focal/rect.height);
-    camera.position.set(.62*range,height+.215*range,-.785*range);
-    camera.lookAt(0,height,0);
-    camera.setViewOffset(innerWidth,innerHeight,(innerWidth-rect.width)/2-rect.left,
-      (innerHeight-rect.height)/2-rect.top,innerWidth,innerHeight);
     if(open){
       const distance=Math.max(type==='bike'?3.7:Math.max(5.55,v.L*1.07),v.L*1.52*focal/innerWidth);
       room.scale.setScalar(Math.max(1,distance/5.85));
@@ -235,12 +234,21 @@ export function showroom() {
       camera.clearViewOffset();
       camera.aspect=innerWidth/innerHeight;
       camera.updateProjectionMatrix();
+    } else {
+      const rect=area.getBoundingClientRect();
+      const range=Math.max(span*focal/rect.width,Math.max(height*2.95,span*.57)*focal/rect.height);
+      camera.position.set(.62*range,height+.215*range,-.785*range);
+      camera.lookAt(0,height,0);
+      camera.setViewOffset(innerWidth,innerHeight,(innerWidth-rect.width)/2-rect.left,
+        (innerHeight-rect.height)/2-rect.top,innerWidth,innerHeight);
     }
     const exposure=renderer.toneMappingExposure;
     const background=stage.background, target=renderer.getRenderTarget(), alpha=renderer.getClearAlpha();
     renderer.getClearColor(clear);
     renderer.getDrawingBufferSize(resolution);
-    const scale=Math.min(.65,1200/resolution.x,800/resolution.y);
+    // Only downsample the blurred floor pass. Keep the car and UI sharp.
+    const budget=low?.5:mobile||state.quality==='medium'?.75:1;
+    const scale=budget*Math.min(.65,1200/resolution.x,800/resolution.y);
     mirror.setSize(Math.max(1,Math.round(resolution.x*scale)),Math.max(1,Math.round(resolution.y*scale)));
     try {
       stage.background=null;

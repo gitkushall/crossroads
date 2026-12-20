@@ -66,8 +66,8 @@ function rival(race,r,dt) {
   // Brake to a lateral grip limit before each bend. Offset paths have a
   // different radius, so a metre of travel is not a metre of race progress.
   const bus=c.type==='bus', bike=c.type==='bike';
-  const corner=Math.sqrt((bus?4.7:bike?7.6:6.8)*Math.max(4,radius-Math.sign(bend.k)*r.side));
-  let target=Math.min(bus?24:bike?40:31,Math.sqrt(corner*corner+(bus?8:11)*Math.max(0,bend.distance-(bus?7:3))))*r.pace;
+  const corner=Math.sqrt(state.grip*(bus?4.7:bike?7.6:6.8)*Math.max(4,radius-Math.sign(bend.k)*r.side));
+  let target=Math.min(bus?24:bike?40:31,Math.sqrt(corner*corner+(bus?8:11)*state.grip*Math.max(0,bend.distance-(bus?7:3))))*r.pace;
   if(r.cruise) target=Math.min(target,r.cruise);
   let ahead=Infinity, leader;
   for(const o of field) {
@@ -90,20 +90,40 @@ function rival(race,r,dt) {
     if(room<0) target=0;
   }
   const h0=c.h, v0=c.v;
-  c.v=Math.max(0,v0+clamp(target-v0,-9*dt,(bus?2.6:bike?6.6:4.2)*r.pace*dt));
+  c.v=Math.max(0,v0+clamp(target-v0,-9*state.grip*dt,(bus?2.6:bike?6.6:4.2)*r.pace*dt));
   if(leader) c.v=Math.min(c.v,Math.max(0,(ahead-(c.L+leader.car.L)/2-.4)/dt));
   const shift=clamp(r.lane-r.side,-dt*1.75,dt*1.75)*Math.min(1,(c.v+1.8)/5);
-  if(!r.cruise) r.side=clamp(r.side+shift,-spacing,spacing);
+  const slide=r.slide||0;
+  const limit=Math.max(spacing,Math.abs(r.lane))+1.2;
+  r.side=clamp(r.side+shift+slide*dt,-limit,limit);
+  r.slide=slide*Math.exp(-4*state.grip*dt);
   r.s+=c.v*dt/(1-p.k*r.side);
   const q=course.at(r.s,r.side);
   c.cx=q.x; c.cz=q.z; c.y=ground(c.cx,c.cz);
   const heading=q.h+Math.atan2(shift,Math.max(.04,c.v*dt));
   c.h+=Math.atan2(Math.sin(heading-c.h),Math.cos(heading-c.h))*Math.min(1,dt*18);
-  c.vx=c.v*Math.cos(c.h); c.vz=c.v*Math.sin(c.h);
+  c.twist=(c.twist||0)*Math.exp(-6*dt);
+  c.h+=c.twist*dt;
+  c.vx=c.v*Math.cos(c.h)-r.slide*Math.sin(q.h);
+  c.vz=c.v*Math.sin(c.h)+r.slide*Math.cos(q.h);
   c.a=(c.v-v0)/dt; c.brk=c.a<-.8;
   bodyMotion(c,dt,h0);
   if(bike) bank(c,h0,dt);
   place(c);
+}
+
+// The collision solver moves both cars. Carry the other driver's displacement
+// and impulse into its path follower instead of snapping it back next tick.
+function syncContact(course,r) {
+  const c=r.car, p=course.at(r.s,r.side);
+  if(c.cx===p.x && c.cz===p.z) return;
+  const hit=course.project(r.s,c.cx,c.cz,true);
+  if(!hit) return;
+  r.s=hit.s;
+  r.side=hit.side;
+  const cos=Math.cos(hit.h), sin=Math.sin(hit.h);
+  c.v=Math.max(0,c.vx*cos+c.vz*sin);
+  r.slide=clamp(c.vz*cos-c.vx*sin,-6,6);
 }
 
 function raceDrive(c,dt,controls) {
@@ -114,7 +134,8 @@ function raceDrive(c,dt,controls) {
   // delivered at the wheel and steering lock for the two new wheelbases.
   if(controls.gas && !controls.hand && !controls.back && v>=0) {
     const thrust=(bike?7.4:2.75)*Math.max(0,1-(v/(bike?46:26))**1.5);
-    const boost=(thrust-DRIVE.engine*Math.max(0,1-(v/DRIVE.topSpeed)**1.5))*dt;
+    const pedal=Math.min(1,(c.gasPedal||0)+DRIVE.gasSpeed*dt);
+    const boost=(thrust-DRIVE.engine*Math.max(0,1-(v/DRIVE.topSpeed)**1.5))*dt*pedal;
     c.vx+=Math.cos(h)*boost; c.vz+=Math.sin(h)*boost;
   }
   drive(c,dt,{...controls,turn:controls.turn*(bike ? .64 : 1.52)});
@@ -147,6 +168,8 @@ export function recover(race) {
     pitch:0,roll:0,bank:0,pv:0,rv:0,gasPedal:0,brakePedal:0,y:0,tilt:0});
   place(c);
   me.s=s; me.side=me.lane=0;
+  race.brakeHold=false;
+  race.steering=0;
   race.off=0; race.wrong=false; race.trackS=null;
   if(state.ride) Object.assign(state.ride,{h:c.h,hv:0,yaw:0,pitch:0});
 }
@@ -167,9 +190,23 @@ export function tick(race,dt,controls) {
   const {course,field,me}=race, c=me.car;
   for(const r of field) if(r!==me) rival(race,r,dt);
   const previous=me.s, bumps=c.bumps;
-  // Holding the brake inside the target should hold still, not select reverse.
-  const stopped=race.challenge?.inBox && controls.back && c.v<.55 && c.v>-.5;
-  raceDrive(c,dt,stopped ? {...controls,back:false,hand:true} : controls);
+  // One continuous brake press stops the car. A fresh press can reverse.
+  race.brakeHold=!!controls.back && (race.brakeHold || c.v>.1 || !!race.challenge?.inBox);
+  const stopped=race.brakeHold && c.v<=.5;
+  // Feather the start of a digital steering input at speed. Keep full lock
+  // for tight corners, and let the wheel straighten immediately on release.
+  const turn=controls.turn||0;
+  const ramp=clamp((Math.abs(c.v)-10)/18,0,1)*.16;
+  const prior=race.steering||0;
+  race.steering=!turn || !ramp || controls.hand || turn*prior<0 ? turn :
+    prior+clamp(turn-prior,-dt/ramp,dt/ramp);
+  const steer=Math.abs(turn)===1 ? race.steering*Math.abs(race.steering) : turn;
+  raceDrive(c,dt,{gas:controls.gas && !controls.back,back:controls.back && !stopped,
+    hand:controls.hand || stopped,turn:steer});
+  for(const r of field) {
+    if(r===me || r.retired || Math.abs(r.car.cx-c.cx)>13 || Math.abs(r.car.cz-c.cz)>13) continue;
+    syncContact(course,r);
+  }
   c.brk=c.braking;
   // Keep visible crash dents, but never strand the player with a dead engine.
   c.hurt=0; c.pull=0;

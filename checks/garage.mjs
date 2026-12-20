@@ -54,6 +54,17 @@ for(const phone of [false,true]) {
     assert.equal(await saved(),null);
     await click('#customise');
     assert.deepEqual(await p.locator('#pickCar button:visible strong').allTextContents(),['Motorbike']);
+    const original=await p.getAttribute('#display-bay','data-paint');
+    assert.equal(await p.textContent('#finishes button:first-child'),'Gloss');
+    await click('#finishes button:first-child');
+    assert(await p.isVisible('#play'));
+    await click('#finishes button:last-child');
+    await click('#finishes button:first-child');
+    assert.equal(await p.getAttribute('#display-bay','data-paint'),original);
+    await click('#pickPaint button:first-child');
+    await click('#pickPaint button:nth-child(4)');
+    assert(await p.isVisible('#play'));
+    assert.equal(await saved(),null);
     await back();
     await preview('hatch');
     await click('#keep-car');
@@ -143,6 +154,22 @@ for(const phone of [false,true]) {
     await p.waitForFunction(()=>__game.state.player?.car?.type==='kestrel');
     assert.equal((await saved()).money,50);
     assert((await saved()).cars.vortex);
+    if(phone) {
+      await p.evaluate(()=>{
+        const player=__game.state.player;
+        for(const t of ['pickup','taxi','van','suv']) player.cars[t]={paint:0x8e1717,hurt:0};
+        player.save();
+      });
+      await p.setViewportSize({width:568,height:320});
+      await reopen();
+      await p.waitForTimeout(300);
+      if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+'small-lobby.jpg'});
+      await click('#customise');
+      await p.waitForTimeout(300);
+      if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+'small-garage.jpg'});
+      assert.equal(await p.locator('#pickCar button:visible').count(),9);
+      assert(await p.locator('#play').evaluate(b=>b.getBoundingClientRect().bottom<=innerHeight));
+    }
     assert.deepEqual(errors,[]);
     console.log(phone?'Touch':'Desktop','garage passed');
   } finally { await browser.close(); }

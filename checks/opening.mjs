@@ -67,6 +67,15 @@ for(const phone of [false,true]) {
       await page.keyboard.up('w');
       await page.keyboard.up('Alt');
       await page.waitForFunction(()=>__game.state.race.me.car.gasPedal<.1,null,{timeout:5000});
+      await page.keyboard.down('s');
+      await page.waitForFunction(()=>__game.state.race.brakeHold && __game.state.race.me.car.v===0);
+      await page.waitForTimeout(450);
+      assert.equal(await page.evaluate(()=>__game.state.race.me.car.v),0);
+      await page.keyboard.up('s');
+      await page.waitForFunction(()=>!__game.state.race.brakeHold);
+      await page.keyboard.down('s');
+      await page.waitForFunction(()=>__game.state.race.me.car.v<-.5);
+      await page.keyboard.up('s');
     }
     await click('#race-pause');
     await page.waitForFunction(()=>__game.state.race.paused);
