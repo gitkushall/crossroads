@@ -1,0 +1,59 @@
+#garage-menu:is(.race-config,.challenge-config) #garage-spec {display:none}
+#start #garage-menu:not(.race-config,.challenge-config) h2 {
+  display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font-size:clamp(27px,4vw,48px)
+}
+#funds {color:#71e9be;font-size:.68em;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#garage-spec {color:#ced9e9;font-weight:600;font-size:clamp(12px,1.2vw,18px)}
+.garage-row,#purchase,#finishes:not([hidden]) {display:flex;align-items:center;gap:8px}
+.garage-row {justify-content:space-between;font-size:14px;color:#c5d0e3;min-height:32px}
+#credit-note {color:#71e9be}
+#start #garage-menu #pickCar {grid-template-columns:repeat(3,1fr);gap:8px;margin:5px 0 16px}
+#start #garage-menu #pickCar button {
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;min-height:clamp(55px,9vh,80px);border-radius:9px;font-size:14px;
+  background:linear-gradient(150deg,#202c42,#111b2e);color:#eef3fb
+}
+#start #garage-menu #pickCar button[aria-pressed=true] {background:linear-gradient(145deg,#492e29,#202539);color:var(--cream)}
+#start #garage-menu #pickCar button:hover,#finishes button:hover {border-color:var(--hot)}
+#pickCar svg {width:48px;fill:#101a2a;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round}
+#pickCar [aria-pressed=true] svg {color:var(--hot)}
+#pickCar small {position:absolute;right:6px;top:5px;color:#71e9be;font-size:12px}
+#pickCar .for-sale small {color:#c4cee0}
+#start #garage-menu #pickCar button:last-child {flex-direction:row;gap:9px;min-height:40px}
+#finishes button,#keep-car,#receipt button {
+  font:700 14px Overpass,system-ui;background:#162136;border:1px solid #ffffff38;border-radius:7px;
+  color:var(--cream);height:40px;flex:1
+}
+#finishes button[aria-pressed=true] {color:var(--hot);border-color:currentColor}
+#start #garage-menu #pickPaint {margin:14px 0 5px;justify-content:space-between;gap:4px}
+#start #garage-menu #pickPaint button {width:clamp(30px,3vw,43px);min-height:0;aspect-ratio:1;box-shadow:inset 0 4px 6px #fff4}
+#start #garage-menu #pickPaint button[aria-pressed=true] {outline:2px solid var(--hot);outline-offset:3px}
+#receipt button {flex:0 0 auto;padding:0 10px;height:30px}
+#purchase {margin-top:7px;align-items:stretch}
+#start #purchase #play {flex:1;width:auto;padding:0 5%;font-size:clamp(15px,1.42vw,22px);gap:6px}
+#keep-car {flex:0 0 30%;color:var(--hot);border-color:currentColor;height:auto;font-size:16px}
+#garage-help {margin-top:12px;font-size:14px;color:#c5d0e3}
+@media (max-height:690px) and (orientation:landscape) {
+  #start:has(#garage-menu:not([hidden],.race-config,.challenge-config)) .title-stage {padding-block:8px}
+  #start #garage-menu:not(.race-config,.challenge-config) {width:43vw}
+  #start #garage-menu:not(.race-config,.challenge-config) .home-back {margin:0;min-height:28px}
+  #start #garage-menu:not(.race-config,.challenge-config) h2 {font-size:24px;margin:0}
+  #start #garage-menu:not(.race-config,.challenge-config) #display-bay {width:49%;right:1%;top:9%;bottom:6%}
+  #start #garage-menu #pickCar {gap:6px;margin:4px 0 8px;grid-template-columns:repeat(4,1fr)}
+  #start #garage-menu #pickCar button,#start #garage-menu #pickCar button:last-child {min-height:43px;font-size:12px;gap:0}
+  #start #garage-menu #pickCar button:last-child {grid-column:span 2}
+  #pickCar svg {display:none}
+  #pickCar small {position:static;font-size:11px;margin-left:3px}
+  #start #garage-menu #pickPaint {margin:9px 0 4px}
+  #finishes button {height:33px;font-size:12px;padding:0 2px}
+  .garage-row,#receipt button {min-height:24px;font-size:12px}
+  #start #purchase #play {min-height:41px;font-size:14px;padding:0 3%}
+  #purchase {margin-top:3px}
+  #garage-help {font-size:12px;margin-top:5px}
+}
+@media (max-width:700px) and (orientation:portrait) {
+  #start #garage-menu:not(.race-config,.challenge-config) #display-bay {height:31dvh;margin-bottom:0}
+  #start #garage-menu #pickCar button {min-height:54px;font-size:12px}
+  #pickCar svg {width:34px}
+  #pickCar small {font-size:10px}
+}

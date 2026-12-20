@@ -1,4 +1,5 @@
 import { challengeMenu } from './challengeMenu.js';
+import { installGarage } from '../garage/home.js';
 import { circuits } from './circuits.js';
 import { models, maxLaps, maxRivals } from './field.js';
 import { startRace } from './session.js';
@@ -98,6 +99,7 @@ export function installModes(show) {
     show(modes,get(focus));
   };
   const slots=get('slots-menu');
+  const prepareGarage=installGarage(garage);
   const toSlots=()=>{
     document.dispatchEvent(new Event('showslots'));
     show(slots,slots.querySelector('.slot.last .go') || slots.querySelector('.slot .go'));
@@ -107,6 +109,7 @@ export function installModes(show) {
   slotsBack.onclick=openModes;
   document.addEventListener('toslots',toSlots);
   document.addEventListener('slotchosen',()=>{
+    prepareGarage();
     back.textContent='← Saves';
     back.onclick=toSlots;
     show(garage,get('pickCar').querySelector('[aria-pressed="true"]'));

@@ -1,4 +1,5 @@
 import { commercialTrim } from './trim.js';
+import { finishOf, finishes } from '../../shared/finishes.js';
 import { VT } from '../../shared/vehicles.js';
 import * as T from 'three';
 import { PI } from '../../shared/layout.js';
@@ -170,8 +171,28 @@ function makeCarGeo(t) {
 }
 export const CARGEO = {}; for (const t in VT) if(t!=='bike') CARGEO[t] = makeCarGeo(t);
 const paintCache = new Map();
+// Local coordinates carry the stripes across panels. Material clones for
+// damage and the cockpit keep the same shader without extra draw calls.
+class StripedPaint extends T.MeshPhysicalMaterial {
+  onBeforeCompile(shader) {
+    shader.vertexShader='varying float lateral;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\nlateral=position.z;');
+    shader.fragmentShader='varying float lateral;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>',`#include <color_fragment>
+        float dist=abs(abs(lateral)-.088);
+        float aa=max(.001,fwidth(lateral)*.55);
+        float mask=1.-smoothstep(.058-aa,.058+aa,dist);
+        vec3 stripe=diffuseColor.g>.3?vec3(.009,.012,.02):vec3(.91,.92,.94);
+        diffuseColor.rgb=mix(diffuseColor.rgb,stripe,mask);`);
+  }
+}
 export function paintMat(h) {
-  if (!paintCache.has(h)) paintCache.set(h, new T.MeshPhysicalMaterial({ color: col(h), metalness: .48, roughness: .32, clearcoat: .86, clearcoatRoughness: .14 }));
+  if (!paintCache.has(h)) {
+    const finish=finishOf(h), Material=finish===finishes[2]?StripedPaint:T.MeshPhysicalMaterial;
+    paintCache.set(h,new Material({color:col(h),metalness:.48,...(finish===finishes[1]
+      ? {roughness:.63,clearcoat:.14,clearcoatRoughness:.5}
+      : {roughness:.32,clearcoat:.86,clearcoatRoughness:.14})}));
+  }
   return paintCache.get(h);
 }
 export const TAIL_OFF = new T.MeshStandardMaterial({ color: col(0x5a0b0b), roughness: .3 });

@@ -47,6 +47,19 @@ export function hasPaint(model,index,n=activeSlot()) {
 }
 export const pendingCash=(n=activeSlot())=>bookFor(n).pending;
 
+// A purchase can be the first use of a save slot. Only consume its challenge
+// credit after the updated collection and balance have been written together.
+export function storeGarage(n,profile) {
+  const book=bookFor(n);
+  try {
+    localStorage.setItem('crossroads-save-'+n,JSON.stringify(profile));
+  } catch { return false; }
+  book.pending=0;
+  book.occupied=true;
+  write(n,book);
+  return true;
+}
+
 export function award(run) {
   const q=run.challenge;
   if(!run.complete || !q?.won || q.receipt) return;

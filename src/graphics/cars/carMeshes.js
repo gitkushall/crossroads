@@ -1,5 +1,6 @@
 import { raceSaloon } from './raceSaloon.js';
 import { sportSaloon } from './sport.js';
+import { finishOf, finishes } from '../../shared/finishes.js';
 import { raceBus } from '../cars/raceBus.js';
 import { motorbike, bikeDisplay } from './motorbike.js';
 import { mobile } from '../core/quality.js';
@@ -80,7 +81,8 @@ export function drawCars() {
   const on = (state.blinkT % .8) < .42;
   for (const c of cars) {
     const m = c.m; m.grp.position.set(c.cx, c.y || 0, c.cz); m.grp.rotation.set(c.roll, -c.h, c.pitch + (c.tilt || 0), 'YZX');
-    if(c.type==='sedan' && state.race?.me.car===c && !m.kit) {
+    if(c.type==='sedan' && !m.kit && (state.race?.me.car===c ||
+        (c.free && !c.service && finishOf(c.paint)===finishes[2]))) {
       m.kit=raceSaloon();
       m.grp.add(m.kit);
     }

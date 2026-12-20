@@ -8,6 +8,7 @@ import { renderer } from '../core/renderer.js';
 import { CARGEO, HEAD, TAIL_ON, IND_OFF, paintMat } from '../cars/carModels.js';
 import { sportSaloon } from '../cars/sport.js';
 import { alloy } from './alloy.js';
+import { finishOf, finishes } from '../../shared/finishes.js';
 import { glazing, occupiedTrim } from '../cars/trim.js';
 import { MAT } from '../world/materials.js';
 import { pmrem } from '../world/environment.js';
@@ -156,9 +157,9 @@ export function showroom() {
       car.add(entry.group);
       current=entry;
     }
-    if(entry.kit) entry.kit.visible=racing;
+    if(entry.kit) entry.kit.visible=racing || finishOf(+paint)===finishes[2];
     paintwork.color.copy(paintMat(+paint).color);
-    entry.body.material=paintwork;
+    entry.body.material=finishOf(+paint)===finishes[0]?paintwork:paintMat(+paint);
     shadow.scale.set(v.L*1.42,v.W*1.57,1);
     car.rotation.y=angle*Math.PI/180;
     const rect=area.getBoundingClientRect();
