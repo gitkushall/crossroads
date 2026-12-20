@@ -1,5 +1,6 @@
 // Speech bubbles over people and cars, with a voice from where they are when the sound is on.
 import { $, pick } from '../../shared/layout.js';
+import { state } from '../../shared/state.js';
 import { visuals } from '../../shared/visuals.js';
 import { horn, soundOn } from '../sound/effects.js';
 import { hushVoices, speak, stepVoices } from '../sound/voices.js';
@@ -30,6 +31,9 @@ export function drawTalk(dt) {
   for (let i = live.length - 1; i >= 0; i--) {
     const b = live[i], w = b.who; b.t -= dt;
     if (b.t <= 0) { b.el.remove(); live.splice(i, 1); continue; }
+    if (state.player && w === state.player.car && state.ride.inside) { // your passenger, in the seat beside you: no point in the street to hang the bubble on
+      b.el.style.opacity = Math.min(1, b.t * 3); b.el.style.transform = `translate(-50%,-100%) translate(${innerWidth * .7}px,${innerHeight * .6}px)`; continue;
+    }
     const high = w.cx != null ? (w.L > 7 ? 3.3 : 2.1) : w.down ? .9 : 2.05 * w.size, at = visuals.toScreen(w.cx != null ? w.cx : w.x, high, w.cz != null ? w.cz : w.z);
     if (!at || !at.ahead || at.distance > 60 || at.x < -60 || at.x > innerWidth + 60) { b.el.style.opacity = 0; continue; }
     b.el.style.opacity = Math.min(1, b.t * 3);

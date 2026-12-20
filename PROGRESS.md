@@ -123,3 +123,14 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [x] Saves: a spare copy of every slot, used if the first one is damaged; also saved when the page is hidden
 - [x] Real interiors in the garage: seats, dashboard, wheel, floor and door panels instead of a black lid
 - [x] `tests/detour.mjs`
+
+## Car jobs with a twist, and a start at the wheel (19 Dec)
+- [x] New jobs: a rush fare (beat the clock, half pay when late) and fragile cargo (bumps, kerbs and hard braking break it; in pieces means no pay)
+- [x] Courier run: a clock on every parcel, double pay when all three are on time
+- [x] The job board lists the five car jobs first, then the four on foot; keys 1 to 9
+- [x] Clocks follow the roads, with extra time when the route goes through the lights in the middle (ordinary traffic needs about 57 s for 200 m there)
+- [x] A game begins at the wheel on the busiest shopping street, in the right-hand lane with clear space around; a wrecked or empty car waits at home as before
+- [x] The beginner's guide starts with driving and ends with walking
+- [x] Two cars could wait for each other for ever behind a parked car: fixed
+- [x] The garage menu prepares its graphics while loading
+- [x] `tests/begin.mjs`; `tests/work.mjs` covers the new jobs

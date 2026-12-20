@@ -22,6 +22,9 @@ export function pay(amount, text, kind) {
   const P = state.player; P.money += amount; P.earned = (P.earned || 0) + amount; P.jobs = (P.jobs || 0) + 1;
   P.done = { ...(P.done || {}) }; P.done[kind] = (P.done[kind] || 0) + 1; till(); news(text, 7); work.J = null; P.save();
 }
+const arm = p => Math.abs(p.x) > Math.abs(p.z) ? Math.sign(p.x) : 2 * Math.sign(p.z);
+export const timeFor = (a, b, spare) => Math.round((Math.abs(a.x - b.x) + Math.abs(a.z - b.z)) / 9 + spare + (arm(a) !== arm(b) ? 12 : 0)); // a fair clock: the streets run along x and z, and the lights in the middle take a while
+export const beside = (c, at) => Math.abs(c.v) < .4 && Math.hypot(c.cx - at.x, c.cz - at.z) < 6.5; // stopped next to it
 export const tip = (fee, t, par) => Math.round(fee * .6 * Math.max(0, Math.min(1, 2 - t / par))); // quick work earns up to 60% more
 
 export function kerb(avoid, near, lo = 0, hi = 1e9) { // a clear bit of pavement beside a road; near: somewhere lo to hi metres from there

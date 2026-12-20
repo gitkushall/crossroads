@@ -16,6 +16,7 @@ for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
 solids.HOME.x = 16; solids.HOME.z = 70;
 export const { state, cars, peds, shops, sky3 } = shared, { WALLS, HOME, PARKED, postsNear } = solids;
 export const { start } = await at('gameplay/index.js'), { simStep } = await at('gameplay/population.js'), { sig, walkOf, vehSig } = await at('shared/signals.js');
-export const game = await at('gameplay/player/player.js'), emergency = await at('gameplay/player/emergency.js'), talk = await at('gameplay/ui/talk.js'), input = await at('gameplay/player/input.js');
+const player = await at('gameplay/player/player.js'); export const game = { ...player, play: (type, paint, from = 'home') => player.play(type, paint, from) }; // checks start on foot, at home
+export const emergency = await at('gameplay/player/emergency.js'), talk = await at('gameplay/ui/talk.js'), input = await at('gameplay/player/input.js');
 export const run = (secs, each) => { for (let i = 0; i < secs * 60; i++) { simStep(1 / 60); if (each && each(i / 60) === false) return i / 60; } return secs; };
 let bad = 0; export const check = (name, ok, info = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, info); }; export const done = () => { console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0); };

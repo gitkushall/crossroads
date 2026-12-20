@@ -5,7 +5,7 @@ const { browser, page: p, errors } = await open({ width: 1300, height: 800, seed
 let bad = 0; const check = (n, ok, i = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', n, i); }, wait = ms => p.waitForTimeout(ms), shot = n => p.screenshot({ path: `${dir}/${n}.png` });
 const put = (x, z, l) => p.evaluate(([x, z, l]) => { const { state } = __game; Object.assign(state.player.me, { x, z, vx: 0, vz: 0, inShop: null }); state.ride.look = l; }, [x, z, l]);
 const hold = async (keys, ms) => { for (const k of keys) await p.keyboard.down(k); await wait(ms); for (const k of keys) await p.keyboard.up(k); };
-await p.click('#enter-city'); await p.click('#roam'); await p.click('#slotList .slot .go'); await p.click('#play'); await wait(500);
+await p.click('#enter-city'); await p.click('#roam'); await p.click('#slotList .slot .go'); await p.click('#play'); await wait(500); await p.evaluate(() => { __game.game.quit(); __game.game.play('hatch', 0x8e1717, 'home'); }); await wait(500);
 // shop
 const s = await p.evaluate(() => { const s = __game.shops.find(s => !s.reserved); return { x: s.x, z: s.z, nx: s.nx, nz: s.nz }; });
 await put(s.x + s.nx * 1.4, s.z + s.nz * 1.4, Math.atan2(-s.nz, -s.nx)); await hold(['KeyW'], 2600); check('walks into a shop', await p.evaluate(() => !!__game.state.player.me.inShop), await p.textContent('#prompt')); await shot('shop');

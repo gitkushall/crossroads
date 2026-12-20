@@ -7,13 +7,12 @@ const how = (keys, touch) => touchOnly.now ? touch : keys;
 const driving = P => P.mode === 'drive' && !P.busy;
 // [what to do, when it is done]. L: { t seconds on this step, walked, driven metres, jobs finished when the step began }
 const STEPS = [
-  [() => how('W A S D to walk, mouse to look', 'Left thumb walks, drag to look'), (P, L) => L.walked > 4 || driving(P)],
-  [P => P.car.type === 'bike' ? how('Go to your bike and press E', 'Go to your bike and tap "Get on"') : how('Go to your car and press E', 'Go to your car and tap "Get in"'), P => driving(P)],
-  [() => how('W gas, S brake, A D steer', 'Hold Gas, steer with your left thumb'), (P, L) => L.driven > 80],
+  [P => driving(P) ? how('W gas, S brake, A D steer', 'Hold Gas, steer with your left thumb') : how('Go back and press E to get in', 'Go back and tap "Get in"'), (P, L) => L.driven > 80],
   [() => 'Low on fuel? Stop at an orange dot on the map', (P, L) => L.t > 9],
   [() => how('Press J and pick a job', 'Tap Jobs and pick one'), () => !!job()],
   [() => 'Follow the green marker', (P, L) => (P.jobs || 0) > L.jobs],
   [() => how('Spend your pay at a garage. Tab opens the map', 'Spend your pay at a garage'), (P, L) => L.t > 10],
+  [P => driving(P) ? how('Stop and press E to get out', 'Stop and tap the door to get out') : how('W A S D to walk, mouse to look', 'Left thumb walks, drag to look'), (P, L) => L.walked > 4 || L.t > 25],
 ];
 export const LESSONS = STEPS.length;
 export const learning = P => !!P && P.lesson < LESSONS;
@@ -24,7 +23,7 @@ export function stepLessons(P, dt) { // every picture
   if (!L || L.P !== P || L.step !== P.lesson) begin(P);
   const going = !P.paused && !P.shopping && !P.me.down;
   if (going) { if ($('#news').hidden) L.t += dt; /* a notice may cover the guide: wait for it */ if (P.mode === 'drive') L.driven += Math.abs(P.car.v) * dt; else L.walked += Math.hypot(P.me.vx, P.me.vz) * dt; }
-  if (P.lesson === 5 && !job() && (P.jobs || 0) <= L.jobs) { P.lesson = 4; begin(P); } // gave the job up: pick another
+  if (P.lesson === 3 && !job() && (P.jobs || 0) <= L.jobs) { P.lesson = 2; begin(P); } // gave the job up: pick another
   else if (STEPS[P.lesson][1](P, L)) { P.lesson++; P.save(); if (!learning(P)) { el.hidden = true; return; } begin(P); }
   el.hidden = !going; const text = STEPS[P.lesson][0](P); if (text !== shown) { shown = text; const bar = document.createElement('i'); bar.style.width = (P.lesson + 1) / LESSONS * 100 + '%'; el.replaceChildren(text, bar); }
 }

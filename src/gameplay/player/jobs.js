@@ -1,17 +1,15 @@
-// Optional work. Pick one from the job board (J). On foot: parcels, errands, tourists, photos. At the wheel: passengers, a courier round, time trials.
+// Optional work. Pick one from the job board (J). At the wheel: passengers, rush fares, fragile cargo, a courier round, time trials. On foot: parcels, errands, tourists, photos.
 import { junctions } from '../../shared/island.js';
 import { state } from '../../shared/state.js';
 import { HALF, rot, pick } from '../../shared/layout.js';
 import { visuals } from '../../shared/visuals.js';
 import { signalAt } from '../../shared/signals.js';
-import { dropPerson, person } from './playerWalk.js';
-import { courier, race } from './carJobs.js';
+import { courier, fragile, race } from './carJobs.js';
+import { ride, rush } from './passengers.js';
 import { errand, guide, photos } from './footJobs.js';
-import { far, inside, kerb, nameOf, pay, sendAllHome, shopTo, tidy as tidyWork, waiting, walkAway, work } from './work.js';
+import { far, inside, nameOf, pay, sendAllHome, shopTo, tidy as tidyWork, work } from './work.js';
 import { shops } from '../../shared/state.js';
 import { news } from '../ui/notices.js';
-import { say } from '../ui/talk.js';
-import { door } from '../sound/effects.js';
 
 export const job = () => work.J;
 export const target = () => work.J && work.J.to; // { x, z, name }
@@ -34,40 +32,14 @@ const parcel = {
   },
 };
 
-// ---- passengers: pick someone up at the kerb, drop them off
-const beside = (c, at) => Math.abs(c.v) < .4 && Math.hypot(c.cx - at.x, c.cz - at.z) < 6.5;
-function doorOf(c, p) { // the side of the car they are standing on
-  const s = -(p.x - c.cx) * Math.sin(c.h) + (p.z - c.cz) * Math.cos(c.h) > 0 ? 1 : -1, w = s * (c.W / 2 + .4); return { x: c.cx - Math.cos(c.h) * .5 - Math.sin(c.h) * w, z: c.cz - Math.sin(c.h) * .5 + Math.cos(c.h) * w };
-}
-const ride = {
-  id: 'ride', title: 'Passengers', blurb: 'Give someone a smooth lift', car: true,
-  start(P) { const at = kerb(); if (!at) return null; P.car.bumps = P.car.reds = 0; news('Someone needs a lift. Pull up next to them.', 6); return { kind: 'ride', stage: 'pickup', who: waiting(at), at, to: { x: at.x, z: at.z, name: 'Passenger' }, t: 0 }; },
-  step(J, dt, P) {
-    const c = P.car;
-    if (J.stage === 'pickup') {
-      const w = J.who; w.watch = { x: c.cx, z: c.cz };
-      if (P.mode === 'drive' && beside(c, w)) { w.to = doorOf(c, w); J.board = (J.board || 0) + dt; if (Math.hypot(w.to.x - w.x, w.to.z - w.z) < .5 || J.board > 5) {
-        const end = kerb(J.at); dropPerson(w); door(c.cx, c.cz); if (!end) { work.J = null; return; }
-        const length = far(J.at, end); Object.assign(J, { stage: 'drive', who: c, at: end, to: { x: end.x, z: end.z, name: 'Drop off' }, t: 0, par: length / 5 + 35, fee: Math.round(7 + length / 9) }); c.bumps = c.reds = 0; say(c, pick(['Thanks for stopping!', 'Hi! Not too fast, please.', 'Great, let\'s go.']), 3.5); } }
-      else { w.to = { x: J.at.x, z: J.at.z }; J.board = 0; }
-    } else if (P.mode === 'drive' && beside(c, J.at)) {
-      const to = J.at, side = doorOf(c, to), w = person({}, side.x, side.z, c.h); door(c.cx, c.cz); w.script = true; walkAway(w, { x: to.x, z: to.z });
-      const stars = Math.max(1, 5 - (c.bumps || 0) - (c.reds || 0) * 2 - (J.t > J.par * 1.6 ? 1 : 0)), extra = Math.round(J.fee * [0, 0, 0, .1, .3, .6][stars]);
-      say(w, stars > 4 ? 'Perfect, thank you!' : stars > 2 ? 'Thanks. Bye!' : 'Never again!', 3.5); P.stars = [...(P.stars || []), stars].slice(-20);
-      pay(J.fee + extra, `${stars} star${stars > 1 ? 's' : ''}. You earned $${J.fee}${extra ? ` and a $${extra} tip` : ''}.`, 'ride');
-    }
-  },
-  stop(J) { if (J.stage === 'pickup') dropPerson(J.who); else say(J.who, 'OK, I\'ll get out here then.', 3); },
-};
-
-export const KINDS = [parcel, errand, guide, photos, ride, courier, race];
+export const KINDS = [ride, rush, fragile, courier, race, parcel, errand, guide, photos]; // the car jobs first
 const kind = J => KINDS.find(k => k.id === J.kind);
 export function startJob(id) { // no id: cancel the job in progress, or start the usual one for walking or driving
   const P = state.player;
   if (!id && work.J) { endJob(); news('Job cancelled.', 2.5); return; }
   const K = id ? KINDS.find(k => k.id === id) : P.mode === 'drive' ? ride : parcel; if (!K) return;
   if (K.car !== (P.mode === 'drive')) { news(K.car ? 'Get in your car for that one.' : 'That one is on foot. Get out of the car first.', 3.5); return; }
-  if (K === ride && P.car.type === 'bike') { news('No room for a passenger on the bike. Take a car, or try a courier run or a time trial (J).', 5); return; }
+  if (K.seats && P.car.type === 'bike') { news('Not on the bike. Take a car, or try a courier run.', 4); return; }
   endJob(); work.J = K.start(P); if (!work.J) news('No work like that nearby right now. Try again in a moment.', 3.5);
 }
 export function jobBoard(close) { // what the job board offers: [label, note, action]
@@ -86,8 +58,8 @@ export const tidy = tidyWork;
 export function changedCar(old, c) { const J = work.J; if (J && J.who === old) J.who = c; } // the passenger moves over too
 export function teleported(moved) { // no free lifts: a passenger gets out, a parcel's clock runs on. moved: the car, or metres walked for you
   const J = work.J; if (!J) return; if (typeof moved === 'number') { if (J.stage === 'carry') J.t += moved / 2.1; return; }
-  if (J.kind === 'ride' && J.stage === 'drive') { endJob(); news('Your passenger took another taxi.', 4); }
-  if (J.kind === 'race' || J.kind === 'courier') { work.J = null; news('Job cancelled.', 3); }
+  if (!kind(J).car || J.stage === 'pickup' || J.stage === 'fetch') return;
+  if (J.stage === 'drive') { endJob(); news('Your passenger took another taxi.', 4); } else { work.J = null; news('Job cancelled.', 3); }
 }
 export function clearJobs() { endJob(); sendAllHome(); }
 // ---- driving over a stop line on red

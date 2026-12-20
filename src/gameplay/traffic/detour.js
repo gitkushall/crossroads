@@ -26,6 +26,7 @@ function laneClear(c, side, end) { // is there room beside me, and does nobody c
     const r = c.path.project(o.cx, o.cz, c.s - 60, end + 12, prj); if (!r || Math.abs(r.sd - side) > (c.W + o.W) / 2 + .45 && !(o.detour && r.s < c.s)) continue;
     const ahead = r.s - o.L / 2 - c.s, behind = c.s - c.L - r.s - o.L / 2;
     if (ahead > (o.stands ? 1e9 : 4)) continue;
+    if (o.lead === c && o.v < .3 && behind > .6) continue; // stopped behind me, perhaps half-way across the line: it waits until I have gone
     if (behind < 2.5 + Math.max(0, o.v - c.v) * 1.1 + o.v * o.v / 6) return false;
   }
   return true;
@@ -46,7 +47,7 @@ export function planDetour(c, gap, dt) {
   if ((c.plan = (c.plan || 0) - dt) > 0) return; c.plan = .3;
   const P = c.path, at = outline(P, o, c.s - 1, c.s + gap + o.L + 6); if (!at) return; queueOf(c, at);
   const side = c.lane === 0 ? LW : -LW, need = (side > 0 ? at.hi : -at.lo) + c.W / 2 + .35; if (need > LW + .1) { c.keep = 0; return; } // it blocks both lanes
-  const u = reach(Math.min(1, Math.max(.05, need / LW))), big = c.L > 7, least = big ? 18 : 9.5, room = at.a - c.s - .2, D = Math.min(Math.max(least, c.v * 2.6), room / u);
+  const u = reach(Math.min(1, Math.max(.05, need / LW))), big = c.L > 7, least = big ? (c.stuck > 12 ? 13 : 18) : 9.5, /* a truck turns sharper once it has waited a while */ room = at.a - c.s - .2, D = Math.min(Math.max(least, c.v * 2.6), room / u);
   c.keep = Math.max(0, least * u + .5 - c.s0);
   if (D < least) { if (c.v < .1 && c.stuck > 1.5 && laneClear(c, side, at.b + 12)) c.back = Math.min(big ? 12 : 7, least * u - room + .3); return; }
   const s1 = at.a - .2 - c.L / 2 - u * D; if (s1 > c.s - c.L / 2 + c.v * .8 + 1.5) return; // not yet

@@ -182,12 +182,13 @@ export function showroom() {
     }
   };
   bay.querySelectorAll('.rotate-car > button').forEach((b,i)=>b.onclick=()=>turn(i?30:-30));
-  return function display(force) {
-    const {type,paint}=bay.dataset;
-    const racing=!!bay.closest('.race-config,.challenge-config');
-    const open=!racing && !!bay.closest('.lobby');
+  // as: draw this instead of what the menu shows, to prepare its shaders behind the loading screen.
+  return function display(force,as) {
+    const {type,paint}=as || bay.dataset;
+    const racing=!as && !!bay.closest('.race-config,.challenge-config');
+    const open=as ? as.open : !racing && !!bay.closest('.lobby');
     const now=performance.now();
-    if(open && !document.hidden && !motion.matches && pause().getAttribute('aria-pressed')==='true') {
+    if(open && !as && !document.hidden && !motion.matches && pause().getAttribute('aria-pressed')==='true') {
       if(now-last>=1000/(mobile?15:24)) {
         orbit-=Math.min(now-last,100)*.000109;
         last=now;

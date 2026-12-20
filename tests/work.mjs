@@ -4,7 +4,7 @@ const jobs = await import('../src/gameplay/player/jobs.js'), { load } = await im
 start(); const P = game.play('hatch', 0x8e1717); P.money = 200; const me = P.me, J = () => jobs.job();
 const goTo = (p, x, z) => Object.assign(p, { x, z, vx: 0, vz: 0, inShop: null });
 check('running is a proper run', WALK.run >= 5);
-const board = jobs.jobBoard(() => {}); check('the job board offers seven kinds of work', board.length === 7, board.map(b => b[0].split(':')[0]).join(', '));
+const board = jobs.jobBoard(() => {}); check('the job board offers nine kinds of work, car jobs first', board.length === 9 && board.map(b => b[1].startsWith('car')).join() === [1, 1, 1, 1, 1, 0, 0, 0, 0].map(Boolean).join(), board.map(b => b[0].split('\n')[0]).join(', '));
 jobs.startJob('race'); check('car work is refused on foot', !J());
 
 // errands
@@ -34,6 +34,20 @@ for (const s of j.stops.slice()) { clearOf(s.rx, s.rz); park(s.rx, s.rz); run(2)
 before = P.money; jobs.startJob('race'); j = J(); check('race: five checkpoints on the roads', j && j.cps.length === 5); run(4);
 for (const p of j.cps.slice()) { park(p.x, p.z); run(.3); } check('race: a fast run wins gold', !J() && P.medals && P.medals.gold === 1, `$${P.money - before}`);
 jobs.startJob('race'); j = J(); run(4); for (const p of j.cps.slice()) { run(60); park(p.x, p.z); run(.3); } check('race: a slow run wins nothing', !J() && P.medals.gold === 1 && !P.medals.silver && !P.medals.bronze);
+// the clock on each parcel, and double pay when all three are on time
+const round = slow => { before = P.money; park(16, 70); jobs.startJob('courier'); j = J(); const fee = j.fee; for (const s of j.stops.slice()) { clearOf(s.rx, s.rz); if (slow) j.left = -1; else j.left = 30; park(s.rx, s.rz); run(2); } return (P.money - before) / fee; };
+check('courier: all on time pays double, all late pays no tips', Math.abs(round(false) - 2) < .05 && Math.abs(round(true) - 1) < .05);
+
+// a passenger in a hurry
+const rushed = late => { before = P.money; jobs.startJob('rush'); j = J(); if (!j) return null; clearOf(j.at.rx, j.at.rz); park(j.at.rx, j.at.rz); run(15, () => J() && J().stage !== 'drive'); if (!J() || J().stage !== 'drive') return null; const { fee, par, at } = J(); park(16, 70); clearOf(at.rx, at.rz); J().t = late ? par + 5 : 1; park(at.rx, at.rz); run(1); return { fee, par, got: P.money - before, over: !J() }; };
+const soon = rushed(false), late = rushed(true); check('rush: on time pays a big tip', soon && soon.over && soon.got >= soon.fee * 1.8, JSON.stringify(soon)); check('rush: too late pays half', late && late.over && Math.abs(late.got - late.fee / 2) <= 1, JSON.stringify(late));
+
+// fragile cargo
+const carry = () => { before = P.money; for (let n = 0; n < 5 && !J(); n++) jobs.startJob('fragile'); j = J(); clearOf(j.at.rx, j.at.rz); park(j.at.rx, j.at.rz); run(2); check('fragile: loaded', j.stage === 'carry' && j.whole === 1, j.item); park(16, 70); run(.1); j.whole = 1; }, arrive = () => { clearOf(j.end.rx, j.end.rz); const w = j.whole; park(j.end.rx, j.end.rz); run(.1); j.whole = w; run(2); };
+carry(); arrive(); check('fragile: unharmed, full pay and a tip', !J() && Math.abs(P.money - before - j.fee * 1.6) <= 1, `$${P.money - before} for $${j.fee}`);
+carry(); j.vx = 5; j.vz = 0; Object.assign(c, { vx: 0, vz: 0, v: 0 }); jobs.stepJob(1 / 60); const hurtBy = j.whole; check('fragile: a knock at 5 m/s breaks some of it', hurtBy < .7 && hurtBy > .4, Math.round(hurtBy * 100) + '% left'); arrive(); check('fragile: damaged goods pay less', !J() && P.money - before < j.fee * .8 && P.money > before, `$${P.money - before} for $${j.fee}`);
+carry(); j.vx = 12; j.vz = 0; jobs.stepJob(1 / 60); check('fragile: a real crash ends it, no pay', !J() && P.money === before);
+carry(); j.vx = 14; j.vz = 0; { let v = 14; while (v > 0) { v = Math.max(0, v - 4 / 60); Object.assign(c, { vx: v, vz: 0, v }); jobs.stepJob(1 / 60); } } check('fragile: braking gently harms nothing', j.whole === 1); jobs.endJob(); park(16, 70);
 jobs.startJob('ride'); check('cancel from the board', J() && jobs.jobBoard(() => {})[0][0].startsWith('Cancel')); jobs.jobBoard(() => {})[0][2](); check('cancelled', !J());
 run(100); check('helpers leave the game afterwards', !peds.some(p => p.script), peds.filter(p => p.script).length + ' still here');
-const s = load(); check('work done and medals are saved', s.done.errand === 1 && s.done.guide === 1 && s.done.photo === 1 && s.done.courier === 1 && s.medals.gold === 1, JSON.stringify(s.done)); done();
+const s = load(); check('work done and medals are saved', s.done.errand === 1 && s.done.guide === 1 && s.done.photo === 1 && s.done.courier === 3 && s.done.rush === 2 && s.done.fragile === 2 && s.medals.gold === 1, JSON.stringify(s.done)); done();

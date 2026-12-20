@@ -25,7 +25,7 @@ export async function launch(stage) {
   await stage(.86, 'Rendering the city');
   const spare = freeCar('hatch', 0x8e1717, HOME.x, HOME.z, Math.PI); spare.cockpit = true; // only here to be drawn once
   const bike = freeCar('bike', 0x8e1717, HOME.x + 8, HOME.z, 0), police = freeCar('sedan', 0xf4f5f6, HOME.x - 8, HOME.z, 0, 'police'), display = showroom();
-  try { await warm(draw, spare, bike, () => display(true), part => stage(.86 + .13 * part, 'Preparing the graphics')); } finally { gone(spare); gone(police); gone(bike); freeCar.n -= 3; }
+  try { await warm(draw, spare, bike, () => { for (const as of [{ type: 'bike', paint: 0xff421f, open: true }, { type: 'hatch', paint: 0x8e1717, open: true }, { type: 'sedan', paint: 0xc41423, open: true }, null]) display(true, as); }, part => stage(.86 + .13 * part, 'Preparing the graphics')); } finally { gone(spare); gone(police); gone(bike); freeCar.n -= 3; }
   const title = $('#start'), garage = $('#garage-menu');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const avenue = { from:'point', eye:[-1,8.5,20], at:[0,2.5,-25], up:[0,1,0], near:.3, fov:43 };

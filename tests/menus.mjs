@@ -27,6 +27,7 @@ await click('#openRestart'); check('Restart says what it will do', (await p.text
 await click('#switchSave'); await wait(500); check('Switch save goes to the slots', await shown('#slots-menu') && !(await p.evaluate(() => !!__game.state.player)));
 check('save 2 is listed with its money', (await p.textContent('#slotList .slot:nth-child(2)')).includes('$99')); await shot('slots-one');
 await click('#slotList .slot:nth-child(2) .go'); await click('#play'); await wait(1200); check('Continue brings save 2 back', await p.evaluate(() => __game.state.player && __game.state.player.money === 99));
+await p.keyboard.press('KeyJ'); await wait(300); await p.keyboard.press('Digit1'); await wait(300); check('a job shows a notice', await shown('#news')); await p.evaluate(() => __game.game.quit()); check('leaving clears it', !(await shown('#news'))); await p.evaluate(() => __game.game.play('hatch', 1)); await wait(600);
 await p.keyboard.press('Escape'); await wait(400); await click('#openRestart'); await click('#restartSave'); check('starting over asks first', (await p.textContent('#restartSave')).startsWith('Sure'));
 await click('#restartSave'); await wait(500); check('then erases the save and offers a first car', await shown('#garage-menu') && await p.evaluate(() => !localStorage.getItem('crossroads-save-2')));
 await p.reload(); await p.waitForFunction(() => window.__sim, null, { timeout: 60000 }); await wait(800);

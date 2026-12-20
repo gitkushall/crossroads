@@ -5,6 +5,7 @@ import { activeSlot, autosave, keepSpare, load, save } from './save.js';
 import { prefs } from './prefs.js';
 import { $, PI, clamp } from '../../shared/layout.js';
 import { HOME, STATIONS } from '../../shared/solids.js';
+import { VT } from '../../shared/vehicles.js';
 import { cars, peds, shops, sky3, state } from '../../shared/state.js';
 import { trades } from '../../shared/trades.js';
 import { visuals } from '../../shared/visuals.js';
@@ -20,6 +21,7 @@ import { dry, fuelMenu, pumpAt, rescue, share, wantsFuel } from './fuel.js';
 import { runInto } from '../people/knocked.js';
 import { boarding, cancel, finish, hurry, roomForDoor, startIn, startOut, stepBoarding } from './boarding.js';
 import { drive, freeCar } from './playerCar.js';
+import { startSpot } from './startSpot.js';
 import { drawTouch } from './touch.js';
 import { dropPerson, gone, person, stepPlayer, wrap } from './playerWalk.js';
 import { BIKE_PAINT, EDGE, HIT, START_MONEY } from './settings.js';
@@ -28,7 +30,7 @@ import { door, horn, hush, skid, thud, till, wake } from '../sound/effects.js';
 import { stepLoose } from '../traffic/loose.js';
 import { fade } from '../ui/fade.js';
 import { setSpeed } from '../ui/speed.js';
-import { news, tickNews } from '../ui/notices.js';
+import { hushNews, news, tickNews } from '../ui/notices.js';
 import { learning, stepLessons } from '../ui/lessons.js';
 import { drawTalk, hushTalk, shout } from '../ui/talk.js';
 
@@ -39,18 +41,19 @@ function look(role, who, h) {
   if (role === 'ped') state.ride.look = h;
 }
 function kept() { const s = load(); return s ? { money: s.money, bag: s.bag, earned: s.earned, jobs: s.jobs, stars: s.stars, done: s.done, medals: s.medals, played: s.played, lesson: s.lesson } : {}; }
-export function play(type, paint) {
+export function play(type, paint, from = 'street') { // from 'home': on foot beside the car park, as the checks do
   leaveRide(); clearView(); $('#start').hidden = true; $('#ride').hidden = true; document.body.classList.add('riding', 'playing'); $('#game').hidden = false;
   setSpeed(1); state.acc = 0; const before = load(); if (before) { if (!before.cars[type]) type = before.type; paint = before.cars[type].paint; } // you drive what you own; garages sell the rest
-  const car = freeCar(type, paint, HOME.x, HOME.z, PI), me = person({ player: true }, 9.2, HOME.z + 3, 0);
+  const was = before && before.cars[type], wheel = from === 'street' && (!was || !(was.hurt >= 1) && was.fuel !== 0), at = wheel ? startSpot(VT[type].L) : { x: HOME.x, z: HOME.z, h: PI }; // a car that won't go waits at home, not in the traffic
+  const car = freeCar(type, paint, at.x, at.z, at.h), me = person({ player: true }, 9.2, HOME.z + 3, 0);
   if (before) restore(car, before.cars[type]);
   const P = state.player = { me, car, mode: 'walk', money: START_MONEY, lesson: 0, bag: [], cars: before ? before.cars : { bike: { paint: BIKE_PAINT, hurt: 0 } }, ...kept(), save: () => save(P), paused: false, shopping: null, steps: 0 };
   me.move = dt => stepPlayer(me, dt, (c, speed, nx, nz) => { if (incident()) return; closeShop(); state.ride.inside = false; release(); knockedDown(me, c, speed, nx, nz); });
-  look('ped', me, -.35); wake(); if (prefs.sound !== ($('#sound').getAttribute('aria-pressed') === 'true')) $('#sound').click(); grab();
-  P.save(); keepSpare(); if (!learning(P)) news(`That's your ${it(P)}. Walk up to it, or go exploring.`, 6); return P;
+  if (wheel) { seated(); look('car', car, car.h); } else look('ped', me, -.35); wake(); if (prefs.sound !== ($('#sound').getAttribute('aria-pressed') === 'true')) $('#sound').click(); grab();
+  P.save(); keepSpare(); return P;
 }
 export function quit() {
-  const P = state.player; if (!P) return; P.save(); cancel(); state.rider = null; resume(true); clearJobs(); clearIncident(); closeShop(); state.player = null; letGo(); hushTalk(); hush();
+  const P = state.player; if (!P) return; P.save(); cancel(); state.rider = null; resume(true); clearJobs(); clearIncident(); closeShop(); state.player = null; letGo(); hushTalk(); hushNews(); hush();
   const pos = P.mode === 'drive' ? P.car : P.me; if (P.mode !== 'drive') dropPerson(P.me); else visuals.removePerson(P.me);
   state.ride.who = { x: pos.cx != null ? pos.cx : pos.x, z: pos.cz != null ? pos.cz : pos.z }; leaveRide(); gone(P.car); setSpeed(1);
   document.body.classList.remove('riding', 'playing'); $('#game').hidden = true;
@@ -141,7 +144,7 @@ tap('horn', () => { const P = state.player; if (playing() && P.mode === 'drive')
 for (const [k, s] of [['signL', -1], ['signR', 1]]) tap(k, () => { const c = state.player.car; if (playing() && state.player.mode === 'drive') { c.sign = c.sign === s ? 0 : s; c.signed = false; } });
 tap('job', () => { const P = state.player; if (playing() && !P.shopping && !P.me.down && !P.busy) openBoard(); });
 tap('tow', () => { const P = state.player; if (playing() && !P.shopping && !P.me.down && !P.busy) { if (!(P.mode === 'drive' && rescue(P))) tow(P); } }); // an empty tank first, then a broken car
-['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'].forEach((k, i) => tap(k, () => buy(i)));
+['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].forEach((k, i) => tap(k, () => buy(i)));
 onLook((dx, dy) => { const R = state.ride; if (!R) return; R.idle = 0; if (R.look != null) R.look = wrap(R.look + dx); else R.yaw = clamp(R.yaw + dx, R.inside ? -2.6 : -PI, R.inside ? 2.6 : PI); R.pitch = clamp(R.pitch + dy, R.inside ? -1.1 : -.9, R.inside ? .9 : .2); });
 
 // ---- every simulation step
