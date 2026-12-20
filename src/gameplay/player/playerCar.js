@@ -31,6 +31,18 @@ export function drive(c, dt, driver) { // driver: true for the keyboard, { gas, 
   c.v = c.vx * Math.cos(c.h) + c.vz * Math.sin(c.h); c.a = (c.v - v0) / dt; c.ax = (c.ax || 0) + (Math.max(-12, Math.min(12, c.a)) - (c.ax || 0)) * Math.min(1, dt * 14);
   place(c); const bump = ride(c, dt); if (bump > .5 && Math.abs(c.v) > 4 && !(c.kerbT > 0)) { c.kerbT = .25; c.jolt = Math.max(c.jolt || 0, Math.min(.25, Math.abs(c.v) * .012)); if (driver === true) thud(.12, c.cx, c.cz); } c.kerbT = Math.max(0, (c.kerbT || 0) - dt);
   if (bike) { c.foot = clamp((c.foot ?? 1) + (Math.abs(c.v) < 1.4 ? 3.5 : -3.5) * dt, 0, 1); bank(c, h0, dt, c.fell ? 1.25 * c.fell : -(driver ? .07 : .16) * c.foot); } // standing still it rests on the rider's left foot, or on its stand
-  if (c.sign && Math.abs(c.wheel) > .2) c.signed = true; else if (c.signed && Math.abs(c.wheel) < .04) { c.sign = 0; c.signed = false; } // indicators cancel after the turn
+  if (c.sign) {
+    // The signal key clears signed on each new selection. Follow the vehicle's
+    // heading through the turn, even when the wheel centres between inputs.
+    if (!c.signed) c.signed = { angle: 0, straight: 0 };
+    const signal = c.signed;
+    if (c.v > .5) {
+      const delta = Math.atan2(Math.sin(c.h - h0), Math.cos(c.h - h0));
+      signal.angle = Math.max(0, signal.angle + c.sign * delta);
+    }
+    const settled = c.v > .5 && Math.abs(c.wheel) < .04 && Math.abs(c.twist) < .1 && Math.abs(turn) < .08;
+    signal.straight = settled && signal.angle >= 55 * PI / 180 ? signal.straight + dt : 0;
+    if (signal.straight >= .45) { c.sign = 0; c.signed = false; }
+  }
 }
 export const flip = h => Math.atan2(Math.sin(h + PI), Math.cos(h + PI));
