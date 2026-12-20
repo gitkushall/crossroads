@@ -47,16 +47,7 @@ export function challengeMenu(garage,open,close) {
   const slot=get('prize-slot');
   for(let n=1;n<=SLOTS;n++) slot.add(new Option('Save '+n,n));
   slot.onchange=()=>{useSlot(Number(slot.value));refresh();};
-  const credit=document.createElement('div');
-  credit.id='challenge-credit';
-  get('play').after(credit);
-  function wallet() {
-    const cash=pendingCash();
-    credit.hidden=!cash;
-    credit.textContent='+$'+cash+' in challenge rewards on entry';
-  }
-  get('play').addEventListener('click',()=>{collect(state.player);wallet();});
-  document.addEventListener('slotchosen',wallet);
+  get('play').addEventListener('click',()=>collect(state.player));
   function showPending() {
     [...get('slotList').children].forEach((card,i)=>{
       const cash=pendingCash(i+1);
@@ -71,7 +62,6 @@ export function challengeMenu(garage,open,close) {
   }
   document.addEventListener('showslots',showPending);
   get('slotList').addEventListener('click',showPending);
-  wallet();
   const vehicles=['sedan','bike'].map(type=>models.find(m=>m[0]===type));
   let vehicle=0, selected=0, tier=0, variant=Math.floor(Math.random()*8);
   const paints=[0,0];
@@ -139,7 +129,6 @@ export function challengeMenu(garage,open,close) {
     const spec=mission(challenges[selected],tier,variant);
     startRace(spec.course,[type,name,colours[paints[vehicle]][1]],1,0,(home,last)=>{
       variant=(last.variant+5)%8;
-      wallet();
       if(!home) refresh();
       close(home,start);
     },spec);

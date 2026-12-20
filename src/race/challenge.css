@@ -16,13 +16,12 @@
 #missions button {display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:14px;
   padding:14px;text-align:left;line-height:1.3;font-size:clamp(14px,1.35vw,19px)}
 #missions svg {grid-row:span 2;width:28px;stroke:var(--hot);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
-#missions span,#brief small,#challenge-credit {color:#6dedca;font-weight:700;font-size:14px}
+#missions span,#brief small {color:#6dedca;font-weight:700;font-size:14px}
 #brief {margin:20px 0;line-height:1.35;color:#e8edf5}
 #brief b {text-transform:uppercase;letter-spacing:.12em;font-size:12px;color:#ff946b;white-space:pre}
 #brief p {margin:6px 0;min-height:2.7em;font-size:17px}
 #challenge-setup #start-challenge {display:flex;justify-content:space-between;width:100%;background:linear-gradient(110deg,#ff8350,#ff5c36);color:#100d0e;padding:16px 22px;font-size:21px;font-weight:800;border:0;border-radius:2px;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
 #challenge-setup #start-challenge:is(:hover,:focus-visible) {background:#ff9b6e}
-#challenge-credit {margin:9px 0}
 @media(max-width:1050px) {
   #missions button {padding:10px;column-gap:8px}
   #missions svg {width:22px}

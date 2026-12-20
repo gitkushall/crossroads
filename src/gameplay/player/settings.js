@@ -18,7 +18,9 @@ export const DRIVE = {
 // How each car differs from the numbers above (1 = the same).
 export const CARS = {
   hatch:  { engine: 1,    topSpeed: 1,    brake: 1,    tyre: 1.05, steerSpeed: 1.1 }, // nimble
-  sedan:  { engine: 1.12, topSpeed: 1.12, brake: 1.02, tyre: 1,    steerSpeed: 1,   front: 0, nose: .9 }, // quickest, rear-wheel drive
+  sedan:  { engine: 1.12, topSpeed: 1.12, brake: 1.02, tyre: 1,    steerSpeed: 1,   front: 0, nose: .9 },
+  kestrel:{ engine: 1.48, topSpeed: 1.35, brake: 1.23, tyre: 1.14, steerSpeed: 1.1, front: 0, nose: .91 },
+  vortex: { engine: 1.85, topSpeed: 1.58, brake: 1.4,  tyre: 1.24, steerSpeed: 1.2, front: .38, nose: .86, tail: 1.04, calm: 1.5 }, // wide rear tyres and strong stability control
   taxi:   { engine: 1.05, topSpeed: 1.05, brake: 1.02, tyre: 1,    steerSpeed: 1 },
   suv:    { engine: 1.02, topSpeed: 1,    brake: .95,  tyre: .9,   steerSpeed: .88, front: .5, nose: .93 }, // four-wheel drive
   pickup: { engine: .95,  topSpeed: .95,  brake: .9,   tyre: .84,  steerSpeed: .82, front: 0, nose: .95, tail: .97 }, // light at the back: slides first
@@ -33,17 +35,19 @@ export const HIT = { knockdown: 2.4, thrown: 7 }; // m/s: a car coming at you th
 export const START_MONEY = 60;
 export { QUAY as EDGE } from '../../shared/island.js';               // where the city ends
 export const DAMAGE = {
-  from: 2.2,   // m/s: gentler bumps leave no mark
+  from: 3.5,   // m/s: gentler bumps leave no mark
+  maxLoss: .18,
+  impactWindow: .35, // seconds to group contacts from one crash
   range: 17,   // m/s above that for the worst possible blow
   repair: 85,  // what mending a wreck costs
   tow: 25,
 };
 export const BIKE_PAINT = 0xff421f; // everybody owns a motorbike: ride it from the menu or from any garage
-export const PRICES = { bike: 40, hatch: 45, taxi: 60, sedan: 75, van: 80, pickup: 90, suv: 110 }; // swapping your car at a garage
+export const PRICES = { bike: 40, hatch: 45, taxi: 60, sedan: 75, van: 80, pickup: 90, suv: 110, kestrel: 1250, vortex: 4800 };
 export const FUEL = {
   price: 3,    // dollars a gallon, at every station
-  tank: { hatch: 8, taxi: 10, sedan: 10, van: 14, pickup: 14, suv: 13, bike: 4 }, // gallons
-  range: { hatch: 10, taxi: 9.5, sedan: 9, van: 7, pickup: 7.5, suv: 8, bike: 12 },  // km on a full tank, driven gently
+  tank: { hatch: 8, taxi: 10, sedan: 10, van: 14, pickup: 14, suv: 13, bike: 4, kestrel: 12, vortex: 14 }, // gallons
+  range: { hatch: 10, taxi: 9.5, sedan: 9, van: 7, pickup: 7.5, suv: 8, bike: 12, kestrel: 9, vortex: 8 },  // km on a full tank, driven gently
   hard: 1.35,  // foot on the pedal burns more
   coast: .5,   // rolling without it burns less
   idle: .02,   // gallons a minute with the engine running and the car still

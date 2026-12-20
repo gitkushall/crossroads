@@ -56,7 +56,7 @@ export function roll(c, D, want, dt, live) {
     // sideways: at speed the tyres slip a little and the forces above decide; when crawling they simply hold
     const speedy = clamp((fast - 1.5) / 2.5, 0, 1);
     const s1 = s + (yF + yR) * h, w1 = w + (yF - yR) * a / I * h;
-    const w0 = clamp(u * Math.tan(steer) / base, -3, 3), hold = A * h, s2 = s + clamp(w0 * a - s, -hold, hold), w2 = w + clamp(w0 - w, -hold * a / I, hold * a / I);
+    const w0 = clamp(u * Math.tan(steer) / base, -3, 3), hold = Math.sqrt(Math.max(.04 * A * A, A * A - (xF + xR) ** 2)) * h, /* what braking leaves over */ s2 = s + clamp(w0 * a - s, -hold, hold), w2 = w + clamp(w0 - w, -hold * a / I, hold * a / I);
     s = s2 + (s1 - s2) * speedy; w = w2 + (w1 - w2) * speedy;
     if (!hand && fast > 4) { // stability control, as every modern car has: calms a spin, leaves the handbrake alone
       const most = A / fast, aim = clamp(u * Math.tan(steer) / base, -most, most); if (Math.abs(w) > Math.abs(aim) || w * aim < 0) w += (aim - w) * Math.min(1, D.calm * h);

@@ -65,6 +65,7 @@ export function drawNav(w, night) { // heading-up map of the island with this ca
   navT.needsUpdate = true;
 }
 function boxUV(geo, k) { const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) { const a = Math.abs(N.getX(i)), b = Math.abs(N.getY(i)), c = Math.abs(N.getZ(i)); if (b >= a && b >= c) U.setXY(i, P.getX(i) * k, P.getZ(i) * k); else if (a >= c) U.setXY(i, P.getZ(i) * k, P.getY(i) * k); else U.setXY(i, P.getX(i) * k, P.getY(i) * k); } return geo; }
+function flip(g) { const I = g.index, N = g.attributes.normal; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i); I.setX(i, I.getX(i + 1)); I.setX(i + 1, a); } for (let i = 0; i < N.count; i++) N.setZ(i, -N.getZ(i)); return g; } // the same flat shape, facing the other way
 const HAND_GEO = new T.SphereGeometry(1, 12, 8).toNonIndexed();
 const PALETTES = [ // dash, lower trim, seats, seat insert, carpet, strip
   { dash: 0x2a2c30, low: 0x8d8577, seat: 0x9c8f7c, ins: 0xaea18d, carpet: 0x4d483f, strip: 0x7b5533, metal: false },
@@ -76,7 +77,7 @@ function limb(b, p, q, r1, r2, color) { // rounded, tapered segment between two 
   b.add(new T.CylinderGeometry(r2, r1, l, 22, 1, true).toNonIndexed(), new T.Matrix4().compose(A.clone().lerp(B, .5), new T.Quaternion().setFromUnitVectors(UP, d.normalize()), new T.Vector3(1, 1, 1)), color);
   b.put(ballG, ...p, 0, r1, r1, r1, color); b.put(ballG, ...q, 0, r2, r2, r2, color);
 }
-const OWN = { hatch: 1, sedan: 2, suv: 2, taxi: 1, pickup: 0, van: 0 }; // your own car has one interior per model: what the garage shows is what you drive
+const OWN = { hatch: 1, sedan: 2, suv: 2, taxi: 1, pickup: 0, van: 0, kestrel: 2, vortex: 1 }; // your own car has one interior per model: what the garage shows is what you drive
 export const interiorOf = c => interior(c.type, c.cockpit && OWN[c.type] != null ? OWN[c.type] : c.id % 3);
 export function interiorCopy(type) { // the same cabin for the garage: shares the shapes, empty, with the wheels straight
   const inner = interior(type, OWN[type]), grp = inner.grp.clone(), from = [], to = []; inner.grp.traverse(o => from.push(o)); grp.traverse(o => to.push(o));
@@ -148,10 +149,16 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
     gloss.put(new T.CylinderGeometry(1, 1, 1, 26).toNonIndexed(), ax + .34, floor + .21, zi, 0, .075, .014, .075, 0x24262a, PI / 2); metal.put(new T.TorusGeometry(.076, .004, 6, 28).toNonIndexed(), ax + .34, floor + .21, s * (hw - .07), 0, 1, 1, 1, 0x8b9196);
     soft.box(dm, top - .045, s * (hw + .004), dl, .09, .06, C.dash); // seals the panel to the outer skin
     // pillars and roof rails
-    const bar = (p, q, w, d) => { const A = new T.Vector3(...p), v = new T.Vector3(...q).sub(A), l = v.length(), ux = v.clone().normalize(), uz = new T.Vector3(0, 0, 1), ax2 = ux.clone().cross(uz).normalize(); uz.copy(ax2).cross(ux).normalize(); cloth.add(UBOX, new T.Matrix4().makeBasis(ax2.multiplyScalar(w), v.clone(), uz.multiplyScalar(d)).setPosition(A.addScaledVector(v, .5)), LINER); };
+    const bar = (p, q, w, d, tint = LINER) => { const A = new T.Vector3(...p), v = new T.Vector3(...q).sub(A), l = v.length(), ux = v.clone().normalize(), uz = new T.Vector3(0, 0, 1), ax2 = ux.clone().cross(uz).normalize(); uz.copy(ax2).cross(ux).normalize(); cloth.add(UBOX, new T.Matrix4().makeBasis(ax2.multiplyScalar(w), v.clone(), uz.multiplyScalar(d)).setPosition(A.addScaledVector(v, .5)), tint); };
     const hz = s * (hw - .012), tz = s * (tw - .012);
     bar([xf, top - .03, hz], [xf - tf, roof + .01, tz], .05, .035);
-    if (!big) { const B = ex - .36; bar([B, top - .03, hz], [B - .04, roof + .01, tz], .09, .04); bar([back, top - .03, hz], [back + c.tr, roof + .01, tz], .1, .04); if (c.cl > 3) bar([B - .95, top - .03, hz], [B - .98, roof + .01, tz], .07, .04); }
+    if (!big) { const B = c.co - (type === 'pickup' ? .25 : .1); bar([B, top - .03, hz], [B - .04, roof + .01, tz], .066, .04, DARK); // right behind the black pillars outside
+      bar([back, top - .03, hz], [back + c.tr, roof + .01, tz], .1, .04); if (c.cl > 3) bar([B - 1, top - .03, hz], [B - 1.04, roof + .01, tz], .066, .04, DARK);
+      for (const wx of c.wx) { // a dark lining where the door panel would show through the wheel arch
+        const e = c.R + .1, a0 = Math.max(x0, wx - e), a1 = Math.min(xf, wx + e); if (a1 - a0 < .02) continue;
+        const lining = new T.Shape(); for (let i = 0; i <= 24; i++) { const q = i / 24 * 2 * PI, px = clamp(wx + e * Math.cos(q), a0, a1), py = Math.max(.25, c.R + e * Math.sin(q)); i ? lining.lineTo(px, py) : lining.moveTo(px, py); }
+        const flat = new T.ShapeGeometry(lining); put(soft, (s < 0 ? flip(flat) : flat).toNonIndexed(), 0, 0, s * (hw + .003), 0x08090a);
+      } }
     else bar([ex - .5, top - .03, hz], [ex - .5, roof, tz], .1, .05);
     const r0 = big ? back : back + c.tr, r1 = xf - tf; cloth.box((r0 + r1) / 2, roof - .012, s * (tw - .025), r1 - r0, .04, .05, LINER);
     limb(soft, [ex - .04, roof - .045, s * (tw - .07)], [ex + .14, roof - .045, s * (tw - .07)], .009, .009, 0x8f8c84); // grab handle

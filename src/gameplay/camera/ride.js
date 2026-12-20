@@ -26,7 +26,7 @@ export function leaveRide() {
   Object.assign(goal, { tx: clamp(w.cx != null ? w.cx : w.x, -130, 130), tz: clamp(w.cz != null ? w.cz : w.z, -130, 130), dist: 45, phi: .95 }); Object.assign(cam, goal);
 }
 function toggleInside() { if (!state.ride) return; state.ride.inside = !state.ride.inside; state.ride.yaw = state.ride.pitch = 0; rideLabel(); }
-const TYPE_NAME = { sedan: 'a saloon', hatch: 'a hatchback', suv: 'an SUV', pickup: 'a pickup', van: 'a van', taxi: 'a taxi', bus: 'a bus', truck: 'a truck' };
+const TYPE_NAME = { kestrel: 'a Kestrel', vortex: 'a Vortex', sedan: 'a saloon', hatch: 'a hatchback', suv: 'an SUV', pickup: 'a pickup', van: 'a van', taxi: 'a taxi', bus: 'a bus', truck: 'a truck' };
 export function rideLabel() {
   if (state.player) return;
   const w = state.ride.who; let what;

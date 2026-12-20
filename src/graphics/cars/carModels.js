@@ -1,4 +1,6 @@
 import { commercialTrim } from './trim.js';
+import { sportSaloon } from './sport.js';
+import { finishOf, finishes } from '../../shared/finishes.js';
 import { VT } from '../../shared/vehicles.js';
 import * as T from 'three';
 import { PI } from '../../shared/layout.js';
@@ -53,9 +55,25 @@ export function bodyShell(c, distant=false) { // side profile with real wheel ar
   s.lineTo(-hl + b, yb + .14); s.closePath();
   const g = new T.ExtrudeGeometry(s, { depth: c.W - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: distant?1:3, curveSegments: distant?2:10 });
   g.translate(0, 0, -c.W / 2 + b);
-  const P = g.attributes.position;
-  for (let i = 0; i < P.count; i++) P.setZ(i, P.getZ(i) * (1 - .1 * Math.pow(Math.min(1, Math.abs(P.getX(i)) / hl), 4)));
-  return smooth(g);
+  // Taper the normals with the panel. Recomputing them from the long triangles
+  // across the doors produces a diagonal crease in the clear coat.
+  const {position:P,normal:N}=smooth(g).attributes;
+  const normal=new T.Vector3();
+  for (let i=0;i<P.count;i++) {
+    const u=P.getX(i)/hl, z=P.getZ(i), scale=1-.1*u**4;
+    P.setZ(i,z*scale);
+    if(Math.abs(z)>c.W/2-.001) {
+      // The broad face must interpolate uniformly even at the arch bevels.
+      normal.set(.075*u,.17*(P.getY(i)-belt+.26),Math.sign(z));
+    } else {
+      normal.fromBufferAttribute(N,i);
+      normal.z/=scale;
+      normal.x+=.4*u**3*z*normal.z/hl;
+    }
+    normal.normalize();
+    N.setXYZ(i,normal.x,normal.y,normal.z);
+  }
+  return g;
 }
 function rod(b, p, q, th, color) { // square bar between two points
   const d = new T.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), l = d.length();
@@ -67,7 +85,15 @@ const makeWheel = fine => {
   const b = new GB(), cyl = (r, h, z, c, n = 18) => b.put(new T.CylinderGeometry(r, r, h, fine ? n : 12).toNonIndexed(), 0, 0, z, 0, 1, 1, 1, c, PI / 2);
   cyl(1, .62, 0, 0x17181a); cyl(.7, .02, .315, 0x0b0c0d);
   const rim = 0xa9adb1; b.put(new T.TorusGeometry(.67, .05, fine ? 4 : 3, fine ? 18 : 10).toNonIndexed(), 0, 0, .32, 0, 1, 1, 1, rim);
-  for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; b.put(UBOX, Math.cos(a) * .36, Math.sin(a) * .36, .325, 0, .6, .15, .05, rim, 0, a); }
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * PI * 2;
+    if (fine) {
+      for (const side of [-1,1]) {
+        const t=a+side*.15;
+        b.put(UBOX,Math.cos(t)*.4,Math.sin(t)*.4,.325,0,.56,.066,.05,rim,0,a+side*.25);
+      }
+    } else b.put(UBOX, Math.cos(a) * .36, Math.sin(a) * .36, .325, 0, .6, .15, .05, rim, 0, a);
+  }
   if (fine) cyl(.16, .07, .325, 0xc4c8cb, 10);
   return b.build();
 };
@@ -105,7 +131,9 @@ function makeCarGeo(t) {
       for (const x of mid) rod(det, [x, top - .02, sz * (hw + .004)], [x - .04, yt, sz * (tw + .004)], .07, 0x0c0d0f);
       // mirrors, door seams, handles
       body.add(pillow(.11, .145, .23, .04), TR(xf - c.tf * .42, top + .1025, sz * (W / 2 + .1))); body.box(xf - c.tf * .42, top + .035, sz * (W / 2 - .03), .05, .035, .14, 0xffffff);
-      for (const x of [xf - .25, mid[0], Math.max(xr + .55, -L / 2 + 1.45)]) det.box(x, (top + cl) / 2 + .06, sz * (W / 2 - .001), .012, c.hb * .62, .006, 0x0c0d0f);
+      const seams=[xf-.25,mid[0]];
+      if(t!=='pickup') seams.push(Math.max(xr+.55,-L/2+1.45));
+      for (const x of seams) det.box(x, (top + cl) / 2 + .06, sz * (W / 2 - .001), .012, c.hb * .62, .006, 0x0c0d0f);
       for (const x of [mid[0] + .2, ...(t === 'pickup' ? [] : [mid[0] - .85])]) det.box(x, top - .17, sz * (W / 2 + .008), .17, .03, .025, 0x9a9ea2);
     }
     // grille, lower intakes, bumpers, number plates
@@ -142,10 +170,34 @@ function makeCarGeo(t) {
   if(glass) det.add(glass,new T.Matrix4(),GLASS);
   return { glass, bare, head: head.build(), body: body.build(), detail: glass ? det.build() : bare, tail: tail.build(), il: il.build(), ir: ir.build() };
 }
-export const CARGEO = {}; for (const t in VT) if(t!=='bike') CARGEO[t] = makeCarGeo(t);
+export const CARGEO = {
+  get kestrel(){ return sportSaloon('kestrel'); },
+  get vortex(){ return sportSaloon('vortex'); }
+};
+for (const t in VT) if(t!=='bike' && !(t in CARGEO)) CARGEO[t] = makeCarGeo(t);
 const paintCache = new Map();
+// Local coordinates carry the stripes across panels. Material clones for
+// damage and the cockpit keep the same shader without extra draw calls.
+class StripedPaint extends T.MeshPhysicalMaterial {
+  onBeforeCompile(shader) {
+    shader.vertexShader='varying float lateral;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\nlateral=position.z;');
+    shader.fragmentShader='varying float lateral;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>',`#include <color_fragment>
+        float dist=abs(abs(lateral)-.088);
+        float aa=max(.001,fwidth(lateral)*.55);
+        float mask=1.-smoothstep(.058-aa,.058+aa,dist);
+        vec3 stripe=diffuseColor.g>.3?vec3(.009,.012,.02):vec3(.91,.92,.94);
+        diffuseColor.rgb=mix(diffuseColor.rgb,stripe,mask);`);
+  }
+}
 export function paintMat(h) {
-  if (!paintCache.has(h)) paintCache.set(h, new T.MeshPhysicalMaterial({ color: col(h), metalness: .48, roughness: .32, clearcoat: .86, clearcoatRoughness: .14 }));
+  if (!paintCache.has(h)) {
+    const finish=finishOf(h), Material=finish===finishes[2]?StripedPaint:T.MeshPhysicalMaterial;
+    paintCache.set(h,new Material({color:col(h),metalness:.48,...(finish===finishes[1]
+      ? {roughness:.63,clearcoat:.14,clearcoatRoughness:.5}
+      : {roughness:.32,clearcoat:.86,clearcoatRoughness:.14})}));
+  }
   return paintCache.get(h);
 }
 export const TAIL_OFF = new T.MeshStandardMaterial({ color: col(0x5a0b0b), roughness: .3 });

@@ -18,7 +18,6 @@ function build() {
     b.box(-2.072,1.027,side*.87,.267,.099,.024,black);
     b.box(0,.218,.891*side,2,.094,.075,black);
     b.box(2.02,.211,side*.62,.57,.166,.31,black);
-    b.box(-2.338,.65,side*.59,.01,.246,.396,black);
     b.put(pipe,-2.302,.235,side*.47,0,.059,.185,.059,0x9a9ea2,0,Math.PI/2);
     b.put(pipe,-2.311,.235,side*.47,0,.046,.185,.046,black,0,Math.PI/2);
   }
@@ -30,7 +29,7 @@ function build() {
   });
   labels=new T.MeshBasicMaterial({map,vertexColors:true,toneMapped:false});
   const p=new GB();
-  for(const [x,y,w,colour] of [[-2.36,.58,.245,0xffbb2a],[2.36,.44,-.245,0xfff9ee]]) {
+  for(const [x,y,w,colour] of [[-2.36,.54,.245,0xffbb2a],[2.38,.32,-.245,0xfff9ee]]) {
     p.quad([x,y+.063,-w],[x,y-.063,-w],[x,y-.063,w],[x,y+.063,w],[[0,1],[0,0],[1,0],[1,1]],colour);
   }
   plates=p.build();

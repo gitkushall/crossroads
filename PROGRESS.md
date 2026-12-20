@@ -113,3 +113,13 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [ ] Phase 4: money: jobs, missions, progression, bank, shops, fuel, car parts, property
 - [ ] Phase 5: police, traffic laws, ambulances, buses and other public transport
 - [ ] Phase 6: menus, settings, save slots, phone and controller support
+
+## Polish: traffic, people, steering, saves, interiors (19 Dec)
+- [x] Drivers go round a car that stands in their lane, reversing first if they are too close; nobody waits behind it for ever
+- [x] Left turns and amber lights: emergency stops fell from 5-7 to 0-2 in five minutes
+- [x] People jump aside when a car comes at them
+- [x] Calmer steering at speed; quick hands still work with the handbrake
+- [x] Touch: the stick and the buttons let go when a finger slips off the screen; gentler steering; the city waits while the phone is upright
+- [x] Saves: a spare copy of every slot, used if the first one is damaged; also saved when the page is hidden
+- [x] Real interiors in the garage: seats, dashboard, wheel, floor and door panels instead of a black lid
+- [x] `tests/detour.mjs`

@@ -11,7 +11,7 @@ const step = (c, secs, keys, each) => { T.hold(keys); for (let i = 0; i < secs *
 // grip is shared between braking and turning, for every car, dry and wet
 for (const wet of [1, .8]) for (const type in CARS) {
   state.grip = wet; const c = freeCar(type, 0, 0, 0, 0); let most = 0, spin = 0; const limit = grip(type) * wet;
-  for (const keys of [['right'], ['right', 'down'], ['left', 'up'], ['down']]) for (const v of [8, 14, 22, 30]) { put(c, { vx: v, v }); step(c, 1.2, keys, (t, a) => { most = Math.max(most, a); if (Math.hypot(c.vx, c.vz) > 5) spin = Math.max(spin, Math.abs(drift(c))); }); }
+  for (const keys of [['right'], ['right', 'down'], ['left', 'up'], ['down']]) for (const v of [8, 14, 22, 30]) { put(c, { vx: v, v }); step(c, 1.2, keys, (t, a) => { if (Math.hypot(c.vx, c.vz) > .5) most = Math.max(most, a); /* below that it is parking, which snaps the last 0.1 m/s */ if (Math.hypot(c.vx, c.vz) > 5) spin = Math.max(spin, Math.abs(drift(c))); }); }
   check(`${type} ${wet < 1 ? 'wet' : 'dry'}: never more grip than the tyres have`, most < limit * 1.04 + .9, /* plus air and rolling drag */ `${most.toFixed(1)} of ${limit.toFixed(1)} m/s²`); check('     and stays in hand without the handbrake', spin < .5, `drifts ${(spin * 57.3).toFixed(0)}° at most`); cars.splice(cars.indexOf(c), 1);
 }
 state.grip = 1;

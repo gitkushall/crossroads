@@ -13,7 +13,7 @@ import { news } from '../ui/notices.js';
 import { fade } from '../ui/fade.js';
 import { door, till } from '../sound/effects.js';
 
-const NAMES = { bike: 'Motorbike', hatch: 'Hatchback', sedan: 'Saloon', suv: 'SUV', pickup: 'Pickup', van: 'Van', taxi: 'Taxi' };
+const NAMES = { kestrel: 'Kestrel', vortex: 'Vortex', bike: 'Motorbike', hatch: 'Hatchback', sedan: 'Saloon', suv: 'SUV', pickup: 'Pickup', van: 'Van', taxi: 'Taxi' };
 export const nearestGarage = (x, z) => GARAGES.reduce((b, g) => !b || Math.hypot(g.x - x, g.z - z) < Math.hypot(b.x - x, b.z - z) ? g : b, null);
 export const garageAt = (x, z, r = 3.6) => GARAGES.find(g => Math.abs(g.x - x) < r && Math.abs(g.z - z) < r) || null;
 export const wantsGarage = P => P && (P.car.hurt || 0) > .3 && !garageAt(P.car.cx, P.car.cz) ? nearestGarage(P.car.cx, P.car.cz) : null;
