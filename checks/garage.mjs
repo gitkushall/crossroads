@@ -17,7 +17,14 @@ for(const phone of [false,true]) {
     await click('#slotList .go');
     await p.waitForTimeout(750);
     if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+(phone?'touch-lobby':'lobby')+'.jpg',quality:95});
-    await click('#browse button:last-child');
+    const preview=t=>click('#catalogue [data-model="'+t+'"]');
+    const back=()=>click('#garage-menu .home-back');
+    assert.equal(await p.textContent('#vehicle-name'),'Motorbike');
+    assert.equal(await p.locator('#catalogue img').count(),9);
+    assert(await p.locator('#catalogue img').evaluateAll(list=>list.every(img=>img.naturalWidth)));
+    assert.equal(await p.locator('#catalogue small:visible').count(),8);
+    await click('#browse > button:last-child');
+    await click('#browse > button:last-child');
     assert.equal(await p.textContent('#vehicle-name'),'Saloon');
     await click('#orbit');
     await p.waitForTimeout(300);
@@ -32,18 +39,20 @@ for(const phone of [false,true]) {
     await click('#orbit');
     const moving=await frame();
     await p.waitForFunction(n=>__sim.renderer.info.render.frame>n+2,moving);
-    await click('#customise');
-    for(const n of [8,9]) {
-      await select(n);
-      assert(await p.isDisabled('#play'));
-      await p.waitForTimeout(220);
-      if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+(phone?'touch':'desk')+n+'.jpg',quality:94});
+    for(const t of ['kestrel','vortex','suv']) {
+      await preview(t);
+      assert(await p.isHidden('#play'));
+      assert(await p.isDisabled('#keep-car'));
     }
-    await select(3);
-    assert(await p.isDisabled('#play'));
     assert.equal(await saved(),null);
-    await select(1);
+    await click('#customise');
+    assert.deepEqual(await p.locator('#pickCar button:visible strong').allTextContents(),['Motorbike']);
+    await back();
+    await preview('hatch');
     await click('#keep-car');
+    assert.equal(await p.locator('#catalogue small:visible').count(),7);
+    await click('#customise');
+    assert.deepEqual(await p.locator('#pickCar button:visible strong').allTextContents(),['Hatchback','Motorbike']);
     const left=phone?40:15;
     assert.equal((await saved()).money,left);
     assert((await saved()).cars.bike);
@@ -52,7 +61,8 @@ for(const phone of [false,true]) {
     await click('#keep-car');
     assert.equal((await saved()).money,left-15);
     assert.equal((await saved()).cars.hatch.paint,finishes[0].paints[1]);
-    await click('#garage-menu .home-back');
+    await back();
+    await back();
     await p.evaluate(()=>{
       const s=JSON.parse(localStorage.getItem('crossroads-save-1'));
       s.money=200;
@@ -60,17 +70,19 @@ for(const phone of [false,true]) {
       localStorage.setItem('crossroads-save-1',JSON.stringify(s));
     });
     await click('#slotList .go');
+    await preview('sedan');
+    await click('#keep-car');
     await click('#customise');
-    await select(2);
     await click('#finishes button:last-child');
     await p.waitForTimeout(400);
     if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+(phone?'phone':'desktop')+'.jpg',quality:95});
+    await click('#keep-car');
     assert(await p.locator('#play').evaluate(b=>b.getBoundingClientRect().bottom<=innerHeight));
     await click('#play');
     await p.waitForFunction(()=>__game.state.player?.car?.type==='sedan');
     await p.waitForTimeout(500);
     const s=await saved();
-    assert.equal(s.money,105);
+    assert.equal(s.money,90);
     assert.equal(s.cars.hatch.fuel,3);
     assert.equal(s.cars.sedan.paint,finishes[2].paints[0]);
     assert(await p.evaluate(()=>!!__game.state.player.car.m.kit));
@@ -85,7 +97,7 @@ for(const phone of [false,true]) {
       await p.evaluate(()=>__game.game.buy(__game.state.player.menu.findIndex(([name])=>name.startsWith('Your Hatchback'))));
       const after=await saved();
       assert.equal(after.type,'hatch');
-      assert.equal(after.money,105);
+      assert.equal(after.money,90);
       assert.equal(after.cars.hatch.hurt,.25);
       assert.equal(after.cars.sedan.paint,s.cars.sedan.paint);
     }
@@ -94,17 +106,19 @@ for(const phone of [false,true]) {
     const reopen=async()=>{
       await p.reload();
       await p.waitForSelector('#load',{state:'detached'});
-      for(const sel of ['#enter-city','#roam','#slotList .go','#customise']) await click(sel);
+      for(const sel of ['#enter-city','#roam','#slotList .go']) await click(sel);
     };
     await reopen();
-    await select(8);
+    await preview('kestrel');
     await click('#keep-car');
     assert.equal((await saved()).money,4850);
-    await select(9);
+    await preview('vortex');
+    await click('#keep-car');
     await click('#play');
     await p.waitForFunction(()=>__game.state.player?.car?.type==='vortex');
     assert.equal((await saved()).money,50);
     await reopen();
+    await click('#customise');
     await select(8);
     await click('#play');
     await p.waitForFunction(()=>__game.state.player?.car?.type==='kestrel');

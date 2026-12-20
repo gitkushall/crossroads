@@ -38,22 +38,54 @@ export function installGarage(panel) {
   orbit.onclick=()=>auto(orbit.getAttribute('aria-pressed')!=='true');
   function lobby(on) {
     panel.classList.toggle('lobby',on);
-    customise.textContent=on?'My garage':'View lobby';
+    customise.textContent='My garage';
+    panel.querySelector('.home-back').textContent=on?'← Saves':'← Lobby';
     get('start').scrollTop=0;
   }
-  customise.onclick=()=>lobby(!panel.classList.contains('lobby'));
+  customise.onclick=()=>{
+    lobby(false);
+    const owned=profile.cars[type]?type:profile.type || 'bike';
+    const card=cards[keys.indexOf(owned)];
+    card.click();
+    card.focus({preventScroll:true});
+  };
+  panel.querySelector('.home-back').addEventListener('click',e=>{
+    if(panel.matches('.lobby,.race-config,.challenge-config')) return;
+    e.stopImmediatePropagation();
+    lobby(true);
+    select();
+    customise.focus({preventScroll:true});
+  },true);
   // The slot picker owns the original buttons and their launch selection.
   // Take the type from its live preview instead of relying on catalogue order.
   const cards=[...grid.children], names=cards.map(b=>b.textContent.split(' $')[0]);
   const keys=cards.map(b=>b.dataset.model);
   const carousel=document.createElement('div');
   carousel.id='browse';
-  carousel.innerHTML='<button aria-label="Previous vehicle">‹</button><button aria-label="Next vehicle">›</button>';
-  bay.append(carousel);
-  [...carousel.children].forEach((b,i)=>b.onclick=()=>{
-    const n=keys.indexOf(type);
-    cards[(n+(i?1:-1)+keys.length)%keys.length].click();
+  carousel.innerHTML='<button aria-label="Previous vehicle">‹</button><div id="catalogue" role="group" aria-label="Browse vehicles"></div><button aria-label="Next vehicle">›</button>';
+  panel.append(carousel);
+  const rail=get('catalogue');
+  const order=['bike',...keys.filter(t=>t!=='bike')];
+  const lock='<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M5 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="2" y="9" width="16" height="12" rx="3" fill="currentColor"/><path d="M10 13v4" stroke="#111b2e" stroke-width="2.5"/></svg>';
+  const tiles=order.map(t=>{
+    const b=document.createElement('button'), i=keys.indexOf(t);
+    b.dataset.model=t;
+    b.innerHTML='<img alt="" draggable="false" src="/vehicles/'+t+'.webp"><strong>'+names[i]+'</strong><small>'+lock+'<span>$'+PRICES[t]+'</span></small>';
+    b.onclick=()=>cards[i].click();
+    rail.append(b);
+    return b;
   });
+  const arrows=carousel.querySelectorAll(':scope > button');
+  arrows.forEach((b,i)=>b.onclick=()=>{
+    const n=order.indexOf(type);
+    tiles[(n+(i?1:-1)+order.length)%order.length].click();
+  });
+  function centreTile(){
+    if(!panel.classList.contains('lobby')) return;
+    const tile=tiles[order.indexOf(type)];
+    rail.scrollLeft=tile.offsetLeft+(tile.offsetWidth-rail.clientWidth)/2;
+  }
+  window.addEventListener('resize',centreTile);
   grid.insertAdjacentHTML('beforebegin','<div class="garage-row"><b id="collection"></b><span id="credit-note"></span></div>');
   palette.insertAdjacentHTML('beforebegin','<div id="finishes" role="group" aria-label="Paint finish"></div>');
   play.insertAdjacentHTML('beforebegin',`<div class="garage-row" id="receipt" aria-live="polite"></div>
@@ -72,7 +104,7 @@ export function installGarage(panel) {
     snapshot=JSON.stringify(saved);
     profile=saved || {money:START_MONEY,bag:[],lesson:0,cars:{bike:{paint:BIKE_PAINT,hurt:0}}};
     credit=pendingCash(slot);
-    select();
+    cards[keys.indexOf(profile.type || 'bike')].click();
   }
   function select() {
     type=bay.dataset.type;
@@ -111,20 +143,29 @@ export function installGarage(panel) {
     const name=names[keys.indexOf(type)];
     bay.dataset.paint=paint;
     get('vehicle-name').textContent=name;
-    get('vehicle-state').textContent=car?'In your garage':'Showroom';
+    get('vehicle-state').innerHTML=car?'Owned':lock+' Locked · $'+PRICES[type];
     get('funds').textContent='$'+balance;
-    get('collection').textContent=Object.keys(profile.cars).length+' / '+keys.length+' owned';
+    const count=Object.keys(profile.cars).length;
+    get('collection').textContent=count+' vehicle'+(count===1?'':'s')+' owned';
     get('credit-note').textContent=credit?'Includes $'+credit+' winnings':'Save '+slot;
     cards.forEach((b,i)=>{
       const t=keys[i], owned=!!profile.cars[t];
-      b.classList.toggle('for-sale',!owned);
-      b.title=names[i]+(owned?' · Owned':' · $'+PRICES[t]);
+      b.hidden=!owned;
+      b.title=names[i];
       b.setAttribute('aria-label',b.title);
       b.setAttribute('aria-pressed',String(t===type));
-      b.innerHTML=icons[t]+'<strong>'+names[i]+'</strong><small>'+(owned?'✓':'$'+PRICES[t])+'</small>';
+      b.innerHTML=owned?icons[t]+'<strong>'+names[i]+'</strong>':'';
     });
+    tiles.forEach((b,i)=>{
+      const t=order[i], owned=!!profile.cars[t];
+      b.querySelector('small').hidden=owned;
+      b.setAttribute('aria-label',names[keys.indexOf(t)]+(owned?', owned':', locked, $'+PRICES[t]));
+      b.setAttribute('aria-pressed',String(t===type));
+    });
+    requestAnimationFrame(centreTile);
     const speed=Math.round(CARS[type].topSpeed*DRIVE.topSpeed*3.6);
-    spec.textContent=speed+' km/h  ·  '+Math.round(100*share({type,fuel:car?.fuel}))+'% fuel  ·  '+Math.round(100*(1-(car?.hurt||0)))+'% condition';
+    spec.textContent=car?speed+' km/h  ·  '+Math.round(100*share({type,fuel:car.fuel}))+'% fuel  ·  '+Math.round(100*(1-(car.hurt||0)))+'% condition':
+      short?'Earn $'+(total-balance)+' more from jobs or challenges':speed+' km/h  ·  $'+(balance-total)+' left after purchase';
     get('finishes').hidden=palette.hidden=type==='taxi';
     tabs.forEach((b,i)=>{
       const f=finishes[i];
@@ -137,7 +178,6 @@ export function installGarage(panel) {
       b.setAttribute('aria-pressed',String(paint===finish.paints[i]));
       b.title=colours[i];
     });
-    const action=car?'Apply':'Buy';
     receipt.textContent=short?'Need $'+(total-balance)+' more':total?'Balance after purchase  $'+(balance-total):'Ready for Free Roam';
     if(car?.hurt) {
       const fix=document.createElement('button');
@@ -150,10 +190,12 @@ export function installGarage(panel) {
       reset.onclick=select;
       receipt.append(reset);
     }
-    keep.hidden=!total || short;
-    keep.textContent=action+' $'+total;
-    play.disabled=short;
-    play.querySelector('b').textContent=short?'$'+total+' required':total?action+' & enter · $'+total:'Enter the city';
+    keep.hidden=!total;
+    keep.disabled=short;
+    keep.textContent=short?'Need $'+(total-balance)+' more':(car?'Apply':'Buy')+' · $'+total;
+    play.hidden=!!total;
+    play.disabled=!!total;
+    play.querySelector('b').textContent='Enter the city';
     help.textContent=message || (short?'Earn cash from jobs or challenges.':type==='sedan' && finish===finishes[2]?
       'GT includes the rear wing and front splitter.':'Stop at a garage in the city to switch vehicles.');
   }
@@ -161,7 +203,7 @@ export function installGarage(panel) {
     const total=quote();
     if(slot!==activeSlot() || JSON.stringify(load(slot))!==snapshot || pendingCash(slot)!==credit) {
       read();
-      help.textContent='Save changed. Check your selection again.';
+      spec.textContent=help.textContent='Save changed. Check your selection again.';
       return false;
     }
     if(!total && snapshot!=='null') return true;
@@ -171,17 +213,22 @@ export function installGarage(panel) {
     if(repair) Object.assign(next.cars[type],{hurt:0,dents:[],pull:0});
     if(!storeGarage(slot,next)) {
       if(!total) return true;
-      help.textContent='Cannot save the purchase. Check browser storage.';
+      spec.textContent=help.textContent='Cannot save the purchase. Check browser storage.';
       return false;
     }
     read();
     render('Saved to your garage · $'+total+' paid');
     return true;
   }
-  keep.onclick=checkout;
+  keep.onclick=()=>{
+    if(checkout()) {
+      spec.textContent=panel.classList.contains('lobby')?'Added to My garage':spec.textContent;
+      play.focus({preventScroll:true});
+    }
+  };
   // Run before the existing play handler so it sees the paid, saved vehicle.
   play.addEventListener('click',e=>{
-    if(!checkout()) e.stopImmediatePropagation();
+    if(!profile?.cars[type] || quote() || !checkout()) e.stopImmediatePropagation();
   },true);
   return ()=>{lobby(true);read();};
 }

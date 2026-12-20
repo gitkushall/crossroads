@@ -1,6 +1,6 @@
 #garage-menu:is(.race-config,.challenge-config) #garage-spec {display:none}
 #browse,#orbit {display:none}
-#customise,#orbit,#browse button,#start .lobby .home-back {
+#customise,#orbit,#browse > button,#start .lobby .home-back {
   background:#101b2cee;border:1px solid #ffffff52;border-radius:9px;color:#fff5df;
   height:var(--unit);padding:0 18px;font:800 16px Overpass,system-ui;cursor:pointer
 }
@@ -11,7 +11,7 @@
 }
 #start:has(#garage-menu.lobby:not([hidden])) .title-stage {padding:0}
 #start #garage-menu.lobby>:is(.garage-row,#pickCar,#finishes,#pickPaint,#garage-help),
-#start .lobby .rotate-car,#start .lobby #keep-car {display:none}
+#start .lobby .rotate-car {display:none}
 #start #garage-menu.lobby:not(.race-config,.challenge-config) #display-bay {position:absolute;inset:0;width:100%;height:100%;margin:0;display:block}
 .lobby #turntable {position:absolute;inset:0}
 .lobby .vehicle-heading {position:absolute;top:var(--top);left:50%;transform:translateX(-50%);pointer-events:none;width:max-content}
@@ -20,25 +20,58 @@
 #start #garage-menu.lobby:not(.race-config,.challenge-config) h2 {position:absolute;top:var(--top);right:calc(var(--edge) + var(--unit) + 10px);font-size:0;z-index:1}
 .lobby #funds {font-size:20px;letter-spacing:0;background:#101b2cee;padding:0 14px;line-height:var(--unit);border-radius:9px}
 #start #garage-menu.lobby .home-back {position:absolute;top:var(--top);left:var(--edge);z-index:2;margin:0}
-.lobby #customise {right:auto;left:var(--edge)}
-.lobby #orbit:not([hidden]) {display:block;position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);width:var(--unit);padding:0}
-.lobby #browse {display:flex;position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);gap:calc(var(--unit) + 18px);pointer-events:none}
-#browse button {width:var(--unit);padding:0;font-size:28px;pointer-events:auto}
-.lobby #purchase {position:absolute;right:var(--edge);bottom:4vh;min-width:21vw;margin:0}
-#start .lobby #purchase #play {min-height:var(--unit);padding:0 18px;gap:17px;white-space:nowrap}
-#garage-menu:not(.lobby) #customise {top:var(--top);right:calc(var(--edge) + var(--unit) + 12px);bottom:auto}
-@media(max-height:575px) and (orientation:landscape) {
-  #garage-menu:not(.lobby) #customise {top:6px;right:16%;font-size:12px;padding:0 8px;height:32px}
+#garage-menu:not(.lobby) #customise,
+#start #garage-menu #purchase button[hidden],
+#start #garage-menu #pickCar button[hidden],#catalogue small[hidden] {display:none}
+#vehicle-state svg,#catalogue svg {width:1em;height:1em;vertical-align:-.08em}
+.lobby #orbit:not([hidden]) {display:block;position:absolute;left:calc(var(--edge) + 120px);top:var(--top);width:var(--unit);padding:0;z-index:2}
+.lobby {--rail:clamp(78px,13vh,120px);--base:max(2vh,env(safe-area-inset-bottom));--action:clamp(165px,15vw,240px)}
+.lobby #customise,.lobby #purchase {
+  position:absolute;bottom:calc(var(--base) + (var(--rail) - var(--unit))/2);
+  width:var(--action);height:var(--unit);margin:0;z-index:2
+}
+.lobby #customise {left:var(--edge);right:auto;padding:0}
+.lobby #purchase {right:var(--edge)}
+#start .lobby #purchase :is(#play,#keep-car) {min-height:var(--unit);padding:0 10px;font-size:clamp(14px,1.2vw,19px);white-space:nowrap}
+.lobby #browse {
+  display:flex;position:absolute;inset:auto calc(var(--edge) + var(--action) + 10px) var(--base);
+  align-items:center;gap:4px;z-index:2;background:#081122dc;border-radius:10px
+}
+#browse > button {width:var(--unit);padding:0;font-size:28px;border:0;background:transparent}
+#browse > button:hover {color:var(--hot)}
+#catalogue {display:flex;flex:1;min-width:0;position:relative;overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x;container-type:inline-size}
+#catalogue button {
+  flex:0 0 calc(100% / 3);height:var(--rail);position:relative;
+  display:grid;grid-template-rows:1fr auto;justify-items:center;padding:10px 0 4px;
+  font:700 13px Overpass,system-ui;color:#ced9e9;cursor:pointer;
+  background:none;border:none;border-bottom:3px solid transparent;outline-offset:-3px
+}
+#catalogue button:hover {background-color:#ffffff12}
+#catalogue button[aria-pressed=true] {
+  color:var(--cream);background:radial-gradient(ellipse at 50% 65%,#ff823b80,transparent 75%);
+  border-color:var(--hot)
+}
+#catalogue img {width:94%;height:100%;min-height:0;object-fit:contain}
+#catalogue small {position:absolute;right:3px;top:2px;display:flex;align-items:center;gap:3px;background:#121e32;color:#ffce91;border-radius:5px;padding:1px 5px;font-size:12px}
+@media(max-width:1000px),(max-height:575px) {
+  .lobby {--action:138px;--rail:72px}
+  #start #garage-menu.lobby .home-back,#start .lobby #customise,#start .lobby #purchase :is(#play,#keep-car) {padding:0 7px;font-size:13px}
+  .lobby #orbit:not([hidden]) {left:calc(var(--edge) + 84px)}
   .lobby .vehicle-heading {gap:0}
   .lobby #vehicle-state {font-size:10px}
   .lobby #garage-spec {font-size:11px}
-}
-@media(max-width:700px) {
-  #start #garage-menu.lobby .home-back,#start .lobby #customise,#start .lobby #purchase #play {padding:0 10px;font-size:13px}
-  .lobby .vehicle-heading {top:calc(var(--top) + 56px)}
-  .lobby #browse,.lobby #orbit:not([hidden]) {bottom:calc(4vh + 57px)}
   .lobby #funds {font-size:15px}
-  #garage-menu:not(.lobby) #customise {top:12px;right:20%;font-size:13px}
+  #catalogue button {font-size:11px}
+  #catalogue small {font-size:10px}
+}
+/* Use odd counts so the centred selection leaves complete tiles on both sides. */
+@container (min-width:375px) {#catalogue button {flex-basis:20%}}
+@container (min-width:615px) {#catalogue button {flex-basis:calc(100% / 7)}}
+@container (min-width:840px) {#catalogue button {flex-basis:calc(100% / 9)}}
+@media(max-width:700px) and (orientation:portrait) {
+  .lobby .vehicle-heading {top:calc(var(--top) + 56px)}
+  .lobby #browse {inset:auto var(--edge) calc(var(--base) + var(--unit) + 10px)}
+  .lobby #purchase,.lobby #customise {bottom:var(--base)}
 }
 #start #garage-menu:not(.lobby,.race-config,.challenge-config) h2 {
   display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font-size:clamp(27px,4vw,48px)
@@ -58,8 +91,6 @@
 #start #garage-menu #pickCar button:hover,#finishes button:hover {border-color:var(--hot)}
 #pickCar svg {width:48px;fill:#101a2a;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round}
 #pickCar [aria-pressed=true] svg {color:var(--hot)}
-#pickCar small {position:absolute;right:6px;top:5px;color:#71e9be;font-size:12px}
-#pickCar .for-sale small {color:#c4cee0}
 #start #garage-menu #pickCar button:is([data-model=kestrel],[data-model=vortex]):not([aria-pressed=true]) {border-color:#ba9057;background:linear-gradient(130deg,#3a3028,#171e2e)}
 #pickCar :is([data-model=kestrel],[data-model=vortex]) svg {color:#ffcf85}
 #finishes button,#keep-car,#receipt button {
@@ -73,7 +104,8 @@
 #receipt button {flex:0 0 auto;padding:0 10px;height:30px}
 #purchase {margin-top:7px;align-items:stretch}
 #start #purchase #play {flex:1;width:auto;padding:0 5%;font-size:clamp(15px,1.42vw,22px);gap:6px}
-#keep-car {flex:0 0 30%;color:var(--hot);border-color:currentColor;height:auto;font-size:16px}
+#keep-car {color:#101521;background:var(--hot);height:auto;min-height:44px;font-size:16px;cursor:pointer}
+#keep-car:disabled {background:#344058;color:#d3ddea;cursor:default}
 #garage-help {margin-top:12px;font-size:14px;color:#c5d0e3}
 @media (max-height:690px) and (orientation:landscape) {
   #start:has(#garage-menu:not([hidden],.race-config,.challenge-config)) .title-stage {padding-block:8px}
@@ -83,9 +115,7 @@
   #start #garage-menu:not(.lobby,.race-config,.challenge-config) #display-bay {width:49%;right:1%;top:9%;bottom:6%}
   #start #garage-menu #pickCar {gap:6px;margin:4px 0 8px;grid-template-columns:repeat(3,1fr)}
   #start #garage-menu #pickCar button {min-height:34px;font-size:12px;gap:4px;flex-direction:row}
-  #start #garage-menu #pickCar button small {font-size:11px}
   #pickCar svg {display:none}
-  #pickCar small {position:static;font-size:11px;margin-left:3px}
   #start #garage-menu #pickPaint {margin:9px 0 4px}
   #finishes button {height:33px;font-size:12px;padding:0 2px}
   .garage-row,#receipt button {min-height:24px;font-size:12px}
@@ -97,5 +127,4 @@
   #start #garage-menu:not(.race-config,.challenge-config) #display-bay {height:31dvh;margin-bottom:0}
   #start #garage-menu #pickCar button {min-height:54px;font-size:12px}
   #pickCar svg {width:34px}
-  #pickCar small {font-size:10px}
 }
