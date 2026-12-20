@@ -33,6 +33,12 @@ for(const phone of [false,true]) {
     const moving=await frame();
     await p.waitForFunction(n=>__sim.renderer.info.render.frame>n+2,moving);
     await click('#customise');
+    for(const n of [8,9]) {
+      await select(n);
+      assert(await p.isDisabled('#play'));
+      await p.waitForTimeout(220);
+      if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+(phone?'touch':'desk')+n+'.jpg',quality:94});
+    }
     await select(3);
     assert(await p.isDisabled('#play'));
     assert.equal(await saved(),null);
@@ -83,6 +89,27 @@ for(const phone of [false,true]) {
       assert.equal(after.cars.hatch.hurt,.25);
       assert.equal(after.cars.sedan.paint,s.cars.sedan.paint);
     }
+    // Seed only this isolated test profile. Buy both, reload and switch for free.
+    await p.evaluate(()=>{const P=__game.state.player; P.money=6100; P.save();});
+    const reopen=async()=>{
+      await p.reload();
+      await p.waitForSelector('#load',{state:'detached'});
+      for(const sel of ['#enter-city','#roam','#slotList .go','#customise']) await click(sel);
+    };
+    await reopen();
+    await select(8);
+    await click('#keep-car');
+    assert.equal((await saved()).money,4850);
+    await select(9);
+    await click('#play');
+    await p.waitForFunction(()=>__game.state.player?.car?.type==='vortex');
+    assert.equal((await saved()).money,50);
+    await reopen();
+    await select(8);
+    await click('#play');
+    await p.waitForFunction(()=>__game.state.player?.car?.type==='kestrel');
+    assert.equal((await saved()).money,50);
+    assert((await saved()).cars.vortex);
     assert.deepEqual(errors,[]);
     console.log(phone?'Touch':'Desktop','garage passed');
   } finally { await browser.close(); }

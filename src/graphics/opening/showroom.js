@@ -127,7 +127,7 @@ export function showroom() {
       const shade=contact.clone();
       shade.position.set(x,.014,wheel.position.z);
       group.add(shade);
-      if(type!=='sedan' && type!=='bus') {
+      if(!['sedan','kestrel','vortex','bus'].includes(type)) {
         const well=new T.Mesh(liner,felt);
         well.scale.set(v.R+.055,v.R+.055,.52);
         well.position.set(x,v.R,side*(v.W/2-.326));
@@ -138,7 +138,7 @@ export function showroom() {
     for(const s of [-1,1]){
       const lamp=new T.Sprite(halo);
       lamp.scale.set(.84,.58,1);
-      lamp.position.set(-v.L/2-.065,type==='sedan'?.72:v.hb,s*(v.W/2-.33));
+      lamp.position.set(-v.L/2-.065,type==='sedan'?.72:v.lt,s*(v.W/2-.33));
       rear.add(lamp);
     }
     group.add(rear);

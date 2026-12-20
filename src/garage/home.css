@@ -60,7 +60,8 @@
 #pickCar [aria-pressed=true] svg {color:var(--hot)}
 #pickCar small {position:absolute;right:6px;top:5px;color:#71e9be;font-size:12px}
 #pickCar .for-sale small {color:#c4cee0}
-#start #garage-menu #pickCar button:last-child {flex-direction:row;gap:9px;min-height:40px}
+#start #garage-menu #pickCar button:is([data-model=kestrel],[data-model=vortex]):not([aria-pressed=true]) {border-color:#ba9057;background:linear-gradient(130deg,#3a3028,#171e2e)}
+#pickCar :is([data-model=kestrel],[data-model=vortex]) svg {color:#ffcf85}
 #finishes button,#keep-car,#receipt button {
   font:700 14px Overpass,system-ui;background:#162136;border:1px solid #ffffff38;border-radius:7px;
   color:var(--cream);height:40px;flex:1
@@ -80,9 +81,9 @@
   #start #garage-menu:not(.race-config,.challenge-config) .home-back {margin:0;min-height:28px}
   #start #garage-menu:not(.race-config,.challenge-config) h2 {font-size:24px;margin:0}
   #start #garage-menu:not(.lobby,.race-config,.challenge-config) #display-bay {width:49%;right:1%;top:9%;bottom:6%}
-  #start #garage-menu #pickCar {gap:6px;margin:4px 0 8px;grid-template-columns:repeat(4,1fr)}
-  #start #garage-menu #pickCar button,#start #garage-menu #pickCar button:last-child {min-height:43px;font-size:12px;gap:0}
-  #start #garage-menu #pickCar button:last-child {grid-column:span 2}
+  #start #garage-menu #pickCar {gap:6px;margin:4px 0 8px;grid-template-columns:repeat(3,1fr)}
+  #start #garage-menu #pickCar button {min-height:34px;font-size:12px;gap:4px;flex-direction:row}
+  #start #garage-menu #pickCar button small {font-size:11px}
   #pickCar svg {display:none}
   #pickCar small {position:static;font-size:11px;margin-left:3px}
   #start #garage-menu #pickPaint {margin:9px 0 4px}

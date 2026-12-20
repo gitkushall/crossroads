@@ -12,6 +12,7 @@ const carIcon=(roof,wheel=2.3)=>`<svg viewBox="0 0 48 21" aria-hidden="true">
   <path d="M3 15V9${roof} 43 10Q46 11 46 15H3Z"/>
   <circle cx="11" cy="15" r="${wheel}"/><circle cx="37" cy="15" r="${wheel}"/></svg>`;
 const icons={
+  kestrel:carIcon('L15 4 24 4 32 9'),vortex:carIcon('V6H13L20 4H26L33 9',2.7),
   sedan:carIcon('L10 8 17 3H28L36 9'),hatch:carIcon('L6 3H26L35 9'),
   taxi:carIcon('L10 8 17 4H19V1H25V4H28L36 9'),
   suv:carIcon('V3H29L35 9',3),pickup:carIcon('H19V3H29L34 9',3),
@@ -44,7 +45,7 @@ export function installGarage(panel) {
   // The slot picker owns the original buttons and their launch selection.
   // Take the type from its live preview instead of relying on catalogue order.
   const cards=[...grid.children], names=cards.map(b=>b.textContent.split(' $')[0]);
-  const keys=names.map(name=>({Hatchback:'hatch',Saloon:'sedan',Motorbike:'bike'}[name]||name.toLowerCase()));
+  const keys=cards.map(b=>b.dataset.model);
   const carousel=document.createElement('div');
   carousel.id='browse';
   carousel.innerHTML='<button aria-label="Previous vehicle">‹</button><button aria-label="Next vehicle">›</button>';
@@ -75,7 +76,8 @@ export function installGarage(panel) {
   }
   function select() {
     type=bay.dataset.type;
-    paint=profile.cars[type]?.paint ?? (type==='taxi'?0xf2c200:finishes[0].paints[0]);
+    const colour=type==='kestrel'?1:type==='vortex'?3:0;
+    paint=profile.cars[type]?.paint ?? (type==='taxi'?0xf2c200:finishes[0].paints[colour]);
     finish=finishOf(paint);
     repair=false;
     render();

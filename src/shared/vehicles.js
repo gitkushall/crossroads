@@ -2,6 +2,9 @@
 // the rest only shapes the model. w = how common it is in traffic.
 export const VT = { // hf = nose height, R = wheel radius
   sedan: { L: 4.65, W: 1.82, hb: .68, cl: 2.75, co: -.3, ch: .5, tf: .85, tr: .62, w: 30, hf: .72, R: .34 },
+  // Collector cars only spawn through the garage. Zero traffic weight.
+  kestrel: { L: 4.76, W: 1.92, hb: .63, cl: 2.75, co: -.3, ch: .48, tf: .85, tr: .62, w: 0, hf: .71, R: .35, lh:.51, lt:.69 },
+  vortex: { L: 4.6, W: 1.99, hb: .6, cl: 2.75, co: -.3, ch: .47, tf: .85, tr: .62, w: 0, hf: .68, R: .35, lh:.48, lt:.67 },
   hatch: { L: 4.05, W: 1.76, hb: .7, cl: 2.7, co: -.6, ch: .55, tf: .8, tr: .35, w: 18, hf: .76, R: .33 },
   suv: { L: 4.85, W: 1.95, hb: .83, cl: 3.2, co: -.75, ch: .62, tf: .7, tr: .3, w: 22, hf: .92, R: .39 },
   pickup: { L: 5.45, W: 2.0, hb: .85, cl: 2.15, co: .45, ch: .66, tf: .66, tr: .12, w: 6, hf: .98, R: .4 },

@@ -1,4 +1,5 @@
 import { commercialTrim } from './trim.js';
+import { sportSaloon } from './sport.js';
 import { finishOf, finishes } from '../../shared/finishes.js';
 import { VT } from '../../shared/vehicles.js';
 import * as T from 'three';
@@ -169,7 +170,11 @@ function makeCarGeo(t) {
   if(glass) det.add(glass,new T.Matrix4(),GLASS);
   return { glass, bare, head: head.build(), body: body.build(), detail: glass ? det.build() : bare, tail: tail.build(), il: il.build(), ir: ir.build() };
 }
-export const CARGEO = {}; for (const t in VT) if(t!=='bike') CARGEO[t] = makeCarGeo(t);
+export const CARGEO = {
+  get kestrel(){ return sportSaloon('kestrel'); },
+  get vortex(){ return sportSaloon('vortex'); }
+};
+for (const t in VT) if(t!=='bike' && !(t in CARGEO)) CARGEO[t] = makeCarGeo(t);
 const paintCache = new Map();
 // Local coordinates carry the stripes across panels. Material clones for
 // damage and the cockpit keep the same shader without extra draw calls.
