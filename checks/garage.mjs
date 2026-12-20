@@ -23,6 +23,13 @@ for(const phone of [false,true]) {
     assert.equal(await p.locator('#catalogue img').count(),9);
     assert(await p.locator('#catalogue img').evaluateAll(list=>list.every(img=>img.naturalWidth)));
     assert.equal(await p.locator('#catalogue small:visible').count(),8);
+    if(!phone) {
+      await p.keyboard.press('ArrowLeft');
+      assert.equal(await p.getAttribute('#catalogue button:focus','data-model'),'vortex');
+      await p.keyboard.press('ArrowRight');
+      assert.equal(await p.textContent('#vehicle-name'),'Motorbike');
+      assert.equal(await saved(),null);
+    }
     await click('#browse > button:last-child');
     await click('#browse > button:last-child');
     assert.equal(await p.textContent('#vehicle-name'),'Saloon');
@@ -70,6 +77,18 @@ for(const phone of [false,true]) {
       localStorage.setItem('crossroads-save-1',JSON.stringify(s));
     });
     await click('#slotList .go');
+    await click('#customise');
+    await click('#receipt button');
+    const repairOnly=await p.textContent('#keep-car');
+    await click('#pickPaint button:first-child');
+    assert.match(await p.textContent('#garage-help'),/Paint \$15 \+ repair/);
+    await click('#receipt button:last-child');
+    assert.equal(await p.textContent('#keep-car'),repairOnly);
+    assert.equal(await p.textContent('#receipt button'),'Undo repair');
+    await click('#receipt button');
+    assert(await p.isVisible('#play'));
+    assert.equal((await saved()).money,200);
+    await back();
     await preview('sedan');
     await click('#keep-car');
     await click('#customise');

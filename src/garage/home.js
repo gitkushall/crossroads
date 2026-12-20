@@ -24,7 +24,7 @@ export function installGarage(panel) {
   const bay=get('display-bay'), grid=get('pickCar'), palette=get('pickPaint'), play=get('play');
   const heading=panel.querySelector('h2');
   heading.innerHTML='My garage <small id="funds"></small>';
-  panel.insertAdjacentHTML('beforeend',`<button id="customise">Garage &amp; customisation</button>
+  panel.insertAdjacentHTML('beforeend',`<button id="customise">My garage</button>
     <button id="orbit" aria-label="Automatic camera orbit" title="Automatic camera orbit"></button>`);
   const orbit=get('orbit'), customise=get('customise');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,7 +38,6 @@ export function installGarage(panel) {
   orbit.onclick=()=>auto(orbit.getAttribute('aria-pressed')!=='true');
   function lobby(on) {
     panel.classList.toggle('lobby',on);
-    customise.textContent='My garage';
     panel.querySelector('.home-back').textContent=on?'← Saves':'← Lobby';
     get('start').scrollTop=0;
   }
@@ -94,6 +93,7 @@ export function installGarage(panel) {
   panel.insertAdjacentHTML('beforeend','<div id="garage-help" role="status"></div>');
   const spec=document.createElement('div');
   spec.id='garage-spec';
+  spec.setAttribute('role','status');
   bay.querySelector('.vehicle-heading').append(spec);
   const keep=get('keep-car'), receipt=get('receipt'), help=get('garage-help');
   let slot,profile,credit,type,paint,finish,snapshot,repair=false;
@@ -121,6 +121,10 @@ export function installGarage(panel) {
     render();
   }));
   const previewPaint=f=>f.paints[Math.max(0,finish.paints.indexOf(paint))];
+  const repaintCost=(value,f)=>{
+    const car=profile.cars[type];
+    return car?.paint===value?0:(car?15:0)+f.cost;
+  };
   const tabs=finishes.map(f=>{
     const b=document.createElement('button');
     b.textContent=f.name;
@@ -135,8 +139,7 @@ export function installGarage(panel) {
   function quote() {
     const car=profile.cars[type];
     const price=car?0:PRICES[type];
-    const styling=car?.paint===paint?0:(car?15:0)+finish.cost;
-    return price+styling+(repair?repairCost(car):0);
+    return price+repaintCost(paint,finish)+(repair?repairCost(car):0);
   }
   function render(message='') {
     const car=profile.cars[type], balance=available(), total=quote(), short=total>balance;
@@ -158,6 +161,7 @@ export function installGarage(panel) {
     });
     tiles.forEach((b,i)=>{
       const t=order[i], owned=!!profile.cars[t];
+      b.tabIndex=t===type?0:-1;
       b.querySelector('small').hidden=owned;
       b.setAttribute('aria-label',names[keys.indexOf(t)]+(owned?', owned':', locked, $'+PRICES[t]));
       b.setAttribute('aria-pressed',String(t===type));
@@ -169,25 +173,33 @@ export function installGarage(panel) {
     get('finishes').hidden=palette.hidden=type==='taxi';
     tabs.forEach((b,i)=>{
       const f=finishes[i];
-      const price=car?.paint===previewPaint(f)?0:(car?15:0)+f.cost;
+      const price=repaintCost(previewPaint(f),f);
       b.textContent=f.name+(price?' $'+price:'');
       b.setAttribute('aria-pressed',String(finish===f));
     });
     swatches.forEach((b,i)=>{
       b.style.background='#'+finish.paints[i].toString(16).padStart(6,'0');
       b.setAttribute('aria-pressed',String(paint===finish.paints[i]));
-      b.title=colours[i];
+      const cost=repaintCost(finish.paints[i],finish);
+      b.title=colours[i]+(cost?' · $'+cost:' · Current paint');
+      b.setAttribute('aria-label',b.title);
     });
-    receipt.textContent=short?'Need $'+(total-balance)+' more':total?'Balance after purchase  $'+(balance-total):'Ready for Free Roam';
+    const repaint=car && car.paint!==paint;
+    receipt.textContent=short?'Need $'+(total-balance)+' more':total?'Balance after changes  $'+(balance-total):'Ready for Free Roam';
     if(car?.hurt) {
       const fix=document.createElement('button');
       fix.textContent=repair?'Undo repair':'Repair $'+repairCost(car);
       fix.onclick=()=>{repair=!repair; render();};
       receipt.append(fix);
-    } else if(car && car.paint!==paint) {
+    }
+    if(repaint) {
       const reset=document.createElement('button');
       reset.textContent='Reset paint';
-      reset.onclick=select;
+      reset.onclick=()=>{
+        paint=car.paint;
+        finish=finishOf(paint);
+        render();
+      };
       receipt.append(reset);
     }
     keep.hidden=!total;
@@ -196,8 +208,12 @@ export function installGarage(panel) {
     play.hidden=!!total;
     play.disabled=!!total;
     play.querySelector('b').textContent='Enter the city';
-    help.textContent=message || (short?'Earn cash from jobs or challenges.':type==='sedan' && finish===finishes[2]?
-      'GT includes the rear wing and front splitter.':'Stop at a garage in the city to switch vehicles.');
+    let hint='Choose a colour to preview it. Repaints start at $15.';
+    if(type==='taxi') hint='The taxi keeps its yellow paint.';
+    if(type==='sedan' && finish===finishes[2]) hint='GT includes the rear wing and front splitter.';
+    if(short) hint='Earn cash from jobs or challenges.';
+    if(repaint && repair) hint='Paint $'+repaintCost(paint,finish)+' + repair $'+repairCost(car);
+    help.textContent=message || hint;
   }
   function checkout() {
     const total=quote();

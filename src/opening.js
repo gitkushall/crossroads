@@ -105,6 +105,12 @@ function menu(installModes, preferences) {
       return;
     }
     const step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (active.matches('#garage-menu.lobby') && ['ArrowLeft','ArrowRight'].includes(event.key)) {
+      event.preventDefault();
+      active.querySelector(step < 0 ? '#browse > button:first-child' : '#browse > button:last-child').click();
+      active.querySelector('#catalogue [aria-pressed=true]').focus({ preventScroll: true });
+      return;
+    }
     if (step) {
       const options = [...active.querySelectorAll('button:enabled')].filter(b => b.getClientRects().length);
       const i = options.indexOf(document.activeElement);
