@@ -6,7 +6,7 @@ await p.waitForFunction(() => performance.getEntriesByName('built in the backgro
 await p.evaluate(() => { window.built = 0; const G = WebGL2RenderingContext.prototype, f = G.linkProgram; G.linkProgram = function (x) { window.built++; return f.call(this, x); }; });
 const step = async (name, act, ms, want) => { await p.evaluate(() => { window.built = 0; }); await act(); await wait(ms); const n = await p.evaluate(() => window.built), ok = !want || await p.evaluate(m => __game.state.player.mode === m, want); check(name, n === 0 && ok, n + ' new shaders' + (ok ? '' : ', but not in mode ' + want)); };
 const key = k => () => p.keyboard.press(k), toCar = () => p.evaluate(() => { const P = __game.state.player; Object.assign(P.me, { x: P.car.cx - 1, z: P.car.cz + 1.5, vx: 0, vz: 0 }); });
-await step('the menu, up to the cars', async () => { await p.click('#enter-city'); await p.click('#roam'); await p.click('#slotList .slot .go'); }, 1500);
+await step('the menu, up to the cars', async () => { await p.click('#enter-city'); await p.click('#roam'); }, 1500);
 await step('starting to play, at the wheel', () => p.click('#play'), 2500, 'drive'); await step('starting on foot', () => begin(p), 2000, 'walk');
 for (const [sky, hour, rain] of [['day', 13, 0], ['night', 22.5, 0], ['rain', 13, 1]]) {
   await p.evaluate(([h, r]) => { __sim.sky3.hour = h; __sim.sky3.rain = __sim.sky3.wantRain = r; }, [hour, rain]); await wait(2500);

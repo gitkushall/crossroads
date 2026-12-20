@@ -5,7 +5,7 @@ const { browser, page: p, errors } = await open({ width: 1300, height: 800, seed
 let bad = 0; const check = (n, ok, i = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', n, i); }, wait = ms => p.waitForTimeout(ms), shot = n => p.screenshot({ path: `${dir}/${n}.png` });
 const put = (x, z, l) => p.evaluate(([x, z, l]) => { const { state } = __game; Object.assign(state.player.me, { x, z, vx: 0, vz: 0, inShop: null }); state.ride.look = l; }, [x, z, l]);
 const hold = async (keys, ms) => { for (const k of keys) await p.keyboard.down(k); await wait(ms); for (const k of keys) await p.keyboard.up(k); };
-await p.click('#enter-city'); await p.click('#roam'); await p.click('#slotList .slot .go'); await p.click('#play'); await wait(500); await begin(p); await wait(500);
+await p.click('#enter-city'); await p.click('#roam'); await p.click('#play'); await wait(500); await begin(p); await wait(500);
 // shop
 const s = await p.evaluate(() => { const s = __game.shops.find(s => !s.reserved && !__sim.peds.some(q => Math.hypot(q.x - s.x, q.z - s.z) < 4)); return { x: s.x, z: s.z, nx: s.nx, nz: s.nz }; });
 const walk = async (key, there) => { await p.keyboard.down(key); await p.waitForFunction(there, s, { timeout: 12000 }).catch(() => {}); await p.keyboard.up(key); }, depth = 'const m = __game.state.player.me, d = (m.x - s.x) * s.nx + (m.z - s.z) * s.nz;'; // a passer-by in the doorway takes a moment to get round

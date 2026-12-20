@@ -1,0 +1,49 @@
+/* The save screen: one card per save, like a game's, not a form. Loaded after title.css so it wins over the shared menu rail. */
+#start #slots-menu {width:min(800px,64vw)}
+#slotList {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:4px 0 18px}
+#slotList .slot {position:relative;display:flex;flex-direction:column;padding:0;border:1px solid #ffffff21;border-radius:12px;background:linear-gradient(180deg,#1b2942f2,#0e1728f2);overflow:hidden;transition:transform .18s,border-color .18s,box-shadow .18s}
+#slotList .slot:is(:hover,:focus-within) {transform:translateY(-4px);border-color:var(--hot);box-shadow:0 16px 32px #0009}
+#slotList .slot.last {border-color:var(--hot);box-shadow:0 0 0 1px var(--hot)}
+#slotList .slot.empty {border-style:dashed;border-color:#ffffff33;background:#0d1626b3}
+.slot .pic {position:relative;display:grid;place-items:center;aspect-ratio:384/224;background:radial-gradient(ellipse at 50% 88%,#ffffff1c,transparent 62%),linear-gradient(#263a5c,#142037)}
+.slot .pic img {width:100%;height:100%;object-fit:contain;-webkit-user-drag:none}
+.slot.empty .pic {background:none}
+.slot.empty .pic svg {width:58px;height:58px;padding:14px;border:2px dashed #ffffff47;border-radius:50%;fill:none;stroke:var(--dim);stroke-width:2.2;stroke-linecap:round;transition:stroke .18s,border-color .18s}
+.slot.empty:is(:hover,:focus-within) .pic svg {stroke:var(--hot);border-color:var(--hot)}
+.slot .badge {position:absolute;left:10px;top:10px;padding:4px 8px 3px;border-radius:4px;background:var(--hot);color:var(--on-hot);font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+.slot .info {flex:1;display:grid;align-content:start;gap:1px;padding:12px 15px 0} /* fills the card, so every button sits at the bottom */
+.slot .info strong {font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.slot .info b {font-size:27px;font-weight:800;line-height:1.15;letter-spacing:-.02em;color:var(--go);font-variant-numeric:tabular-nums}
+.slot .info span {font-size:14px;font-weight:700;color:var(--ink)}
+.slot .info small {font-size:13px;line-height:1.35;color:var(--dim)}
+.slot.empty .info {text-align:center}
+#slotList .slot .go {margin:12px 15px 15px;min-height:40px;padding:0 12px;border:0;border-radius:7px;background:#ffffff17;color:var(--ink);font:800 15px Overpass,system-ui,sans-serif;cursor:pointer}
+.slot .go::after {content:'';position:absolute;inset:0;z-index:1} /* the whole card is the button */
+#slotList .slot.last .go,#slotList .slot:hover .go,#slotList .slot .go:focus-visible {background:var(--hot);color:var(--on-hot)}
+.slot .go:focus-visible {outline:none}
+.slot:has(.go:focus-visible) {outline:2px solid var(--ink);outline-offset:3px}
+#slotList .slot .del {position:absolute;right:8px;top:8px;z-index:2;display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;border:0;border-radius:8px;background:#0a1222d9;color:var(--dim);cursor:pointer;opacity:0;transition:opacity .15s}
+#slotList .slot:is(:hover,:focus-within) .del,body.touch #slotList .slot .del {opacity:1}
+#slotList .slot .del:hover {color:#fff}
+.slot .del svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#slotList .slot .del[data-sure] {width:auto;padding:0 11px;background:var(--stop);color:#fff;font-weight:800;font-size:13px;opacity:1}
+#slots-menu .backups {display:flex;gap:22px}
+#slots-menu .backups button {min-height:32px;padding:0;border:0;background:none;color:var(--dim);font:600 14px Overpass,system-ui,sans-serif;text-decoration:underline;text-decoration-color:#ffffff40;text-underline-offset:4px;cursor:pointer}
+#slots-menu .backups button:hover {color:var(--hot);text-decoration-color:currentColor}
+@media(max-height:575px) and (orientation:landscape) {
+  #start #slots-menu {width:min(92vw,700px)}
+  #start #slots-menu h2 {font-size:28px;margin-bottom:10px}
+  #slotList {gap:10px;margin-bottom:8px}
+  .slot .pic {aspect-ratio:2.3/1}
+  .slot .info {padding:7px 12px 0}
+  .slot .info b {font-size:20px}
+  .slot .info small:last-child {display:none}
+  #slotList .slot .go {margin:8px 12px 10px;min-height:34px;font-size:14px}
+}
+@media(max-width:600px) and (orientation:portrait) {
+  #start #slots-menu {width:100%}
+  #slotList {grid-template-columns:1fr}
+  #slotList .slot {display:grid;grid-template-columns:42% 1fr;grid-template-rows:1fr auto}
+  .slot .pic {grid-row:1/3;aspect-ratio:auto}
+  #slotList .slot .go {margin:8px 12px 12px}
+}

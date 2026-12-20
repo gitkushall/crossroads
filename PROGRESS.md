@@ -146,3 +146,5 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [x] Low graphics on a phone is sharper (1 pixel instead of .8 per point); it still drops by itself when the phone is slow
 - [x] Tab icon, and an empty list of voices, so the browser no longer reports missing files
 - [x] `tests/camera.mjs`; `tests/menus.mjs` covers the board, the mechanic and Watch city
+- [x] The save screen is three cards: the vehicle's picture, money, jobs, time played and when you last played; an empty slot is "+ New game"; the last one played is marked. Back up and Restore are small links
+- [x] A new player (no save yet) goes from Free Roam straight to the vehicles; the save cards appear once there is a save

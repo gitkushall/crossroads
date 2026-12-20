@@ -97,8 +97,7 @@ for(const phone of [false,true]) {
     await page.waitForFunction(n=>__sim.renderer.info.render.frame>n,await frame());
     await click('#again');
     await click('#enter-city');
-    await click('#roam');
-    await click('#slotList .go');
+    await click('#roam'); // a new player goes straight to the vehicles; the save cards come once there is a save
     await click('#play');
     await page.waitForFunction(()=>!!__game.state.player);
     assert.deepEqual(errors,[]);

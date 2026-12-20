@@ -13,8 +13,7 @@ for(const phone of [false,true]) {
     if(phone) await p.evaluate(()=>localStorage.setItem('crossroads-challenges',
       JSON.stringify({best:{},medals:{},pending:25})));
     await click('#enter-city');
-    await click('#roam');
-    await click('#slotList .go');
+    await click('#roam'); // a new player goes straight to the vehicles; the save cards come once there is a save
     await p.waitForTimeout(750);
     if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+(phone?'touch-lobby':'lobby')+'.jpg',quality:95});
     const preview=t=>click('#catalogue [data-model="'+t+'"]');

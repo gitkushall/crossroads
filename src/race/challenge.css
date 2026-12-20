@@ -112,18 +112,12 @@
 #brief .prize {display:flex;align-items:center;justify-content:space-between;gap:6px}
 #prize-slot {color:var(--cream);background:#1b2942;border:1px solid #ffffff36;border-radius:5px;font:700 14px Overpass,system-ui,sans-serif;padding:6px;cursor:pointer}
 .prize-pending {color:#6dedca}
-#start #slots-menu {width:min(490px,90vw);text-align:left}
-#start #slots-menu h2 {text-align:left;font-size:clamp(25px,3.6vw,48px);letter-spacing:-.04em}
-#start #slots-menu .slot {background:#141e31ed;color:var(--cream)}
-#start #slots-menu .slot .go {background:var(--hot);color:#101827}
-#start #slots-menu .slot.empty .go {background:#24324a;color:var(--cream)}
+/* The save cards are styled in src/styles/saves.css. */
 @media(max-height:540px) and (orientation:landscape) {
   #prize-slot {font-size:12px;padding:3px}
   #start:has(#slots-menu:not([hidden])) .title-stage {padding:8px 5vw}
   #start #slots-menu .home-back {padding:3px 0;margin-bottom:3px}
   #start #slots-menu h2 {margin:0 0 5px}
-  #start #slotList {gap:5px;margin:5px 0}
-  #start #slotList .slot {padding:4px 10px}
   #start #slots-menu .hint {margin:4px 0;font-size:12px}
 }
 

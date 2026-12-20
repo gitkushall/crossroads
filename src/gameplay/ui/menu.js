@@ -38,16 +38,19 @@ const hours = s => s < 3600 ? `${Math.max(1, Math.round(s / 60))} min played` : 
 export function chooseSlot(n) { // then pick the car: your own cars, or any first car in an empty slot
   useSlot(n); const s = load(n); type = s ? s.type : 'hatch'; paint = COLOURS[0][1]; show(); $('#start').hidden = false; document.dispatchEvent(new Event('slotchosen'));
 }
-export function showSlots() {
+const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+const tag = (name, cls, text) => { const e = document.createElement(name); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+export function showSlots() { // one card per save: the vehicle, the money, how far you got; an empty one is a plain "+ New game"
   const list = $('#slotList'); list.replaceChildren();
   for (let n = 1; n <= SLOTS; n++) {
-    const s = load(n), card = document.createElement('div'); card.className = 'slot' + (s ? '' : ' empty') + (n === activeSlot() && s ? ' last' : '');
-    const head = document.createElement('strong'); head.textContent = `Save ${n}`;
-    const info = document.createElement('span'); info.textContent = s ? [`$${s.money}`, NAMES[s.type], s.jobs ? `${s.jobs} job${s.jobs > 1 ? 's' : ''}` : '', s.played ? hours(s.played) : '', ago(s.at)].filter(Boolean).join(' · ') : 'Empty';
-    const go = document.createElement('button'); go.className = 'go'; go.textContent = s ? 'Continue' : 'New game';
-    go.addEventListener('click', () => chooseSlot(n));
-    card.append(head, info, go);
-    if (s) { const del = document.createElement('button'); del.className = 'del'; del.textContent = 'Delete'; del.addEventListener('click', () => { if (del.dataset.sure) { forget(n); showSlots(); } else { del.dataset.sure = '1'; del.textContent = 'Sure? Delete'; setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = 'Delete'; } }, 3000); } }); card.append(del); }
+    const s = load(n), last = !!s && n === activeSlot(), card = tag('div', 'slot' + (s ? '' : ' empty') + (last ? ' last' : '')), pic = tag('div', 'pic'), info = tag('div', 'info');
+    if (s) { const img = tag('img'); img.src = `/vehicles/${s.type}.webp`; img.alt = ''; img.draggable = false; pic.append(img); if (last) pic.append(tag('em', 'badge', 'Last played')); } else pic.innerHTML = PLUS;
+    info.append(tag('strong', '', `Save ${n}`)); if (s) info.append(tag('b', '', `$${s.money}`), tag('span', '', NAMES[s.type]), tag('small', '', [s.jobs ? `${s.jobs} job${s.jobs > 1 ? 's' : ''}` : 'No jobs yet', s.played ? hours(s.played) : ''].filter(Boolean).join(' · ')), tag('small', '', s.at ? 'Last played ' + ago(s.at) : ''));
+    const go = tag('button', 'go', s ? 'Continue' : 'New game'); go.addEventListener('click', () => chooseSlot(n)); card.append(pic, info, go);
+    if (s) {
+      const del = tag('button', 'del'); del.innerHTML = BIN; del.setAttribute('aria-label', `Delete save ${n}`); card.append(del);
+      del.addEventListener('click', () => { if (del.dataset.sure) { forget(n); showSlots(); } else { del.dataset.sure = '1'; del.textContent = 'Delete?'; setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.innerHTML = BIN; } }, 3000); } });
+    }
     list.append(card);
   }
 }
@@ -59,4 +62,7 @@ $('#backupFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; const n = restoreBackup(await f.text());
   $('#slots-menu .hint').textContent = n ? `Loaded ${n} save${n > 1 ? 's' : ''} from the backup.` : 'That file is not a Crossroads backup.'; showSlots();
 });
-document.addEventListener('showslots', showSlots);
+document.addEventListener('showslots', () => { // nobody has played yet: three empty slots say nothing to a new player, so Play goes straight to the vehicles
+  showSlots(); if (Array.from({ length: SLOTS }, (_, i) => load(i + 1)).some(Boolean)) return;
+  const back = !$('#garage-menu').hidden; queueMicrotask(() => back ? $('#slots-menu .home-back').click() : chooseSlot(1)); // from the vehicles, Back goes to Play instead
+});
