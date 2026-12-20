@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GB } from '../core/build.js';
+import { GB, pillow } from '../core/build.js';
 
 // Details share the original body batches and follow the existing wheelbase.
 export function commercialTrim(det,t,c) {
@@ -48,8 +48,8 @@ export const glazing=new T.MeshStandardMaterial({
   transparent:true,opacity:.62,depthWrite:false
 });
 
-export function occupiedTrim(type,c,id,detail) {
-  const key=type+'-'+(id===null ? 'empty' : id%4);
+export function occupiedTrim(type,c,id,detail,display=false) {
+  const key=detail.id+'-'+(display?'display':id===null?'empty':id%4);
   if(trimCache.has(key)) return trimCache.get(key);
   const b=new GB(), top=.24+c.hb, mid=c.co+(c.tr-c.tf)*.5;
   const seat=mid-.19, h=top+c.ch*.49;
@@ -59,6 +59,15 @@ export function occupiedTrim(type,c,id,detail) {
   b.box(c.co,top+.004,0,c.cl-.1,.028,c.W-.27,0x21262b);
   for(const sign of [-1,1]) {
     const z=sign*c.W*.214;
+    if(display) {
+      b.put(pillow(.135,.39,.436,.06),seat,h-.19,z,0,1,1,1,0x252731,0,.15);
+      b.put(pillow(.131,.146,.254,.048),seat-.025,h+.061,z,0,1,1,1,0x32333b);
+      if(sign<0) {
+        b.put(new T.TorusGeometry(.153,.018,8,32),mid+.39,top+.092,z,Math.PI/2,1,1,1,0x10121a);
+        b.box(mid+.39,top+.092,z,.046,.045,.3,0x22232a);
+      }
+      continue;
+    }
     ell(seat,h-.11,z,.089,.212,.227,0x242629);
     ell(seat,h+.042,z,.077,.109,.131,0x27272a);
     if(id===null || (sign>0 && id%4!==1)) continue;

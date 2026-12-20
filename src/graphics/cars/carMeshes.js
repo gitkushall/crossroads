@@ -1,4 +1,5 @@
 import { raceSaloon } from './raceSaloon.js';
+import { sportSaloon } from './sport.js';
 import { raceBus } from '../cars/raceBus.js';
 import { motorbike, bikeDisplay } from './motorbike.js';
 import { mobile } from '../core/quality.js';
@@ -20,7 +21,8 @@ export function makeCarMesh(c) {
     scene.add(c.m.grp);
     return;
   }
-  const g = CARGEO[c.type], grp = new T.Group();
+  const g = c.type==='sedan' && c.free && !c.service ? sportSaloon() : CARGEO[c.type];
+  const grp = new T.Group();
   const body = new T.Mesh(g.body, paintMat(c.paint)); body.castShadow = body.receiveShadow = true;
   const det = new T.Mesh(g.detail, MAT.car); det.castShadow = true; det.receiveShadow = true;
   const tail = new T.Mesh(g.tail, TAIL_OFF), il = new T.Mesh(g.il, IND_OFF), ir = new T.Mesh(g.ir, IND_OFF);
