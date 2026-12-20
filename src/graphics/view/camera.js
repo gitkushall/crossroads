@@ -1,4 +1,5 @@
 import { mobile } from '../core/quality.js';
+import { mirrorTrees } from '../world/trees.js';
 // Turns state.view (plain numbers written by the gameplay) into the real camera, and brings the car interior to life.
 import * as T from 'three';
 import { clamp } from '../../shared/layout.js';
@@ -81,6 +82,15 @@ export function rearView() { // what the driver sees in the mirror: a small seco
   const g = state.ride.who.m.grp, I = interiorOf(state.ride.who), wet = WET.uWet.value, rain = rainMesh.visible, auto = renderer.shadowMap.autoUpdate;
   rearCam.position.set(-state.ride.who.L / 2 + .1, I.mir.y, 0).applyMatrix4(g.matrixWorld); rearCam.up.set(0, 1, 0); rA.set(-state.ride.who.L / 2 - 20, I.mir.y - 1, 0).applyMatrix4(g.matrixWorld); rearCam.lookAt(rA);
   g.visible = false; WET.uWet.value = 0; rainMesh.visible = false; renderer.shadowMap.autoUpdate = false;
-  renderer.setRenderTarget(rearRT); renderer.clear(); renderer.render(scene, rearCam); renderer.setRenderTarget(null);
-  g.visible = true; WET.uWet.value = wet; rainMesh.visible = rain; renderer.shadowMap.autoUpdate = auto;
+  const target=renderer.getRenderTarget();
+  try {
+    mirrorTrees(rearCam);
+    renderer.setRenderTarget(rearRT);
+    renderer.clear();
+    renderer.render(scene, rearCam);
+  } finally {
+    renderer.setRenderTarget(target);
+    mirrorTrees(null);
+    g.visible = true; WET.uWet.value = wet; rainMesh.visible = rain; renderer.shadowMap.autoUpdate = auto;
+  }
 }

@@ -7,7 +7,7 @@ import { buildHarbour } from './world/harbour.js';
 import { walkOf } from '../shared/signals.js';
 import { cars, peds, shops, sky3, state } from '../shared/state.js';
 import { provide } from '../shared/visuals.js';
-import { drawCars, makeCarMesh, removeCarMesh } from './cars/carMeshes.js';
+import { drawCars, makeCarMesh, removeCarMesh, simplifyTraffic, restoreTraffic } from './cars/carMeshes.js';
 import { IND_ON } from './cars/carModels.js';
 import { drawDamage, forgetDamage } from './cars/damage.js';
 import { drawDoors } from './cars/doors.js';
@@ -60,10 +60,18 @@ export function draw(dt, opening) {
   }
   if(!opening) adaptRes(dt * 1000);
   updateSky(Math.min(.1, dt)); updateDistricts(); atmosphere();
-  drawCircuit(); drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening); drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); limitDetail(cars,peds); rearView(); drawMirror();
+  drawCircuit(); drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening);
+  drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); limitDetail(cars,peds);
   updateSound(state.ride, sky3);
-  sun.castShadow = state.quality !== 'low';
-  renderer.render(scene, camera);
+  try {
+    simplifyTraffic();
+    rearView();
+    drawMirror();
+    sun.castShadow = state.quality !== 'low';
+    renderer.render(scene, camera);
+  } finally {
+    restoreTraffic();
+  }
 }
 // Trade sharpness for frame rate within both the phone budget and the selected quality.
 const res = { ratio: maxRatio, ms: 16, hold: 2, good: 0, wait: 8 };

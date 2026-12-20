@@ -108,3 +108,29 @@ export function drawCars() {
   }
 }
 export function removeCarMesh(c) { scene.remove(c.m.grp); }
+
+// At this size the passengers are only a few pixels high. Use the original
+// opaque window mesh and skip the separate transparent pass for distant traffic.
+// Restore before the next update so doors, damage and occupants see the real trim.
+const simplified=[];
+export function simplifyTraffic() {
+  const focal=camera.projectionMatrix.elements[5]*innerHeight*.5;
+  const threshold=Math.max(50,focal/10)**2;
+  for(const c of cars) {
+    if(!c.path || c.free || c.service || c.cockpit || c.dents?.length ||
+       c.m.grp.position.distanceToSquared(camera.position)<threshold) continue;
+    const det=c.m.grp.children[1], ext=det?.userData.exterior;
+    if(!ext || !ext.pane.visible || det.geometry!==ext.trim) continue;
+    det.geometry=CARGEO[c.type].detail;
+    ext.pane.visible=false;
+    simplified.push(det);
+  }
+}
+export function restoreTraffic() {
+  for(const det of simplified) {
+    const ext=det.userData.exterior;
+    det.geometry=ext.trim;
+    ext.pane.visible=true;
+  }
+  simplified.length=0;
+}
