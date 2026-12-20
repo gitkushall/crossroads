@@ -32,6 +32,8 @@ for(const phone of [false,true]) {
     await click('#browse > button:last-child');
     await click('#browse > button:last-child');
     assert.equal(await p.textContent('#vehicle-name'),'Saloon');
+    assert.equal(await p.locator('#garage-spec [role=meter]:visible').count(),4);
+    assert.equal(await p.getAttribute('[role=meter][aria-label="Top speed"]','aria-valuenow'),'145');
     await click('#orbit');
     await p.waitForTimeout(300);
     if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+(phone?'touch-saloon':'saloon')+'.jpg',quality:95});
@@ -87,6 +89,9 @@ for(const phone of [false,true]) {
       localStorage.setItem('crossroads-save-1',JSON.stringify(s));
     });
     await click('#slotList .go');
+    assert.equal(await p.getAttribute('[role=meter][aria-label="Condition"]','aria-valuenow'),'75');
+    assert.equal(await p.getAttribute('[role=meter][aria-label="Fuel"]','aria-valuenow'),'38');
+    if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+(phone?'touch-stats':'stats')+'.jpg',quality:95});
     await click('#customise');
     await click('#receipt button');
     const repairOnly=await p.textContent('#keep-car');
