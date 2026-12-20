@@ -1,10 +1,11 @@
 import { activeSlot, load } from '../gameplay/player/save.js';
-import { PRICES, CARS, START_MONEY, BIKE_PAINT, DRIVE } from '../gameplay/player/settings.js';
+import { PRICES, START_MONEY, BIKE_PAINT } from '../gameplay/player/settings.js';
 import { repairCost } from '../gameplay/player/damage.js';
-import { share } from '../gameplay/player/fuel.js';
+import { showMeters } from './meters.js';
 import { pendingCash, storeGarage } from '../race/rewards.js';
 import { finishes, finishOf } from '../shared/finishes.js';
 import './home.css';
+import './meters.css';
 
 const colours=['Red','Blue','Green','Orange','Silver','White','Black'];
 const get=id=>document.getElementById(id);
@@ -97,7 +98,11 @@ export function installGarage(panel) {
   panel.insertAdjacentHTML('beforeend','<div id="garage-help" role="status"></div>');
   const spec=document.createElement('div');
   spec.id='garage-spec';
-  spec.setAttribute('role','status');
+  const notice=document.createElement('div');
+  notice.className='spec-notice';
+  const meters=document.createElement('div');
+  meters.className='spec-meters';
+  spec.append(notice,meters);
   bay.querySelector('.vehicle-heading').append(spec);
   const keep=get('keep-car'), receipt=get('receipt'), help=get('garage-help');
   let slot,profile,credit,type,paint,finish,snapshot,repair=false;
@@ -177,9 +182,8 @@ export function installGarage(panel) {
       b.setAttribute('aria-pressed',String(t===type));
     });
     requestAnimationFrame(centreTile);
-    const speed=Math.round(CARS[type].topSpeed*DRIVE.topSpeed*3.6);
-    spec.textContent=car?speed+' km/h  ·  '+Math.round(100*share({type,fuel:car.fuel}))+'% fuel  ·  '+Math.round(100*(1-(car.hurt||0)))+'% condition':
-      short?'Earn $'+(total-balance)+' more from jobs or challenges':speed+' km/h  ·  $'+(balance-total)+' left after purchase';
+    showMeters(meters,type,car);
+    notice.textContent=car?'':short?'Earn $'+(total-balance)+' more from jobs or challenges':'$'+(balance-total)+' left after purchase';
     get('finishes').hidden=palette.hidden=type==='taxi';
     tabs.forEach((b,i)=>{
       const f=finishes[i];
@@ -230,7 +234,7 @@ export function installGarage(panel) {
     const total=quote();
     if(slot!==activeSlot() || JSON.stringify(load(slot))!==snapshot || pendingCash(slot)!==credit) {
       read();
-      spec.textContent=help.textContent='Save changed. Check your selection again.';
+      notice.textContent=help.textContent='Save changed. Check your selection again.';
       return false;
     }
     if(!total && snapshot!=='null') return true;
@@ -240,7 +244,7 @@ export function installGarage(panel) {
     if(repair) Object.assign(next.cars[type],{hurt:0,dents:[],pull:0});
     if(!storeGarage(slot,next)) {
       if(!total) return true;
-      spec.textContent=help.textContent='Cannot save the purchase. Check browser storage.';
+      notice.textContent=help.textContent='Cannot save the purchase. Check browser storage.';
       return false;
     }
     read();
@@ -249,7 +253,7 @@ export function installGarage(panel) {
   }
   keep.onclick=()=>{
     if(checkout()) {
-      spec.textContent=panel.classList.contains('lobby')?'Added to My garage':spec.textContent;
+      if(panel.classList.contains('lobby')) notice.textContent='Added to My garage';
       play.focus({preventScroll:true});
     }
   };
