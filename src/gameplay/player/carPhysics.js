@@ -19,7 +19,7 @@ export function controls(c, D, want, dt) {
   const base = wheelbase(c), useful = Math.atan(base * D.tyre * want.grip / Math.max(1, u * u)) + PEAK * .8; // more lock than this only scrubs the tyres
   const slide = u > 5 ? Math.atan2(s, u) : 0, catching = Math.abs(slide) > .07 ? slide * D.catch : 0; // hands let the wheel run towards the slide
   const most = Math.min(D.steer, useful), to = clamp(want.turn * most + catching, -D.steer, D.steer);
-  const rate = D.steerSpeed * (catching || !want.turn || want.turn * c.wheel < 0 ? 1.4 : .2 + .8 * most / D.steer) * dt; // small, calm movements at speed; quick ones to straighten up or catch a slide
+  const rate = D.steerSpeed * (catching || !want.turn || want.turn * c.wheel < 0 ? 1.4 : want.hand ? .2 + .8 * most / D.steer : .1 + .65 * most / D.steer) * dt; // small, calm movements at speed; quick ones to straighten up, to catch a slide, or with the handbrake on
   c.wheel = ease(c.wheel, to, rate, rate);
 }
 export const wheelbase = c => VT[c.type].wx[0] - VT[c.type].wx[1];

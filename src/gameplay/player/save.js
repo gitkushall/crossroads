@@ -3,13 +3,13 @@ import { clamp } from '../../shared/layout.js';
 import { BIKE_PAINT, PRICES } from './settings.js';
 
 export const SLOTS = 3;
-const OLD = 'crossroads-save', SLOT = 'crossroads-slot', keyOf = n => `crossroads-save-${n}`, num = v => typeof v === 'number' && isFinite(v);
+const OLD = 'crossroads-save', SLOT = 'crossroads-slot', keyOf = n => `crossroads-save-${n}`, spareOf = n => keyOf(n) + '-spare', num = v => typeof v === 'number' && isFinite(v);
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, drop = k => { try { localStorage.removeItem(k); } catch { /* nothing saved */ } };
 if (get(OLD) && !get(keyOf(1))) { put(keyOf(1), get(OLD)); drop(OLD); } // before slots there was one save: it becomes slot 1
 export const activeSlot = () => { const n = +get(SLOT); return n >= 1 && n <= SLOTS ? n : 1; };
 export const useSlot = n => { if (n >= 1 && n <= SLOTS) put(SLOT, String(n)); };
 const dentsOf = list => Array.isArray(list) ? list.filter(d => d && ['a', 'b', 'na', 'nb', 'deep'].every(k => num(d[k]))).slice(0, 12) : [];
-export function load(n = activeSlot()) { return parse(get(keyOf(n))); }
+export function load(n = activeSlot()) { return parse(get(keyOf(n))) || parse(get(spareOf(n))); } // a damaged save falls back on the spare copy
 function parse(text) { // a save as written, checked: null when it is missing or broken
   try {
     const s = typeof text === 'string' ? JSON.parse(text) : text; if (!s || !num(s.money) || !Array.isArray(s.bag)) return null;
@@ -25,13 +25,14 @@ export function save(P) {
   P.cars[P.car.type] = describe(P.car);
   put(keyOf(activeSlot()), JSON.stringify({ money: P.money, bag: P.bag.slice(-40), earned: P.earned || 0, jobs: P.jobs || 0, stars: P.stars || [], done: P.done || {}, medals: P.medals || {}, type: P.car.type, cars: P.cars, played: Math.round(P.played || 0), lesson: P.lesson, at: Date.now() })); // a private window may refuse: play on without saving
 }
-let seen = '', wait = 0;
+let seen = '', wait = 0, spare = 0;
 export function autosave(P, dt) { // so that closing the page never undoes a crash, a fine or a bill
-  P.played = (P.played || 0) + dt; if ((wait += dt) < 1) return; wait = 0; const now = P.money + '|' + P.car.type + '|' + P.car.dentId + '|' + short(P.car.hurt) + '|' + Math.round((P.car.fuel || 0) * 4); if (now !== seen) { seen = now; save(P); }
+  P.played = (P.played || 0) + dt; if ((wait += dt) < 1) return; if ((spare += wait) > 240) { spare = 0; keepSpare(); } wait = 0; const now = P.money + '|' + P.car.type + '|' + P.car.dentId + '|' + short(P.car.hurt) + '|' + Math.round((P.car.fuel || 0) * 4); if (now !== seen) { seen = now; save(P); }
 }
-export function forget(n = activeSlot()) { drop(keyOf(n)); }
+export function forget(n = activeSlot()) { drop(keyOf(n)); drop(spareOf(n)); }
+export function keepSpare(n = activeSlot()) { const s = get(keyOf(n)); if (parse(s)) put(spareOf(n), s); } // the last good save, set aside when a game starts and every few minutes
 export function backup() { // every slot, as the text of a file
-  const slots = {}; for (let n = 1; n <= SLOTS; n++) { const s = get(keyOf(n)); if (parse(s)) slots[n] = JSON.parse(s); }
+  const slots = {}; for (let n = 1; n <= SLOTS; n++) { const s = [get(keyOf(n)), get(spareOf(n))].find(parse); if (s) slots[n] = JSON.parse(s); }
   return JSON.stringify({ game: 'crossroads', version: 1, made: new Date().toISOString(), slots }, null, 1);
 }
 export function restoreBackup(text) { // puts back the slots a backup file holds; gives how many, or 0 when the file is not a Crossroads backup

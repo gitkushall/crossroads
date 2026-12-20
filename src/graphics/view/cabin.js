@@ -76,7 +76,13 @@ function limb(b, p, q, r1, r2, color) { // rounded, tapered segment between two 
   b.add(new T.CylinderGeometry(r2, r1, l, 22, 1, true).toNonIndexed(), new T.Matrix4().compose(A.clone().lerp(B, .5), new T.Quaternion().setFromUnitVectors(UP, d.normalize()), new T.Vector3(1, 1, 1)), color);
   b.put(ballG, ...p, 0, r1, r1, r1, color); b.put(ballG, ...q, 0, r2, r2, r2, color);
 }
-export const interiorOf = c => interior(c.type, c.id % 3);
+const OWN = { hatch: 1, sedan: 2, suv: 2, taxi: 1, pickup: 0, van: 0 }; // your own car has one interior per model: what the garage shows is what you drive
+export const interiorOf = c => interior(c.type, c.cockpit && OWN[c.type] != null ? OWN[c.type] : c.id % 3);
+export function interiorCopy(type) { // the same cabin for the garage: shares the shapes, empty, with the wheels straight
+  const inner = interior(type, OWN[type]), grp = inner.grp.clone(), from = [], to = []; inner.grp.traverse(o => from.push(o)); grp.traverse(o => to.push(o));
+  from.forEach((o, i) => { to[i].visible = !inner.driver.includes(o) && o !== inner.drops; if (o.userData.own) to[i].material = o.userData.own; if (o === inner.wheel) to[i].rotation.x = 0; if (inner.wipers.includes(o)) to[i].rotation.x = 1.52; });
+  return grp;
+}
 function interior(type, pal) { // a hollow cabin in car space: +x forward, -z left, driver on the left
   const key = type + pal; if (INT[key]) return INT[key];
   const c = VT[type], big = type === 'bus' || type === 'truck', C = PALETTES[big ? 1 : pal], grp = new T.Group();
@@ -168,7 +174,7 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
   const shoulder = s => [ex - .17, hip + .42, ez + s * .2], elbow = s => [ex + .1, hip + .2, ez + s * .27];
   for (const s of [-1, 1]) limb(me, shoulder(s), elbow(s), .058, .046, SHIRT);
   { const p = [[ex - .2, hip + .52, ez - .2], [ex - .07, hip + .36, ez - .09], [ex - .065, hip + .2, ez + .03], [ex - .1, hip + .05, ez + .17]]; for (let i = 0; i < 3; i++) limb(me, p[i], p[i + 1], .012, .012, 0x1b1c1e); } // seat belt
-  const add = (b, m, k = 5) => { const o = new T.Mesh(boxUV(b.build(), k), m); o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
+  const add = (b, m, k = 5) => { const o = new T.Mesh(boxUV(b.build(), k), m); o.userData.own = m; o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
   add(soft, intMat, 6); add(cloth, clothMat, 14); add(gloss, glossMat); add(metal, trimMat); const driver = [add(me, clothMat, 10)];
   // ---- steering wheel and hands (these turn)
   const wheel = new T.Group(), wb = new GB(), wm = new GB(), hb = new GB();

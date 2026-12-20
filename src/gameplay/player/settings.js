@@ -23,7 +23,7 @@ export const CARS = {
   suv:    { engine: 1.02, topSpeed: 1,    brake: .95,  tyre: .9,   steerSpeed: .88, front: .5, nose: .93 }, // four-wheel drive
   pickup: { engine: .95,  topSpeed: .95,  brake: .9,   tyre: .84,  steerSpeed: .82, front: 0, nose: .95, tail: .97 }, // light at the back: slides first
   van:    { engine: .78,  topSpeed: .85,  brake: .88,  tyre: .82,  steerSpeed: .78, front: 0, nose: .9 }, // slow and heavy
-  bike:   { engine: 1.6,  topSpeed: 1.2,  brake: .85,  tyre: 1.02, steer: .4, steerSpeed: 1.05, front: 0, nose: .88, tail: 1.15, calm: 3, high: .6 }, // light and quick: leans instead of rolling
+  bike:   { engine: 1.6,  topSpeed: 1.2,  brake: .85,  tyre: 1.02, steer: .4, steerSpeed: .65, front: 0, nose: .88, tail: 1.15, calm: 3, high: .6 }, // light and quick: leans instead of rolling
 };
 export const WALK = { walk: 1.65, run: 5.2, turn: 10, radius: .27,
   speedUp: 8.5, slowDown: 13, // m/s²: a body has weight, it does not start or stop at once

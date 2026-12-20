@@ -5,6 +5,7 @@ import { junctions, roadDistance } from '../../shared/island.js';
 import { postsNear } from '../../shared/solids.js';
 import { cars, peds, state } from '../../shared/state.js';
 import { visuals } from '../../shared/visuals.js';
+import { dodging, startle } from './dodge.js';
 import { movePose, walkingStyle } from './gait.js';
 import { crossingFrame, farAway, onward, outOfSight, pedRoute, planVisit, purchase } from './routes.js';
 
@@ -29,9 +30,9 @@ export function spawnPed(init) {
   const w = wp[p.i]; p.h = Math.atan2(w.z - p.z, w.x - p.x);
   peds.push(p); return p;
 }
-function keepClear(p, dt, onlyFree) { // people step around a vehicle body instead of walking through it
-  for (const c of cars) {
-    if (onlyFree && !c.free) continue;
+let loose = []; // the cars that are not in traffic: yours, the police, wrecks
+function keepClear(p, dt, list) { // people step around a vehicle body instead of walking through it
+  for (const c of list) {
     const dx = p.x - c.cx, dz = p.z - c.cz;
     if (dx * dx + dz * dz > 64) continue;
     const ch = Math.cos(c.h), sh = Math.sin(c.h), a = dx * ch + dz * sh, b = -dx * sh + dz * ch;
@@ -66,7 +67,7 @@ function steer(p, tx, tz) {
     near.push([x, z, o.vx, o.vz, bodyR(p) + bodyR(o) + (roomy ? .4 : .1), o.still ? 1 : 2, bold * (p.crossing && !o.crossing ? .5 : 1)]); // a walker will do half the dodging
   }
   for (const o of postsNear(p.x, p.z)) near.push([o.x - p.x, o.z - p.z, 0, 0, o.rad + bodyR(p) + .08, 1, 1]);
-  const boxes = p.crossing || state.player ? cars.filter(c => (p.crossing || c.free) && Math.abs(c.cx - p.x) < 7 && Math.abs(c.cz - p.z) < 7).map(c => [c.cx, c.cz, Math.cos(c.h), Math.sin(c.h), c.L / 2 + .35, c.W / 2 + .35, c.v]) : [];
+  const boxes = p.crossing || state.player ? (p.crossing ? cars : loose).filter(c => Math.abs(c.cx - p.x) < 7 && Math.abs(c.cz - p.z) < 7).map(c => [c.cx, c.cz, Math.cos(c.h), Math.sin(c.h), c.L / 2 + .35, c.W / 2 + .35, c.v]) : [];
   let best = 1e9, bx = 0, bz = 0;
   const test = (vx, vz, extra) => {
     let cost = extra + Math.hypot(vx - tx, vz - tz) + .3 * Math.hypot(vx - p.vx, vz - p.vz);
@@ -96,7 +97,7 @@ function push(p, x, z, deep, cap, share = 1) { // x,z: unit vector away from the
 }
 function keepApart(dt) { // bodies are solid: whatever the steering did, nobody overlaps
   for (let i = 0; i < peds.length; i++) { const a = peds[i];
-    for (let j = i + 1; j < peds.length; j++) { const b = peds[j], x = b.x - a.x, z = b.z - a.z, R = bodyR(a) + bodyR(b);
+    for (let j = i + 1; j < peds.length; j++) { const b = peds[j], x = b.x - a.x, z = b.z - a.z; if (x > .7 || x < -.7 || z > .7 || z < -.7) continue; const R = bodyR(a) + bodyR(b); // nobody is wider than that
       if (x > R || x < -R || z > R || z < -R) continue;
       const d = Math.hypot(x, z); if (d >= R) continue;
       const ux = d > 1e-4 ? x / d : 1, uz = d > 1e-4 ? z / d : 0, fa = claim(b) / (claim(a) + claim(b));
@@ -104,28 +105,31 @@ function keepApart(dt) { // bodies are solid: whatever the steering did, nobody 
     }
   }
   for (const p of peds) {
-    for (const o of postsNear(p.x, p.z)) { const x = p.x - o.x, z = p.z - o.z, R = o.rad + bodyR(p), d = Math.hypot(x, z); if (d < R && d > 1e-4) push(p, x / d, z / d, R - d, 2.5 * dt); }
-    const over = p.crossing || p.move ? 0 : intoRoad(p.x, p.z) + .2; // a crowd at the kerb never shoves anyone into the road
+    for (const o of postsNear(p.x, p.z)) { const x = p.x - o.x, z = p.z - o.z, R = o.rad + bodyR(p), d = Math.hypot(x, z); if (d < R && d > 1e-4) push(p, x / d, z / d, R - d, (p.scare ? 6 : 2.5) * dt); }
+    const over = p.crossing || p.move || p.scare ? 0 : intoRoad(p.x, p.z) + .2; // a crowd at the kerb never shoves anyone into the road
     if (over > 0) push(p, ...offRoad(p.x, p.z), over, 1.5 * dt);
   }
 }
+const spot = { x: 0, z: 0, h: 0 };
 function carsClear(p, arm, ahead) { // look before stepping out: is a car still rolling through my side of the crossing?
   const me = crossingFrame(arm, p.x, p.z)[0];
   for (const c of cars) {
     if (c.v < .6 || Math.abs(c.cx - p.x) > 34 || Math.abs(c.cz - p.z) > 34) continue;
-    const ch = Math.cos(c.h), sh = Math.sin(c.h);
-    for (const along of [-.5, 0, .5]) for (const s of [0, ahead / 2, ahead]) {
-      const q = along * c.L + c.v * s, [x, z] = crossingFrame(arm, c.cx + ch * q, c.cz + sh * q);
+    const ch = Math.cos(c.h), sh = Math.sin(c.h), turning = !c.free && c.route !== 'S' && c.stopDec !== 'stop', far = turning ? Math.max(ahead, 1) * 1.5 : ahead; // a turning car shows where it goes
+    for (const along of [-.5, 0, .5]) for (const s of [0, far / 2, far]) {
+      const q = along * c.L + c.v * s; if (turning) c.path.at(c.s - c.L / 2 + q, spot); else { spot.x = c.cx + ch * q; spot.z = c.cz + sh * q; } const [x, z] = crossingFrame(arm, spot.x, spot.z);
       if (z > CW_IN - .6 && z < CW_OUT + .6 && Math.abs(x - me) < 5.5) return false;
     }
   }
   return true;
 }
 export function stepPeds(dt) {
+  startle(); loose = cars.filter(c => c.free);
   for (let i = peds.length - 1; i >= 0; i--) {
     const p = peds[i], w = p.wp[p.i];
     if (p.move) { p.move(dt); continue; } // the player, police and medics
     if (farAway(p) && !p.crossing && !w.visit) { visuals.removePerson(p); peds.splice(i, 1); continue; }
+    if (dodging(p, dt)) continue;
     const dx = w.x - p.x, dz = w.z - p.z, d = Math.hypot(dx, dz);
     let want = p.speed * (p.crossing && walkOf(p.crossArm) !== 'walk' ? 1.3 : 1), stop = false;
     if(w.visit && d<(w.tol||.24)) {
@@ -169,7 +173,7 @@ export function stepPeds(dt) {
   }
   keepApart(dt);
   for (const p of peds) {
-    const stop = p.still; if (p.crossing || p.script) keepClear(p, dt); else if (state.player && !p.player) keepClear(p, dt, true);
+    const stop = p.still; if (p.crossing || p.script) keepClear(p, dt, cars); else if (state.player && !p.player) keepClear(p, dt, loose);
     const sp = Math.hypot(p.vx, p.vz);
     p.held = !stop && sp < .25 ? (p.held || 0) + dt : 0;
     p.pushy = clamp((p.pushy || 0) + (!stop && sp < .45 * p.speed ? dt : -dt * .6), 0, 3); // the longer someone is stuck, the more they squeeze through

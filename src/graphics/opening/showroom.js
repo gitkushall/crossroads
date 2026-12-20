@@ -6,7 +6,9 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { VT } from '../../shared/vehicles.js';
 import { renderer } from '../core/renderer.js';
 import { CARGEO, HEAD, TAIL_OFF, IND_OFF, WHEEL_GEO, paintMat } from '../cars/carModels.js';
-import { glazing, occupiedTrim } from '../cars/trim.js';
+import { glazing } from '../cars/trim.js';
+import { hollowBody } from '../cars/doors.js';
+import { interiorCopy } from '../view/cabin.js';
 import { MAT } from '../world/materials.js';
 import { pmrem } from '../world/environment.js';
 
@@ -67,9 +69,8 @@ export function showroom() {
     }
     const g=CARGEO[type], v=VT[type], group=new T.Group();
     const body=new T.Mesh(g.body,paintMat(0xffffff));
-    const detail=g.glass?occupiedTrim(type,v,null,g.bare):g.bare;
-    if(g.glass) group.add(new T.Mesh(g.glass,glass));
-    group.add(body,new T.Mesh(detail,MAT.car),new T.Mesh(g.head,lamps),
+    if(g.glass) group.add(interiorCopy(type),new T.Mesh(g.glass,glass));
+    group.add(body,new T.Mesh(g.bare,MAT.car),new T.Mesh(g.head,lamps),
       new T.Mesh(g.tail,TAIL_OFF),new T.Mesh(g.il,IND_OFF),new T.Mesh(g.ir,IND_OFF));
     for(const x of v.wx) for(const side of [-1,1]) {
       const wheel=new T.Mesh(WHEEL_GEO,MAT.wheel);
@@ -81,7 +82,7 @@ export function showroom() {
     if(type==='bus') raceBus(group,1);
     const kit=type==='sedan'?raceSaloon():null;
     if(kit) group.add(kit);
-    const entry={group,body,kit};
+    const entry={group,body,kit,cabin:!!g.glass};
     models.set(type,entry);
     return entry;
   }
@@ -122,7 +123,7 @@ export function showroom() {
       current=entry;
     }
     if(entry.kit) entry.kit.visible=racing;
-    entry.body.material=paintMat(+paint);
+    entry.body.material=entry.cabin?hollowBody(type,paintMat(+paint)):paintMat(+paint);
     shadow.scale.set(v.L*1.42,v.W*1.57,1);
     car.rotation.y=angle*Math.PI/180;
     const rect=area.getBoundingClientRect();

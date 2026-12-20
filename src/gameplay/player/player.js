@@ -1,7 +1,7 @@
 import { chart } from '../../shared/island.js';
 // The person you play: on foot, at the wheel, in a shop.
 import { atCounter, atRedLight, clearJobs, jobBoard, jobHere, stepJob, target, teleported, tidy, useCounter, useJob, watchLights } from './jobs.js';
-import { activeSlot, autosave, load, save } from './save.js';
+import { activeSlot, autosave, keepSpare, load, save } from './save.js';
 import { prefs } from './prefs.js';
 import { $, PI, clamp } from '../../shared/layout.js';
 import { HOME, STATIONS } from '../../shared/solids.js';
@@ -47,7 +47,7 @@ export function play(type, paint) {
   const P = state.player = { me, car, mode: 'walk', money: START_MONEY, lesson: 0, bag: [], cars: before ? before.cars : { bike: { paint: BIKE_PAINT, hurt: 0 } }, ...kept(), save: () => save(P), paused: false, shopping: null, steps: 0 };
   me.move = dt => stepPlayer(me, dt, (c, speed, nx, nz) => { if (incident()) return; closeShop(); state.ride.inside = false; release(); knockedDown(me, c, speed, nx, nz); });
   look('ped', me, -.35); wake(); if (prefs.sound !== ($('#sound').getAttribute('aria-pressed') === 'true')) $('#sound').click(); grab();
-  P.save(); if (!learning(P)) news(`That's your ${it(P)}. Walk up to it, or go exploring.`, 6); return P;
+  P.save(); keepSpare(); if (!learning(P)) news(`That's your ${it(P)}. Walk up to it, or go exploring.`, 6); return P;
 }
 export function quit() {
   const P = state.player; if (!P) return; P.save(); cancel(); state.rider = null; resume(true); clearJobs(); clearIncident(); closeShop(); state.player = null; letGo(); hushTalk(); hush();
@@ -129,6 +129,7 @@ export function pause() { const P = state.player; if (!P || P.paused) return; le
 export function resume(quiet) { const P = state.player; if (!P || !P.paused) return; P.paused = false; state.speed = P.was; $('#pause').hidden = true; document.body.classList.remove('paused'); document.dispatchEvent(new Event('visibilitychange')); if (!quiet) grab(); }
 onLost(() => { if (!state.player.shopping && !visuals.mapOpen()) pause(); });
 addEventListener('pagehide', () => { if (state.player) state.player.save(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state.player) state.player.save(); }); // phones close pages in the background without another word
 $('#resume').addEventListener('click', () => resume()); $('#quit').addEventListener('click', () => { quit(); $('#again').click(); }); $('#carHome').addEventListener('click', () => { carHome(); resume(); }); $('#meHome').addEventListener('click', () => { meHome(); resume(); });
 tap('pause', () => { const P = state.player; if (P.shopping) { closeShop(); grab(); } else if (P.paused) { if (performance.now() - pausedAt > 250) resume(); } else { letGo(); pause(); } });
 // ---- one-off keys
@@ -149,7 +150,7 @@ export function stepGame(dt) {
   const P = state.player; if (!P) return; stepBoarding(dt); const vx = P.car.vx, vz = P.car.vz; drive(P.car, dt, P.mode === 'drive' && !P.busy && !P.shopping && !visuals.mapOpen()); if (P.mode === 'drive' && !P.busy && biking(P) && Math.hypot(P.car.vx - vx, P.car.vz - vz) > HIT.thrown) thrown(vx, vz); if (P.me.tumble > 0 && (P.me.tumble -= dt) <= 0) standUp();
   runInto(P.car, (p, speed, nx, nz) => { if (speed > 5.5 && !incident()) knockedDown(p, P.car, speed, nx, nz); P.car.bumps = (P.car.bumps || 0) + 1; }); stepIncident(dt); stepJob(dt); tidy(dt); if (P.mode === 'drive' && watchLights(P.car)) news('That light was red!', 3);
   const me = P.me, c = P.car, stopped = Math.abs(c.v) < .3; P.still = stopped ? (P.still || 0) + dt : 0;
-  const atLight = atRedLight(c);
+  const atLight = atRedLight(c); c.stands = stopped && !incident() && (P.mode === 'walk' ? P.still > 1.5 : P.still > 6 && !atLight); // in the way: traffic goes round it
   for (const o of cars) if (!o.free) {
     if (o.soft && !o.frozen && P.mode === 'walk' && !me.down) { o.fed = o.v < .3 ? (o.fed || 0) + dt : 0; if (o.a < -4.5 && o.v > 2 || o.fed > 1.4) { o.fed = -4; shout(o, 'walk'); } }
     else if (o.lead === c && o.v < .2 && P.still > 5 && !atLight && o.gap < 12) { o.fed = (o.fed || 0) + dt; if (o.fed > 3) { o.fed = -5; shout(o, 'block'); } }

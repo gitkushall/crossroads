@@ -6,6 +6,7 @@ import { cars, peds, state } from '../../shared/state.js';
 import { VT } from '../../shared/vehicles.js';
 import { visuals } from '../../shared/visuals.js';
 import { afterMove, joinRing, lookAtJunctions, maybeTurnOff, ringSpot, sideRules } from './coast.js';
+import { detourSpeed, holdBack, letIn, makeRoom, moveOver, offAt, planDetour, reverse, whoAsks } from './detour.js';
 import { PATHS, yieldFor } from './paths.js';
 import { untilChange } from './signals.js';
 
@@ -80,7 +81,8 @@ let roadPeds = [];
 const AHEAD = [0, .8, 1.6, 2.6], QUICK = [0, .7]; // how far ahead drivers guess where someone is going; nobody can read the player's mind
 function findGap(c) {
   const P = c.path, s = c.s, look = Math.min(90, 24 + c.v * 4.5), hw = c.W / 2 + .3;
-  const lo = Math.min(0, c.off), hi = Math.max(0, c.off); // mid lane change the car owns both lanes
+  const D = c.detour; let lo = Math.min(0, c.off), hi = Math.max(0, c.off); // mid lane change the car owns both lanes
+  const wide = D ? Math.abs(D.side) : Math.max(hi, -lo), lane = q => { const a = offAt(D, q), b = offAt(D, q - c.L / 2); lo = Math.min(a, b); hi = Math.max(a, b); }; // going round something: only the way it will really take
   let best = 1e9, bv = 0, lead = null; c.soft = false;
   const ch = Math.cos(c.h), sh = Math.sin(c.h);
   for (const o of cars) {
@@ -88,22 +90,28 @@ function findGap(c) {
     const dx = o.cx - c.fx, dz = o.cz - c.fz, rr = look + o.L;
     if (dx * dx + dz * dz > rr * rr) continue;
     if (dx * ch + dz * sh < -o.L) continue;
-    const half = o.L / 2 + 1.3, mid = P.project(o.cx, o.cz, s - half, s + look + half, prj); if (!mid && P.far) continue; if (mid && o.lcU === 1 && mid.d > half + hw + Math.max(hi, -lo)) continue; // nowhere near my path
+    const half = o.L / 2 + 1.3, mid = P.project(o.cx, o.cz, s - half, s + look + half, prj); if (!mid && P.far) continue; if (mid && o.lcU === 1 && mid.d > half + hw + wide) continue; // nowhere near my path
     const p = o.pts;
     for (let j = 0; j < 16; j += 2) {
-      const r = P.project(p[j], p[j + 1], s, s + look, prj);
+      const r = P.project(p[j], p[j + 1], s, s + look, prj); if (r && D) lane(r.s);
       if (r && (r.sd > lo - hw && r.sd < hi + hw || o.lcU < 1 && Math.abs(r.sd - o.off) < hw && Math.cos(o.h - c.h) > .9)) { /* also let in someone who is merging */ const g = r.s - s; if (g < best) { best = g; lead = o; bv = Math.max(0, o.v * Math.cos(o.h - P.hAt(r.s))); } }
     }
   }
   const pw = c.W / 2 + .7;
   for (const p of roadPeds) {
+    const px = p.x - c.fx, pz = p.z - c.fz; if (px * px + pz * pz > 2500) continue;
     for (const t of p.quick ? QUICK : AHEAD) {
-      const r = P.project(p.x + p.vx * t, p.z + p.vz * t, s, s + Math.min(look, 40), prj);
-      if (r && r.sd > lo - pw && r.sd < hi + pw) { const g = r.s - s - 1.0; if (g < best && !(p.soft && g < c.v * c.v / 4 + .5)) { best = Math.max(g, .01); bv = 0; lead = null; c.soft = !!p.quick; } }
+      const r = P.project(p.x + p.vx * t, p.z + p.vz * t, s, s + Math.min(look, 40), prj); if (r && D) lane(r.s);
+      if (r && r.sd > lo - pw && r.sd < hi + pw) { const g = r.s - s - 1.0; if (t > 1.5 && !p.quick && c.v * c.v > 5.2 * g && (g + c.L + 1.5) / Math.max(c.v, 3) < t) continue; /* long gone before they get here */ if (g < best && !(p.soft && g < c.v * c.v / 4 + .5)) { best = Math.max(g, .01); bv = 0; lead = null; c.soft = !!p.quick; } }
     }
   }
   c.lead = lead;
   return [best, bv];
+}
+function lookAhead(c, dt) { // with nothing close by, a third of the looks is plenty: in between, keep the distance up to date
+  const f = c.seen; if (f && f.n-- > 0 && !c.detour && c.lcU === 1 && f.path === c.path) { if (f.gap < 1e8) f.gap = Math.max(.01, f.gap - (c.v - f.vl) * dt); return [f.gap, f.vl]; }
+  const [gap, vl] = findGap(c), easy = gap > 9 + c.v * 1.6 || c.v < .05 && vl < .05 && gap > .8 && !c.soft;
+  c.seen = { gap, vl, n: easy ? 2 : 0, path: c.path }; return [gap, vl];
 }
 function leftClear(c) {
   const ok = (c.k + 2) % 4;
@@ -145,7 +153,7 @@ function scanLane(c, P, lane) { // nearest vehicles ahead / behind in the target
   return { fg, fv, rg, rear };
 }
 function maybeChangeLane(c, gap, vl, dt) { // MOBIL-style: worth it for me, safe for the driver behind
-  if (c.on || (c.lcCool -= dt) > 0 || c.lcU < 1 || c.route !== 'S' || [RING, OUTER].some(r => Math.abs(Math.max(Math.abs(c.cx), Math.abs(c.cz)) - r) < 30)) return;
+  if (c.on || c.detour || c.back > 0 || c.lead && c.lead.stands && gap < 12 + c.v * 3.2 || (c.lcCool -= dt) > 0 || c.lcU < 1 || c.route !== 'S' || [RING, OUTER].some(r => Math.abs(Math.max(Math.abs(c.cx), Math.abs(c.cz)) - r) < 30)) return;
   c.lcCool = .4;
   const P0 = c.path, must = c.want !== 'S', before = c.s < P0.stopS - 26;
   if (must && !before) { c.want = 'S'; stats.missed++; return; } // missed the turn: carry on straight
@@ -195,18 +203,20 @@ export function stepCars(dt) {
   lookAtJunctions();
   const siren = cars.find(c => c.siren);
   boxOcc[0] = boxOcc[1] = false;
-  for (const c of cars) if (!c.rtor && (Math.abs(c.fx) < BOX + .5 && Math.abs(c.fz) < BOX + .5 || Math.abs(c.cx) < BOX + 1.5 && Math.abs(c.cz) < BOX + 1.5)) boxOcc[c.free ? +(Math.abs(Math.cos(c.h)) > .7) : c.k % 2] = true;
+  whoAsks();
+  for (const c of cars) if (!c.rtor && !c.stands && (Math.abs(c.fx) < BOX + .5 && Math.abs(c.fz) < BOX + .5 || Math.abs(c.cx) < BOX + 1.5 && Math.abs(c.cz) < BOX + 1.5)) boxOcc[c.free ? +(Math.abs(Math.cos(c.h)) > .7) : c.k % 2] = true;
   for (const c of cars) {
     if (c.free) continue; // driven by the player, or an emergency vehicle
     if (siren || c.give) { // pull over to the right to let a siren through
       const near = siren && Math.hypot(siren.cx - c.cx, siren.cz - c.cz) < 60 && roadDistance(c.cx, c.cz) < HALF, to = near && !c.frozen ? (c.lane === 0 ? .7 : .3) : 0;
       c.give = (c.give || 0) + clamp(to - (c.give || 0), -.5 * dt, .5 * dt) * clamp(c.v / 2, near ? .35 : 0, 1); if (!to && c.give < .01) c.give = 0;
     }
-    if (!c.on) maybeTurnOff(c);
+    if (c.back > 0) continue; // reversing, see below
+    if (!c.on && !c.detour) maybeTurnOff(c);
     const axis = c.on ? 0 : c.k % 2, sg = vehSig(axis);
-    let [gap, vl] = findGap(c);
+    let [gap, vl] = lookAhead(c, dt);
     const behind = c.lead ? gap : -1;
-    maybeChangeLane(c, gap, vl, dt);
+    makeRoom(c, gap); planDetour(c, gap, dt); if (c.keep > 0) gap = Math.max(.01, gap - c.keep); { const g = holdBack(c, gap); if (g < gap) { gap = g; vl = 0; } } maybeChangeLane(c, gap, vl, dt); { const g = letIn(c, gap); if (g < gap) { gap = g; vl = 0; } }
     const P = c.path;
     const ml = c.lead;
     if (ml && ml.lead === c && c.v < .2 && ml.v < .2) {
@@ -250,6 +260,7 @@ export function stepCars(dt) {
     }
     let v0 = c.v0 * (state.grip < 1 ? .86 : 1);
     if (!c.on && c.want !== c.route && c.s > P.stopS - 70 && c.s < P.stopS) v0 = Math.min(v0, 6.5); // easing off to find a gap
+    if (c.detour) v0 = detourSpeed(c, v0);
     for (let d = 0; d <= 45; d += 3) { const i = Math.min(c.path.n - 1, Math.floor((c.s + d) / DS)); if (i < 0) continue; const vm = c.path.VM[i] * (state.grip < 1 ? .9 : 1), al = Math.sqrt(vm * vm + 3.2 * d); if (al < v0) v0 = al; }
     const v = c.v, free = Math.max(1 - Math.pow(v / v0, 4), -3 / c.amax);
     let a = c.amax * free;
@@ -270,10 +281,14 @@ export function stepCars(dt) {
   }
   for (let i = cars.length - 1; i >= 0; i--) {
     const c = cars[i]; if (c.free) continue;
-    c.v = Math.max(0, c.v + c.a * dt);
-    if (c.gap < .2 && c.v > 0 && !c.soft) c.v = Math.min(c.v, .3);
-    c.s += c.v * dt;
-    if (c.lcU < 1) { // ease across the line; slower cars take longer
+    if (c.back > 0) { reverse(c, dt, roadPeds); if (c.lcU < 1) c.latv = 0; }
+    else {
+      c.v = Math.max(0, c.v + c.a * dt);
+      if (c.gap < .2 && c.v > 0 && !c.soft) c.v = Math.min(c.v, .3);
+      c.s += c.v * dt;
+    }
+    if (c.detour) moveOver(c, dt);
+    else if (c.lcU < 1 && !(c.back > 0)) { // ease across the line; slower cars take longer
       c.lcU = Math.min(1, c.lcU + dt / 3.8 * Math.min(1, c.v / 8));
       const u = c.lcU, e = 1 - u * u * u * (10 - 15 * u + 6 * u * u), o = c.off0 * e; c.latv = (o - c.off) / dt; c.off = o;
       if (u >= 1) c.off = c.latv = 0;
@@ -285,6 +300,7 @@ export function stepCars(dt) {
   for (const c of cars) lamps(c);
 }
 function lamps(c) { // what other road users can read from the lights
+  if (c.detour || c.stuck > 2) { c.brk = c.v < .3 || c.a < -.7; const d = c.detour, out = d ? c.s - c.L / 2 < d.s2 - 4 ? d.side : -d.side : c.lane === 0 ? 1 : -1; c.blinker = Math.sign(out); return; }
   if (c.free) { c.brk = c.braking; c.blinker = c.sign; return; }
   c.brk = c.v < .3 || c.a < (c.brk ? -.25 : -.7);
   if (c.on) { c.blinker = c.on === 'link' && c.s - c.L < c.path.outS - 6 ? (c.route === 'L' ? -1 : 1) : 0; return; }

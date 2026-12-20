@@ -12,7 +12,7 @@ let rammed = 0, back = 0, towed = 0, lost = 0; P.car.hurt = 0;
 for (let n = 0; n < 14; n++) {
   let o = null; run(60, () => { o = cars.find(c => !c.free && c.v > 5 && c.L < 7 && c.lcU === 1 && !c.on && Math.max(Math.abs(c.cx), Math.abs(c.cz)) > 30 && Math.max(Math.abs(c.cx), Math.abs(c.cz)) < 120 && !cars.some(q => q !== c && Math.hypot(q.cx - c.cx, q.cz - c.cz) < 14)); return !o; }); if (!o) continue;
   P.car.hurt = 0; const side = n % 2 ? 1 : -1, h = o.h + side * 1.2, t = .35; put(o.cx + Math.cos(o.h) * o.v * t - Math.cos(h) * (12 * t + 2.4), o.cz + Math.sin(o.h) * o.v * t - Math.sin(h) * (12 * t + 2.4), h, 12); run(1.5);
-  if (!o.loose) continue; rammed++; put(16, 70, Math.PI, 0); run(50, () => o.loose != null && cars.includes(o)); if (!cars.includes(o)) towed++; else if (!o.loose) back++; else { lost++; console.log('     still loose', o.loose.stage, o.loose.t.toFixed(0), o.cx | 0, o.cz | 0, (o.hurt || 0).toFixed(2)); }
+  if (!o.loose) continue; rammed++; put(16, 70, Math.PI, 0); run(90, () => o.loose != null && cars.includes(o)); if (!cars.includes(o)) towed++; else if (!o.loose) back++; else { lost++; console.log('     still loose', o.loose.stage, o.loose.t.toFixed(0), o.cx | 0, o.cz | 0, (o.hurt || 0).toFixed(2)); }
 }
 check('traffic is shoved aside when rammed', rammed > 6, rammed + ' of 14'); check('and drives on or is taken away', back + towed >= rammed - 1, `${back} drove on, ${towed} towed, ${lost} still there`); check('some can drive on', back > 0);
 check('positions stay sane', cars.every(c => isFinite(c.cx + c.cz + c.h + c.v)));

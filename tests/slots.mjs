@@ -25,6 +25,11 @@ check('loading the backup brings them back', S.restoreBackup(file) === 2 && S.lo
 check('a file that is not a backup is refused', S.restoreBackup('{"hello":1}') === 0 && S.restoreBackup('not json') === 0);
 const half = JSON.parse(file); half.slots[3] = { money: 'lots' }; S.forget(3); check('a broken slot in a backup is skipped', S.restoreBackup(JSON.stringify(half)) === 1 && !S.load(3));
 
+// a save that got damaged
+S.useSlot(1); P = game.play('hatch', 0x8e1717); P.money = 444; run(1); P.save(); S.keepSpare(); game.quit(); localStorage.setItem('crossroads-save-1', '{"money":44');
+check('a damaged save is brought back from the spare copy', S.load(1) && S.load(1).money === 444); check('the backup file uses it too', JSON.parse(S.backup()).slots[1].money === 444);
+P = game.play('hatch', 0x8e1717); check('and you play on with it', P.money === 444); game.quit(); S.forget(1); check('deleting a slot deletes the spare too', !S.load(1));
+
 // settings
 setPref('look', 9); check('look speed is kept within limits', prefs.look === 2.5); setPref('look', 1.4); check('look speed is remembered', JSON.parse(localStorage.getItem('crossroads-settings')).look === 1.4);
 setPref('quality', 'low'); check('low graphics: fewer cars and people', state.quality === 'low' && state.trafficMul === DENSITY.low && state.crowdMul === DENSITY.low);

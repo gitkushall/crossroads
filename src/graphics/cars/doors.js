@@ -15,7 +15,7 @@ const TEST = `varying vec3 vCar; uniform vec4 dA, dB, dC;
 bool inDoor(vec3 p) { float up = clamp((p.y - dA.w + .02) / dB.z, 0., 1.), side = p.y < dA.w ? dB.w - .1 : mix(dB.w, dC.x, up) - .05;
   return p.x < dA.x && p.x > dA.y && p.y > dA.z && p.y < dA.w + dB.z - .09 && p.z < -side && (p.y < dA.w - .03 || p.x < dB.x - dB.y * up - .1); }
 bool inCabin(vec3 p) { return p.x > dC.y - .02 && p.x < dB.x - .005 && p.y > dC.z - .06 && p.y < dA.w + .04 && abs(p.z) < dB.w - .03; }`;
-const RULE = { hole: 'if (inDoor(vCar)) discard;', door: 'if (!inDoor(vCar)) discard;', bodyhole: 'if (inDoor(vCar) || inCabin(vCar)) discard;', lining: 'if (!inDoor(vCar) || vCar.y > dA.w + .03) discard;', bodydoor: 'if (!inDoor(vCar) || inCabin(vCar)) discard;' };
+const RULE = { open: 'if (inCabin(vCar)) discard;', hole: 'if (inDoor(vCar)) discard;', door: 'if (!inDoor(vCar)) discard;', bodyhole: 'if (inDoor(vCar) || inCabin(vCar)) discard;', lining: 'if (!inDoor(vCar) || vCar.y > dA.w + .03) discard;', bodydoor: 'if (!inDoor(vCar) || inCabin(vCar)) discard;' };
 const made = new WeakMap();
 function cut(m, kind) { // the same material, with part of the car left out
   let by = made.get(m); if (!by) made.set(m, by = {});
@@ -30,6 +30,8 @@ function cut(m, kind) { // the same material, with part of the car left out
   }
   const s = by[kind]; if (m.emissive) { s.emissive.copy(m.emissive); s.emissiveIntensity = m.emissiveIntensity; } if (kind === 'door' && m.transparent) s.side = T.DoubleSide; return s;
 }
+function measure(I) { A.value.set(I.front, I.rear, I.sill, I.top); B.value.set(I.xf, I.tf, I.ch, I.hw); C.value.set(I.tw, I.back, I.floor, 0); }
+export function hollowBody(type, paint) { measure(cabinOf(type)); return cut(paint, 'open'); } // for the garage: the same body without the solid block inside
 const BOX = new T.BoxGeometry(1, 1, 1), box = (x0, x1, y0, y1, z0, z1) => { const m = new T.Mesh(BOX); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.scale.set(x1 - x0, y1 - y0, z1 - z0); m.receiveShadow = true; return m; };
 let rig = null;
 function build(c) {
@@ -59,7 +61,7 @@ export function drawDoors() {
   c.driverHidden = close;
   if (inside) { det.material = rig.plainDet; ext.pane.material = rig.plainPane; return; }
   if (inner.grp.parent !== c.m.grp) c.m.grp.add(inner.grp);
-  A.value.set(I.front, I.rear, I.sill, I.top); B.value.set(I.xf, I.tf, I.ch, I.hw); C.value.set(I.tw, I.back, I.floor, 0);
+  measure(I);
   const paint = wornPaint(c); det.geometry = c.dents && c.dents.length ? ext.trim : ext.bare;
   body.material = cut(paint, 'bodyhole'); det.material = cut(rig.plainDet, 'hole'); ext.pane.visible = true; ext.pane.material = cut(rig.plainPane, 'hole');
   for (const s of rig.skins) { s.d.geometry = s.src.geometry; s.d.material = s.kind ? cut(paint, 'bodydoor') : cut(s.src === det ? rig.plainDet : rig.plainPane, 'door'); }

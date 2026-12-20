@@ -1,6 +1,6 @@
 // Playing with thumbs: a stick on the left, buttons on the right, drag anywhere else to look round.
-import { DENSITY, prefs } from './prefs.js';
 // Shown on phones and tablets, or on any screen the moment it is touched.
+import { DENSITY, prefs } from './prefs.js';
 import { $ } from '../../shared/layout.js';
 import { state } from '../../shared/state.js';
 import { release, stick, thumb, touchOnly, turnView } from './input.js';
@@ -35,7 +35,7 @@ addEventListener('touchstart', useTouch, { passive: true, capture: true });
 for (const b of pad.querySelectorAll('.tb')) {
   const k = b.dataset.k, up = e => { if (e.pointerId !== b.held) return; b.held = null; b.classList.remove('on'); thumb(k, false); };
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.held = e.pointerId; b.classList.add('on'); thumb(k, true); });
-  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+  for (const e of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(e, up);
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
 $('#prompt').addEventListener('click', () => { const k = $('#prompt').textContent.startsWith('T ') ? 'tow' : 'use'; thumb(k, true); thumb(k, false); }); // the hint itself is a button
@@ -46,20 +46,22 @@ function moveStick(x, y) {
   let dx = (x - ox) / REACH, dy = (y - oy) / REACH; const d = Math.hypot(dx, dy); if (d > 1) { dx /= d; dy /= d; }
   knob.style.transform = `translate(${dx * REACH}px,${dy * REACH}px)`;
   const k = Math.min(1, d), live = k < DEAD ? 0 : (k - DEAD) / (1 - DEAD) / (k || 1); stick.x = dx * live; stick.y = -dy * live;
+  if (pad.dataset.mode === 'drive') stick.x *= .45 + .55 * Math.abs(stick.x); // small thumb movements steer gently; all the way is still full lock
 }
 zone.addEventListener('pointerdown', e => {
   if (held != null) return; e.preventDefault(); zone.setPointerCapture(e.pointerId); held = e.pointerId;
   const r = zone.getBoundingClientRect(); ox = e.clientX; oy = e.clientY; base.style.left = ox - r.left + 'px'; base.style.top = oy - r.top + 'px'; base.classList.add('on'); stick.on = true; moveStick(ox, oy);
 });
 zone.addEventListener('pointermove', e => { if (e.pointerId === held) moveStick(e.clientX, e.clientY); });
-const letGoStick = e => { if (e.pointerId !== held) return; held = null; stick.on = false; stick.x = stick.y = 0; base.classList.remove('on'); base.style.left = base.style.top = ''; knob.style.transform = ''; };
-zone.addEventListener('pointerup', letGoStick); zone.addEventListener('pointercancel', letGoStick);
+const letGoStick = e => { if (held == null || e && e.pointerId !== held) return; held = null; stick.on = false; stick.x = stick.y = 0; base.classList.remove('on'); base.style.left = base.style.top = ''; knob.style.transform = ''; };
+for (const e of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(e, letGoStick);
+addEventListener('blur', () => letGoStick()); // a call or a notification: no thumb stays down
 
 // looking round: drag on any free part of the screen
 const looking = new Map(), lookZone = $('#lookZone');
 lookZone.addEventListener('pointerdown', e => { e.preventDefault(); lookZone.setPointerCapture(e.pointerId); looking.set(e.pointerId, [e.clientX, e.clientY]); });
 lookZone.addEventListener('pointermove', e => { const p = looking.get(e.pointerId); if (!p) return; turnView((e.clientX - p[0]) * LOOK * prefs.look, -(e.clientY - p[1]) * LOOK * prefs.look * (prefs.invert ? -1 : 1)); p[0] = e.clientX; p[1] = e.clientY; });
-const stopLook = e => looking.delete(e.pointerId); lookZone.addEventListener('pointerup', stopLook); lookZone.addEventListener('pointercancel', stopLook);
+const stopLook = e => looking.delete(e.pointerId); for (const e of ['pointerup', 'pointercancel', 'lostpointercapture']) lookZone.addEventListener(e, stopLook);
 
 // a phone game fills the screen and lies on its side, where the browser allows it (not Safari on iPhone: add it to the Home Screen instead)
 export function fullScreen() {
@@ -75,8 +77,11 @@ export function phoneCity() { // the Low graphics setting, which phones start on
 }
 
 // every picture: show the buttons that make sense right now
+const upright = typeof matchMedia === 'function' ? matchMedia('(orientation:portrait)') : { matches: false }; let held0 = null; // the speed to go back to once the phone is turned sideways again
 export function drawTouch() {
-  const P = state.player; if (!touchOnly.now || !P) return;
-  const mode = P.mode === 'drive' && !P.busy ? 'drive' : 'walk'; if (pad.dataset.mode !== mode) { pad.dataset.mode = mode; release(); }
+  const P = state.player; if (!touchOnly.now || !P) { held0 = null; return; }
+  if (upright.matches && !P.paused && held0 == null && state.speed) { held0 = state.speed; state.speed = 0; release(); letGoStick(); } // nothing to see: the city waits
+  else if (!upright.matches && held0 != null) { if (!P.paused) state.speed = held0; held0 = null; }
+  const mode = P.mode === 'drive' && !P.busy ? 'drive' : 'walk'; if (pad.dataset.mode !== mode) { pad.dataset.mode = mode; release(); letGoStick(); }
   pad.classList.toggle('menu', !!(P.shopping || P.paused || P.busy));
 }

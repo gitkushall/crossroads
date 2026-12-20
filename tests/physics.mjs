@@ -15,6 +15,10 @@ for (const wet of [1, .8]) for (const type in CARS) {
   check(`${type} ${wet < 1 ? 'wet' : 'dry'}: never more grip than the tyres have`, most < limit * 1.04 + .9, /* plus air and rolling drag */ `${most.toFixed(1)} of ${limit.toFixed(1)} m/s²`); check('     and stays in hand without the handbrake', spin < .5, `drifts ${(spin * 57.3).toFixed(0)}° at most`); cars.splice(cars.indexOf(c), 1);
 }
 state.grip = 1;
+for (const type of ['hatch', 'van', 'bike']) { // at speed a short tap on the key is a small correction, and the car takes a moment to follow
+  const c = freeCar(type, 0, 0, 0, 0); put(c, { vx: 25, v: 25 }); step(c, .15, ['right']); step(c, 2, []); const tap = c.h * 57.3; put(c, { vx: 25, v: 25 }); let t = 0; step(c, 1, ['right'], now => { if (!t && c.twist > .22) t = now; });
+  check(`${type}: calm steering at 90 km/h`, tap > .4 && tap < 3.4 && t > .07, `a tap turns it ${tap.toFixed(1)}°, answers in ${t.toFixed(2)} s`); cars.splice(cars.indexOf(c), 1);
+}
 let c = mine; put(c, { vx: 13, v: 13 }); let wide = 0; step(c, 1.1, ['right', 'space'], () => { if (Math.hypot(c.vx, c.vz) > 4) wide = Math.max(wide, Math.abs(drift(c))); }); check('the handbrake makes it slide', wide > .5, (wide * 57.3).toFixed(0) + '°');
 put(c, { vx: 20, v: 20 }); let dive = 0, level = 0; step(c, .6, ['down'], () => { dive = Math.min(dive, c.pitch); }); put(c, { vx: 14, v: 14 }); step(c, 1, ['right'], () => { level = Math.min(level, c.roll); }); check('it dives when braking and leans in corners', dive < -.02 && level < -.04, `${(-dive * 57.3).toFixed(1)}° and ${(-level * 57.3).toFixed(1)}°`);
 put(c, {}); step(c, 3, []); check('parked means parked', c.v === 0 && Math.abs(c.pitch) < .002 && c.cx === 100);

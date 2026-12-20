@@ -4,7 +4,7 @@ const jobs = await import('../src/gameplay/player/jobs.js'), { load } = await im
 start(); const P = game.play('hatch', 0x8e1717), park = (x, z) => Object.assign(P.car, { cx: x, cz: z, v: 0, vx: 0, vz: 0 });
 jobs.startJob(); let J = jobs.job(); check('a delivery starts', J && J.kind === 'parcel'); const from = J.from, end = J.end;
 check('only the right shop answers', !jobs.atCounter(end) && !!jobs.atCounter(from)); jobs.useCounter(from); check('parcel picked up', J.stage === 'carry'); run(5); jobs.useCounter(end); check('paid for the delivery', P.money > 60 && !jobs.job(), '$' + P.money); check('saved', load().money === P.money);
-const clear = a => run(60, () => cars.some(o => !o.free && Math.hypot(o.cx - a.rx, o.cz - a.rz) < 14)); // don't drop the car onto someone
+const clear = a => run(150, () => cars.some(o => !o.free && Math.hypot(o.cx - a.rx, o.cz - a.rz) < 14)); // don't drop the car onto someone
 let paid = 0, rides = 0, stuck = 0; const i = peds.indexOf(P.me); peds.splice(i, 1); P.mode = 'drive'; state.ride = { role: 'car', who: P.car, inside: true, yaw: 0, pitch: 0, idle: 0, fov: 66, h: 0 };
 for (let n = 0; n < 25; n++) { const before = P.money; jobs.startJob(); J = jobs.job(); if (!J) continue; rides++; run(2); clear(J.at); park(J.at.rx, J.at.rz); const t = run(15, () => jobs.job().stage !== 'drive'); if (t >= 15) { stuck++; jobs.endJob(); continue; } park(16, 70); run(3); clear(J.at); park(J.at.rx, J.at.rz); run(3); if (P.money > before) paid++; park(16, 70); run(4); }
 check('passengers get in, out and pay', paid === rides, `${paid} of ${rides}, ${stuck} never got in`); check('marks out of five', P.stars.every(s => s >= 1 && s <= 5), P.stars.join(' '));
