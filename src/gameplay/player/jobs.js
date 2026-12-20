@@ -38,15 +38,16 @@ export function startJob(id) { // no id: cancel the job in progress, or start th
   const P = state.player;
   if (!id && work.J) { endJob(); news('Job cancelled.', 2.5); return; }
   const K = id ? KINDS.find(k => k.id === id) : P.mode === 'drive' ? ride : parcel; if (!K) return;
-  if (K.car !== (P.mode === 'drive')) { news(K.car ? 'Get in your car for that one.' : 'That one is on foot. Get out of the car first.', 3.5); return; }
   if (K.seats && P.car.type === 'bike') { news('Not on the bike. Take a car, or try a courier run.', 4); return; }
+  if (K.car !== (P.mode === 'drive')) { news(K.car ? (P.car.type === 'bike' ? 'Get on your bike for that one.' : 'Get in your car for that one.') : 'That one is on foot. Get out of the car first.', 3.5); return; }
   endJob(); work.J = K.start(P); if (!work.J) news('No work like that nearby right now. Try again in a moment.', 3.5);
 }
 export function jobBoard(close) { // what the job board offers: [label, note, action]
   const J = work.J, P = state.player;
   if (J) return [['Cancel: ' + kind(J).title, '', () => { close(); startJob(); }], ['Keep going', '', close]];
-  const done = id => (P.done && P.done[id]) || 0;
-  return KINDS.map(K => [`${K.title}\n${K.blurb}`, (K.car ? 'car' : 'on foot') + (done(K.id) ? ` · ${done(K.id)} done` : ''), () => { close(); startJob(K.id); }]);
+  const done = id => (P.done && P.done[id]) || 0, bike = P.car.type === 'bike', where = K => !K.car ? 'on foot' : !bike ? 'car' : K.seats ? 'needs a car' : 'bike';
+  const list = bike ? [...KINDS.filter(K => !K.seats), ...KINDS.filter(K => K.seats)] : KINDS; // on the bike, what you can't do comes last
+  return list.map(K => [`${K.title}\n${K.blurb}`, where(K) + (done(K.id) ? ` · ${done(K.id)} done` : ''), () => { close(); startJob(K.id); }]);
 }
 export const atCounter = s => { const J = work.J, K = J && kind(J); return K && K.counter ? K.counter(J, s) : ''; }; // what the job wants at this counter
 export function useCounter(s) { const J = work.J; kind(J).useCounter(J, s); }

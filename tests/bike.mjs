@@ -12,6 +12,7 @@ for (const side of [-1, 1]) { // on from either side, always ending up in the sa
   check('     and off again on the left', P.mode === 'walk' && !P.me.seat && !state.rider && toCar(c, P.me.x, P.me.z)[1] < -c.W / 2, t2.toFixed(1) + ' s');
 }
 [P.me.x, P.me.z] = toWorld(c, -.3, -1.2); use(); run(.3); use(); check('E again hurries', until(() => P.mode === 'drive' && !P.busy) < 1.6);
+{ const { jobBoard } = await import('../src/gameplay/player/jobs.js'), b = jobBoard(() => {}); check('on the bike the board starts with what you can do', b.length === 9 && b[0][1].startsWith('bike') && b.slice(-3).every(r => r[1].startsWith('needs a car')), b.map(r => r[0].split('\n')[0]).join(', ')); }
 startJob('ride'); check('no passengers on the bike', !state.player.me.down && !(await import('../src/gameplay/player/jobs.js')).job());
 // riding
 const town = WALLS.splice(0), put = v => Object.assign(c, { cx: 100, cz: 100, h: 0, vx: v, vz: 0, v, twist: 0, wheel: 0, bank: 0, roll: 0, hurt: 0, pull: 0, ax: 0, fuel: 4 }), { drive } = await import('../src/gameplay/player/playerCar.js'), go = (s, keys) => { T.hold(keys); for (let i = 0; i < s * 60; i++) { drive(c, 1 / 60, true); c.cx = c.cz = 100; } T.hold([]); };

@@ -134,3 +134,5 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [x] Two cars could wait for each other for ever behind a parked car: fixed
 - [x] The garage menu prepares its graphics while loading
 - [x] `tests/begin.mjs`; `tests/work.mjs` covers the new jobs
+- [x] On the bike, the board starts with the jobs a bike can do; the ones that need a car come last and say so
+- [x] The first crash on the bike no longer builds its graphics while riding

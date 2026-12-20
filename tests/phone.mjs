@@ -1,5 +1,5 @@
 // Plays on a phone-sized touch screen with real finger touches: node tests/phone.mjs [screenshot folder]
-import { open } from './browser.mjs'; import fs from 'fs';
+import { begin, open } from './browser.mjs'; import fs from 'fs';
 const dir = process.argv[2] || 'tests/out-phone'; fs.mkdirSync(dir, { recursive: true });
 const { browser, page: p, errors } = await open({ width: 844, height: 390, scale: 2, phone: true });
 const cdp = await p.context().newCDPSession(p); let bad = 0;
@@ -16,7 +16,7 @@ const me = () => p.evaluate(() => { const P = __game.state.player, f = x => +x.t
 await wait(800); check('a touch screen gets touch controls', await p.evaluate(() => document.body.classList.contains('touch')));
 check('fewer cars and people on a phone', await p.evaluate(() => __game.state.trafficMul < 1 && __game.state.crowdMul < 1), await p.evaluate(() => `${__sim.cars.length} cars, ${__sim.peds.length} people`));
 await shot('title'); await tapAt(...await centre('#enter-city')); await wait(400); await shot('modes'); await tapAt(...await centre('#roam')); await wait(400); await shot('slots'); await tapAt(...await centre('#slotList .slot .go')); await wait(400); await shot('garage'); await tapAt(...await centre('#play')); await wait(1200);
-check('starts at the wheel with the pedals showing', await p.evaluate(() => getComputedStyle(document.querySelector('#pad')).display === 'block' && document.querySelector('#pad').dataset.mode === 'drive')); await shot('start'); await p.evaluate(() => { __game.game.quit(); __game.game.play('hatch', 0x8e1717, 'home'); }); await wait(1200);
+check('starts at the wheel with the pedals showing', await p.evaluate(() => getComputedStyle(document.querySelector('#pad')).display === 'block' && document.querySelector('#pad').dataset.mode === 'drive')); await shot('start'); await begin(p); await wait(1200);
 check('on foot, the stick and buttons show', await p.evaluate(() => getComputedStyle(document.querySelector('#pad')).display === 'block' && document.querySelector('#pad').dataset.mode === 'walk')); await shot('walk');
 // walk with the stick: a little push walks, a full push runs
 let a = await me(); await down(1, 110, 300); await move(1, 110, 282); await wait(1400); const slow = (await me()).sp; await move(1, 110, 230); await wait(1400); const fast = (await me()).sp; await up(1); let b = await me();

@@ -1,5 +1,5 @@
 // Plays the game with real key presses: node tests/play.mjs [screenshot folder]
-import { open } from './browser.mjs'; import fs from 'fs';
+import { begin, open } from './browser.mjs'; import fs from 'fs';
 const dir = process.argv[2] || 'tests/out'; fs.mkdirSync(dir, { recursive: true });
 const { browser, page: p, errors } = await open({ width: 1300, height: 800 });
 let bad = 0; const check = (name, ok, info = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, info); };
@@ -9,7 +9,7 @@ const hold = async (keys, ms) => { for (const k of keys) await p.keyboard.down(k
 const put = (x, z, look) => p.evaluate(([x, z, l]) => { const P = __game.state.player; Object.assign(P.me, { x, z, vx: 0, vz: 0, inShop: null }); if (l != null) __game.state.ride.look = l; }, [x, z, look]);
 const putCar = (x, z, h, v = 0) => p.evaluate(([x, z, h, v]) => { const c = __game.state.player.car; Object.assign(c, { cx: x, cz: z, h, vx: Math.cos(h) * v, vz: Math.sin(h) * v, v }); }, [x, z, h, v]);
 await wait(800); await shot('menu'); await p.click('#enter-city'); await p.click('#roam'); await p.click('#slotList .slot .go'); await p.click('#play'); await wait(900); let s = await look(); await shot('start'); check('starts at the wheel, on the road', s.mode === 'drive' && Math.abs(s.v) < .1, JSON.stringify(s));
-await hold(['KeyW'], 1200); let t0 = await look(); check('and the gas works at once', t0.v > 2, t0.v + ' m/s'); await p.evaluate(() => { __game.game.quit(); __game.game.play('hatch', 0x8e1717, 'home'); }); await wait(900); s = await look(); await shot('foot'); check('on foot at home', s.mode === 'walk', JSON.stringify(s));
+await hold(['KeyW'], 1200); let t0 = await look(); check('and the gas works at once', t0.v > 2, t0.v + ' m/s'); await begin(p); await wait(900); s = await look(); await shot('foot'); check('on foot at home', s.mode === 'walk', JSON.stringify(s));
 await hold(['KeyW'], 1500); let t = await look(); check('walks', Math.hypot(t.x - s.x, t.z - s.z) > 1.2, JSON.stringify(t));
 await put(t.cx - 1, t.cz + 1.5); await wait(250); check('prompt by the car', (await p.textContent('#prompt')).includes('Get in'));
 await p.keyboard.press('KeyE'); await wait(9000); s = await look(); check('gets in', s.mode === 'drive'); await shot('car');

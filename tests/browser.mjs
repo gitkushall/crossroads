@@ -9,3 +9,6 @@ export async function open({ seed = 12345, width = 900, height = 600, url = URL_
   await page.goto(url); await page.waitForFunction(() => window.__sim, null, { timeout: 60000 });
   return { browser, page, errors };
 }
+export const begin = (page, type = 'hatch', paint = 0x8e1717, from = 'home') => page.evaluate(([type, paint, from]) => { // a fresh game with this vehicle, whatever a new save owns
+  if (__game.state.player) __game.game.quit(); for (const k of Object.keys(localStorage)) if (k.startsWith('crossroads-save')) localStorage.removeItem(k); __game.game.play(type, paint, from);
+}, [type, paint, from]);

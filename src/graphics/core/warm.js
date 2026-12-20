@@ -21,7 +21,7 @@ function views(car) { // on foot, beside the car, at the wheel (twice: the mirro
 }
 const DENTS = [{ a: 1.9, b: .2, na: -1, nb: 0, deep: .45 }, { a: 0, b: .8, na: 0, nb: -1, deep: .3 }];
 function pictures(car, bike, showroom) { // everything a player can meet in the first minutes, as [ride, view, what to do first]
-  const all = views(car), dent = on => () => { car.dents = on ? DENTS : []; car.dentId = (car.dentId || 0) + 1; };
+  const all = views(car), dent = on => () => { for (const c of [car, bike]) { c.dents = on ? DENTS : []; c.dentId = (c.dentId || 0) + 1; } };
   all.push([{ role: 'car', who: bike, inside: true }, { from: 'driver', car: bike, yaw: 0, pitch: -.1, fov: 66, near: .07 }]);
   return [...all, ...all.slice(1, 4).map((v, i) => i ? v : [...v, dent(true)]), [...all[0], () => { dent(false)(); showroom(); }]];
 }

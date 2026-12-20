@@ -1,16 +1,17 @@
 // Shops, stepping into traffic, being hit, and blocking a lane: node tests/street.mjs [folder]
-import { open } from './browser.mjs'; import fs from 'fs';
+import { begin, open } from './browser.mjs'; import fs from 'fs';
 const dir = process.argv[2] || 'tests/out'; fs.mkdirSync(dir, { recursive: true });
 const { browser, page: p, errors } = await open({ width: 1300, height: 800, seed: +(process.argv[3] || 12345) });
 let bad = 0; const check = (n, ok, i = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', n, i); }, wait = ms => p.waitForTimeout(ms), shot = n => p.screenshot({ path: `${dir}/${n}.png` });
 const put = (x, z, l) => p.evaluate(([x, z, l]) => { const { state } = __game; Object.assign(state.player.me, { x, z, vx: 0, vz: 0, inShop: null }); state.ride.look = l; }, [x, z, l]);
 const hold = async (keys, ms) => { for (const k of keys) await p.keyboard.down(k); await wait(ms); for (const k of keys) await p.keyboard.up(k); };
-await p.click('#enter-city'); await p.click('#roam'); await p.click('#slotList .slot .go'); await p.click('#play'); await wait(500); await p.evaluate(() => { __game.game.quit(); __game.game.play('hatch', 0x8e1717, 'home'); }); await wait(500);
+await p.click('#enter-city'); await p.click('#roam'); await p.click('#slotList .slot .go'); await p.click('#play'); await wait(500); await begin(p); await wait(500);
 // shop
-const s = await p.evaluate(() => { const s = __game.shops.find(s => !s.reserved); return { x: s.x, z: s.z, nx: s.nx, nz: s.nz }; });
-await put(s.x + s.nx * 1.4, s.z + s.nz * 1.4, Math.atan2(-s.nz, -s.nx)); await hold(['KeyW'], 2600); check('walks into a shop', await p.evaluate(() => !!__game.state.player.me.inShop), await p.textContent('#prompt')); await shot('shop');
+const s = await p.evaluate(() => { const s = __game.shops.find(s => !s.reserved && !__sim.peds.some(q => Math.hypot(q.x - s.x, q.z - s.z) < 4)); return { x: s.x, z: s.z, nx: s.nx, nz: s.nz }; });
+const walk = async (key, there) => { await p.keyboard.down(key); await p.waitForFunction(there, s, { timeout: 12000 }).catch(() => {}); await p.keyboard.up(key); }, depth = 'const m = __game.state.player.me, d = (m.x - s.x) * s.nx + (m.z - s.z) * s.nz;'; // a passer-by in the doorway takes a moment to get round
+await put(s.x + s.nx * 1.4, s.z + s.nz * 1.4, Math.atan2(-s.nz, -s.nx)); await walk('KeyW', new Function('s', depth + 'return m.inShop && d < -1.4;')); check('walks into a shop', await p.evaluate(() => !!__game.state.player.me.inShop), await p.textContent('#prompt')); await shot('shop');
 await p.keyboard.press('KeyE'); await wait(300); await shot('shop-menu'); await p.keyboard.press('Digit1'); await wait(300); check('buys something', await p.evaluate(() => __game.state.player.bag.length === 1 && __game.state.player.money < 60), await p.textContent('#news')); await p.keyboard.press('KeyE');
-await hold(['KeyS'], 2600); check('walks out again', await p.evaluate(() => !__game.state.player.me.inShop));
+await walk('KeyS', () => !__game.state.player.me.inShop); check('walks out again', await p.evaluate(() => !__game.state.player.me.inShop));
 // step out with time to stop: they brake and shout
 await p.evaluate(() => { __game.shout.count = 0; });
 const near = (min, max, wantV) => p.evaluate(([min, max, wantV]) => new Promise(r => { let t = 0; const f = () => { const c = __sim.cars.find(c => !c.free && c.lcU === 1 && c.L < 7 && c.k === 0 && c.v > wantV && c.cz > 45 && c.cz < 170 && !__sim.cars.some(o => o !== c && o.k === 0 && o.cz < c.cz && c.cz - o.cz < max + 12 && Math.abs(o.cx - c.cx) < 2)); if (c) { const d = (min + max) / 2; Object.assign(__game.state.player.me, { x: c.cx, z: c.cz - c.L / 2 - d, vx: 0, vz: 0, inShop: null }); __game.state.ride.look = Math.PI / 2; window.__c = c; r(c.v); } else ++t < 3000 ? requestAnimationFrame(f) : r(null); }; f(); }), [min, max, wantV]);
