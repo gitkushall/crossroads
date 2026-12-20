@@ -3,6 +3,7 @@ import { $, clamp, pick } from '../../shared/layout.js';
 import { walkOf } from '../../shared/signals.js';
 import { wallsNear } from '../../shared/solids.js';
 import { cars, peds, state } from '../../shared/state.js';
+import { VT } from '../../shared/vehicles.js';
 import { cam, clearView, goal } from './orbit.js';
 import { film } from './film.js';
 import { dropFade, fade } from '../ui/fade.js';
@@ -39,6 +40,19 @@ export function clearView3(x, z, a, d) { // pull the camera in when a wall is in
   for (let t = .6; t < d; t += .2) { const px = x - Math.cos(a) * t, pz = z - Math.sin(a) * t; if (wallsNear(px, pz).some(w => px > w[0] - .25 && px < w[2] + .25 && pz > w[1] - .25 && pz < w[3] + .25)) return Math.max(.8, t - .2); }
   return d;
 }
+const roofs = Object.fromEntries(Object.entries(VT).map(([t, c]) => [t, t === 'bus' || t === 'truck' ? 3.5 : .25 + c.hb + c.ch]));
+export function overTraffic(me, x, z, a, d, hgt) { // a bus, van or car between you and the camera: look down over it, or come closer when it is right behind you
+  const ux = -Math.cos(a), uz = -Math.sin(a); let lift = 0, room = d;
+  for (const c of cars) {
+    const rx = x - c.cx, rz = z - c.cz, high = roofs[c.type] + (c.y || 0) + .3 - hgt; if (c === me || high <= 0 || Math.hypot(rx, rz) > d + c.L) continue;
+    const cc = Math.cos(c.h), sc = Math.sin(c.h); let t0 = 0, t1 = d + .6;
+    for (const [p, v, half] of [[rx * cc + rz * sc, ux * cc + uz * sc, c.L / 2 + .3], [rz * cc - rx * sc, uz * cc - ux * sc, c.W / 2 + .3]]) {
+      if (Math.abs(v) < 1e-6) { if (Math.abs(p) > half) t1 = -1; } else { const near = (-half - p) / v, far = (half - p) / v; t0 = Math.max(t0, Math.min(near, far)); t1 = Math.min(t1, Math.max(near, far)); }
+    }
+    if (t1 <= t0) continue; const e = Math.atan2(high, Math.max(t0, .01)); if (e < 1) lift = Math.max(lift, e); else room = Math.min(room, Math.max(.8, t0 - .15));
+  }
+  return { lift, room };
+}
 const follow = (dt, rate) => 1 - Math.exp(-dt * rate); // the same movement at any number of pictures per second
 // Where the viewer's eyes are. Graphics turns state.view into a real camera.
 export function rideView(dt) { lookThrough(dt); state.view = film(state.view); }
@@ -60,9 +74,9 @@ function lookThrough(dt) {
     at = [eye[0] + Math.cos(p) * Math.cos(a), y + Math.sin(p), eye[2] + Math.cos(p) * Math.sin(a)];
   } else {
     const rush = R.rush = car ? (R.rush || 0) + (clamp(Math.abs(w.v) / 30, 0, 1) - (R.rush || 0)) * follow(dt, 1.6) : 0; // a little further back, and a wider view, at speed
-    const far = car ? w.L * .75 + (w.type === 'bike' && state.player ? 2.7 : 4.6) + rush * 1.6 : w.down ? 5 : 3.4, room = state.player ? clearView3(x, z, a, far) : far;
+    const far = car ? w.L * .75 + (w.type === 'bike' && state.player ? 2.7 : 4.6) + rush * 1.6 : w.down ? 5 : 3.4, hgt = car ? (w.L > 7 ? 3.4 : 1.5) : 1.35 * w.size, over = overTraffic(w, x, z, a, far, hgt), room = Math.min(over.room, state.player ? clearView3(x, z, a, far) : far);
     const dist = R.dist = R.dist == null || room < R.dist ? room : R.dist + (room - R.dist) * follow(dt, 3.5); // in at once when a wall is in the way, gently back out
-    const hgt = car ? (w.L > 7 ? 3.4 : 1.5) : 1.35 * w.size, e = clamp(.24 - R.pitch, .04, 1.2);
+    R.lift = R.lift == null ? over.lift : R.lift + (over.lift - R.lift) * follow(dt, over.lift > R.lift ? 10 : 2); const e = Math.max(clamp(.24 - R.pitch, .04, 1.2), R.lift);
     eye = [x - Math.cos(a) * dist * Math.cos(e), hgt + dist * Math.sin(e), z - Math.sin(a) * dist * Math.cos(e)]; at = [x, hgt + jolt * .18 * Math.sin(state.blinkT * 51), z];
   }
   state.view = { from: 'point', eye, at, up: [0, 1, 0], fov: R.fov + (car && !R.inside ? R.rush * 7 : 0), near: .07 };

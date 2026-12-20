@@ -4,6 +4,10 @@
   --panel:#0c1425e8; --ink:#fff5e1; --dim:#b4bfd0; --line:#ffffff26; --soft:#ffffff12;
   --hot:#ff773d; --on-hot:#17100d; --go:#45dcb4; --stop:#ff5244;
 }
+/* Overpass draws the middle dot with almost no width, so "Buy · $45" looked like "Buy ·$45": take that one sign from a system font. */
+@font-face {font-family:Overpass;font-weight:400;src:local('Helvetica Neue'),local('Arial'),local('Roboto');unicode-range:U+B7}
+@font-face {font-family:Overpass;font-weight:600;src:local('Helvetica Neue'),local('Arial'),local('Roboto');unicode-range:U+B7}
+@font-face {font-family:Overpass;font-weight:800;src:local('Helvetica Neue'),local('Arial'),local('Roboto');unicode-range:U+B7}
 * {box-sizing:border-box;min-width:0}
 [hidden] {display:none!important}
 html,body {margin:0;height:100%;background:#0b1020;color:var(--ink);font:15px/1.4 Overpass,system-ui,sans-serif;overflow:hidden}

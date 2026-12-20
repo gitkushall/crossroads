@@ -136,3 +136,13 @@ Codex's work (graphics, buildings, weather, vehicle models, map and GPS) is not 
 - [x] `tests/begin.mjs`; `tests/work.mjs` covers the new jobs
 - [x] On the bike, the board starts with the jobs a bike can do; the ones that need a car come last and say so
 - [x] The first crash on the bike no longer builds its graphics while riding
+
+## Polish: a walk through every screen (20 Dec)
+- [x] The outside camera looks down over a bus, truck or van that stops behind you; it used to end up inside it
+- [x] J closes the job board as well as opening it
+- [x] Watch city always opens over the crossroads, not above the roof where the last game ended
+- [x] The mechanic's list: key 0 gets you out of the car, and the Close hint stays in view
+- [x] "Buy · $45" has its space back (the font draws the middle dot with almost no width)
+- [x] Low graphics on a phone is sharper (1 pixel instead of .8 per point); it still drops by itself when the phone is slow
+- [x] Tab icon, and an empty list of voices, so the browser no longer reports missing files
+- [x] `tests/camera.mjs`; `tests/menus.mjs` covers the board, the mechanic and Watch city

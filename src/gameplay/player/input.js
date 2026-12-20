@@ -8,7 +8,7 @@ const canvas = $('#c');
 
 const held = new Set(), pressed = new Map();
 const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', Space: 'space',
-  KeyE: 'use', KeyC: 'view', KeyH: 'horn', KeyQ: 'signL', KeyR: 'signR', Escape: 'pause', Digit1: 'one', Digit2: 'two', Digit3: 'three', KeyJ: 'job', KeyT: 'tow', Digit4: 'four', Digit5: 'five', Digit6: 'six', Digit7: 'seven', Digit8: 'eight', Digit9: 'nine' };
+  KeyE: 'use', KeyC: 'view', KeyH: 'horn', KeyQ: 'signL', KeyR: 'signR', Escape: 'pause', Digit1: 'one', Digit2: 'two', Digit3: 'three', KeyJ: 'job', KeyT: 'tow', Digit4: 'four', Digit5: 'five', Digit6: 'six', Digit7: 'seven', Digit8: 'eight', Digit9: 'nine', Digit0: 'zero' };
 const thumbs = new Set(); // buttons held on a touch screen
 export const stick = { x: 0, y: 0, on: false }; // the touch joystick: x right, y forward, -1 to 1
 export const on = k => held.has(k) || thumbs.has(k);

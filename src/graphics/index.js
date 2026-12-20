@@ -1,5 +1,5 @@
 import { limitDetail } from './core/blocks.js';
-import { maxRatio, minRatio } from './core/quality.js';
+import { maxRatio, minRatio, mobile } from './core/quality.js';
 import { updateDistricts } from './world/districts.js';
 import { updateMap, mapOpen } from './view/islandMap.js';
 import { buildHarbour } from './world/harbour.js';
@@ -69,7 +69,7 @@ export function draw(dt, opening) {
 const res = { ratio: maxRatio, ms: 16, hold: 2, good: 0, wait: 8 };
 function adaptRes(ms) {
   if (ms > 250) return;
-  const most = Math.min(maxRatio, state.quality === 'low' ? .8 : state.quality === 'medium' ? 1.5 : maxRatio);
+  const most = Math.min(maxRatio, state.quality === 'low' ? (mobile ? 1 : .8) : state.quality === 'medium' ? 1.5 : maxRatio);
   const least = Math.min(most, state.quality === 'low' ? .6 : minRatio);
   if (res.ratio > most + .001) {
     res.ratio = most; res.hold = 1.5; setResolution(most);

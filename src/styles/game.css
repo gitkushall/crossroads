@@ -28,11 +28,16 @@
 #pinFuel {background:#96660a}
 #pinFuel::after {border-top-color:#96660a}
 
-#shop {position:absolute;z-index:4;right:18px;top:50%;transform:translateY(-50%);width:min(350px,calc(100vw - 32px));max-height:calc(100dvh - 150px);overflow:auto;padding:20px;background:#0c1425f5;border:1px solid var(--line);border-radius:9px;pointer-events:auto}
+#shop {position:absolute;z-index:4;right:18px;top:50%;transform:translateY(-50%);width:min(350px,calc(100vw - 32px));max-height:calc(100dvh - 150px);display:flex;flex-direction:column;padding:20px;background:#0c1425f5;border:1px solid var(--line);border-radius:9px;pointer-events:auto}
 #shop h3 {margin:0 0 12px;font-size:26px;font-weight:800;letter-spacing:-.03em}
 #shop p {margin:12px 0 0;font-size:13px;color:var(--dim)}
+#shopClose {display:none;position:absolute;right:8px;top:6px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink);font-size:30px;line-height:1;cursor:pointer}
+body.touch #shopClose {display:block}
+body.touch #shopName {padding-right:40px}
+#goods {overflow:auto;min-height:0}
 #goods button {display:flex;align-items:center;gap:12px;width:100%;min-height:46px;margin-bottom:6px;padding:6px 14px 6px 10px;border:1px solid transparent;border-radius:6px;background:var(--soft);color:var(--ink);font-weight:700;font-size:15.5px;line-height:1.25;text-align:left;cursor:pointer}
 #goods button:hover {border-color:var(--hot)}
+#goods:has(button:nth-child(10)) button {min-height:40px;margin-bottom:4px}
 #goods span {flex:1}
 #goods small {display:block;color:var(--dim);font-weight:400;font-size:13px}
 #goods em {font-style:normal;font-weight:700;font-size:13px;color:var(--dim);white-space:nowrap}

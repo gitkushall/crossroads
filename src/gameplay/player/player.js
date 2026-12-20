@@ -113,13 +113,14 @@ function openStation(S) {
   P.menu = fuelMenu(P, () => { closeShop(); grab(); }); if (P.mode === 'drive') P.menu.push([off(P), 0, () => { closeShop(); grab(); getOut(); }]); else if (reach(P.car, P.me) < 4) P.menu.push([into(P), 0, () => { closeShop(); grab(); getIn(); }]);
   showMenu(P.menu);
 }
+$('#shopClose').addEventListener('click', () => { closeShop(); grab(); }); // only shown on touch screens
 const closeHint = () => { $('#shop p').innerHTML = touchOnly.now ? '' : '<kbd>E</kbd> Close'; };
 function showMenu(items) { // a numbered list in the side panel; a note can be a price or a few words
-  $('#goods').replaceChildren(...items.map(([n, c], i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd><span></span><em></em>`; const [name, about] = n.split('\n'); b.children[1].textContent = name; if (about) { const s = document.createElement('small'); s.textContent = about; b.children[1].append(s); } b.children[2].textContent = typeof c === 'number' ? (c ? '$' + c : '') : c || ''; if (typeof c === 'number') b.children[2].className = 'price'; b.addEventListener('click', () => buy(i)); return b; }));
+  $('#goods').replaceChildren(...items.map(([n, c], i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i < 9 ? i + 1 : 0}</kbd><span></span><em></em>`; if (i > 8 && i < items.length - 1) b.children[0].style.visibility = 'hidden'; const [name, about] = n.split('\n'); b.children[1].textContent = name; if (about) { const s = document.createElement('small'); s.textContent = about; b.children[1].append(s); } b.children[2].textContent = typeof c === 'number' ? (c ? '$' + c : '') : c || ''; if (typeof c === 'number') b.children[2].className = 'price'; b.addEventListener('click', () => buy(i)); return b; }));
   closeHint(); $('#shop').hidden = false;
 }
 function openBoard() { // J: what work there is
-  const P = state.player; P.shopping = { garage: true }; release(); letGo(); $('#shopName').textContent = 'Jobs'; P.menu = jobBoard(() => { closeShop(); grab(); }); showMenu(P.menu);
+  const P = state.player; P.shopping = { garage: true, board: true }; release(); letGo(); $('#shopName').textContent = 'Jobs'; P.menu = jobBoard(() => { closeShop(); grab(); }); showMenu(P.menu);
 }
 export function buy(i) {
   const P = state.player, s = P && P.shopping; if (!s || P.paused) return; if (s.garage) { if (P.menu[i]) P.menu[i][2](); return; } if (!GOODS[s.trade][i]) return; const [name, cost] = GOODS[s.trade][i];
@@ -142,9 +143,10 @@ tap('use', () => { const P = state.player; if (!playing()) return; if (boarding(
 tap('view', () => { if (!playing() || state.player.me.down || state.player.busy) return; const R = state.ride; R.inside = !R.inside; view[R.role === 'car' ? 'car' : 'foot'] = R.inside; R.yaw = 0; R.pitch = R.role === 'car' ? 0 : -.05; });
 tap('horn', () => { const P = state.player; if (playing() && P.mode === 'drive') horn(P.car.cx, P.car.cz, .5); });
 for (const [k, s] of [['signL', -1], ['signR', 1]]) tap(k, () => { const c = state.player.car; if (playing() && state.player.mode === 'drive') { c.sign = c.sign === s ? 0 : s; c.signed = false; } });
-tap('job', () => { const P = state.player; if (playing() && !P.shopping && !P.me.down && !P.busy) openBoard(); });
+tap('job', () => { const P = state.player; if (playing() && P.shopping && P.shopping.board) { closeShop(); grab(); } else if (playing() && !P.shopping && !P.me.down && !P.busy) openBoard(); });
 tap('tow', () => { const P = state.player; if (playing() && !P.shopping && !P.me.down && !P.busy) { if (!(P.mode === 'drive' && rescue(P))) tow(P); } }); // an empty tank first, then a broken car
 ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].forEach((k, i) => tap(k, () => buy(i)));
+tap('zero', () => { const P = state.player; if (P.shopping && P.shopping.garage && P.menu.length > 9) buy(P.menu.length - 1); }); // a long list: 0 is the last line, getting out or in
 onLook((dx, dy) => { const R = state.ride; if (!R) return; R.idle = 0; if (R.look != null) R.look = wrap(R.look + dx); else R.yaw = clamp(R.yaw + dx, R.inside ? -2.6 : -PI, R.inside ? 2.6 : PI); R.pitch = clamp(R.pitch + dy, R.inside ? -1.1 : -.9, R.inside ? .9 : .2); });
 
 // ---- every simulation step

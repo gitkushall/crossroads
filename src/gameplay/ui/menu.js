@@ -2,6 +2,8 @@ import { SLOTS, activeSlot, backup, forget, load, restoreBackup, useSlot } from 
 import { $ } from '../../shared/layout.js';
 import { PRICES } from '../player/settings.js';
 import { play } from '../player/player.js';
+import { setView } from '../camera/controls.js';
+import { cam, goal } from '../camera/orbit.js';
 
 const CARS = [['hatch', 'Hatchback'], ['sedan', 'Saloon'], ['suv', 'SUV'], ['pickup', 'Pickup'], ['van', 'Van'], ['taxi', 'Taxi'], ['bike', 'Motorbike'], ['kestrel', 'Kestrel'], ['vortex', 'Vortex']], COLOURS = [['Red', 0x8e1717], ['Blue', 0x2a5aa8], ['Green', 0x2f4f3a], ['Orange', 0xd4651c], ['Silver', 0xb8bcc0], ['White', 0xf1f1ee], ['Black', 0x16171a]];
 let type = 'hatch', paint = COLOURS[0][1];
@@ -26,7 +28,7 @@ function show() { // a new game: pick any first car. Later: the cars you own
 }
 { const s = load(); if (s) type = s.type; show(); }
 $('#play').addEventListener('click', () => play(type, type === 'taxi' ? 0xf2c200 : paint));
-$('#watch').addEventListener('click', () => { $('#start').hidden = true; });
+$('#watch').addEventListener('click', () => { setView('aerial'); Object.assign(cam, goal, { dist: goal.dist * 1.35 }); }); // always the crossroads, never the roof you happened to leave from
 $('#again').addEventListener('click', () => { const s = load(); if (s) type = s.type; $('#start').hidden = false; show(); });
 
 // ---- save slots: pick one, start a new game in an empty one, delete, back up
