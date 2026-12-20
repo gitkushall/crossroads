@@ -47,6 +47,9 @@
   .spec-row svg {width:1.2em;height:1.2em}
   .lobby .spec-row:nth-child(5) {padding-top:5px}
 }
+@media(max-width:640px) and (orientation:landscape) {
+  .lobby .spec-meters {left:max(6px,env(safe-area-inset-left));width:139px}
+}
 @media(max-width:700px) and (orientation:portrait) {
   .lobby #garage-spec {max-width:94vw;width:94vw}
   .lobby .spec-meters {position:static;width:100%;grid-template-columns:repeat(3,1fr)}
