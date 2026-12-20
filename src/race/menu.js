@@ -112,11 +112,12 @@ export function installModes(show) {
     prepareGarage();
     back.textContent='← Saves';
     back.onclick=toSlots;
-    show(garage,get('pickCar').querySelector('[aria-pressed="true"]'));
+    show(garage,get('customise'));
   });
   get('enter-city').onclick=openModes;
   get('roam').onclick=toSlots;
   function open(config,panel,focus) {
+    garage.classList.remove('lobby');
     const {type,paint}=bay.dataset, name=get('vehicle-name').textContent, info=get('vehicle-state').textContent;
     restore=()=>{
       Object.assign(bay.dataset,{type,paint});

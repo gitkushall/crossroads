@@ -23,10 +23,36 @@ export function installGarage(panel) {
   const bay=get('display-bay'), grid=get('pickCar'), palette=get('pickPaint'), play=get('play');
   const heading=panel.querySelector('h2');
   heading.innerHTML='My garage <small id="funds"></small>';
+  panel.insertAdjacentHTML('beforeend',`<button id="customise">Garage &amp; customisation</button>
+    <button id="orbit" aria-label="Automatic camera orbit" title="Automatic camera orbit"></button>`);
+  const orbit=get('orbit'), customise=get('customise');
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  function auto(on) {
+    orbit.setAttribute('aria-pressed',String(on));
+    orbit.innerHTML=on?'Ⅱ':'▶';
+    orbit.hidden=motion.matches;
+  }
+  auto(!motion.matches);
+  motion.addEventListener('change',()=>auto(!motion.matches));
+  orbit.onclick=()=>auto(orbit.getAttribute('aria-pressed')!=='true');
+  function lobby(on) {
+    panel.classList.toggle('lobby',on);
+    customise.textContent=on?'My garage':'View lobby';
+    get('start').scrollTop=0;
+  }
+  customise.onclick=()=>lobby(!panel.classList.contains('lobby'));
   // The slot picker owns the original buttons and their launch selection.
   // Take the type from its live preview instead of relying on catalogue order.
   const cards=[...grid.children], names=cards.map(b=>b.textContent.split(' $')[0]);
   const keys=names.map(name=>({Hatchback:'hatch',Saloon:'sedan',Motorbike:'bike'}[name]||name.toLowerCase()));
+  const carousel=document.createElement('div');
+  carousel.id='browse';
+  carousel.innerHTML='<button aria-label="Previous vehicle">‹</button><button aria-label="Next vehicle">›</button>';
+  bay.append(carousel);
+  [...carousel.children].forEach((b,i)=>b.onclick=()=>{
+    const n=keys.indexOf(type);
+    cards[(n+(i?1:-1)+keys.length)%keys.length].click();
+  });
   grid.insertAdjacentHTML('beforebegin','<div class="garage-row"><b id="collection"></b><span id="credit-note"></span></div>');
   palette.insertAdjacentHTML('beforebegin','<div id="finishes" role="group" aria-label="Paint finish"></div>');
   play.insertAdjacentHTML('beforebegin',`<div class="garage-row" id="receipt" aria-live="polite"></div>
@@ -155,5 +181,5 @@ export function installGarage(panel) {
   play.addEventListener('click',e=>{
     if(!checkout()) e.stopImmediatePropagation();
   },true);
-  return read;
+  return ()=>{lobby(true);read();};
 }
