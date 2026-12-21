@@ -1,6 +1,7 @@
 import { mobile } from '../core/quality.js';
 import * as T from 'three';
 import { smooth01 } from '../../shared/layout.js';
+import { VT } from '../../shared/vehicles.js';
 import { PARKED } from '../../shared/solids.js';
 import { cars, peds, shops, sky3, state } from '../../shared/state.js';
 import { camera, renderer, scene } from '../core/renderer.js';
@@ -85,15 +86,22 @@ function drawContacts() {
     if(c.type==='bike' && c===state.player?.car) {
       // Project the shadow under the banked chassis, not the upright axle line.
       const lean=Math.sin(c.m.grp.rotation.x), dx=-Math.sin(c.h), dz=Math.cos(c.h);
-      const y=(c.y||0)+.01;
+      const y=pos.y-.08*(1-Math.cos(c.m.grp.rotation.x))+.01;
       place(pos.x+.54*lean*dx,y,pos.z+.54*lean*dz,c.h,2.45,.85+Math.abs(lean));
       for(const wheel of c.m.wheels) {
         const a=wheel.position.x, b=wheel.position.y*lean;
-        place(pos.x+a*dz+b*dx,y,pos.z-a*dx+b*dz,c.h,.68,.32+.4*Math.abs(lean));
+        place(pos.x+a*dz+b*dx,y+a*Math.sin(c.m.grp.rotation.z),pos.z-a*dx+b*dz,c.h,.68,.32+.4*Math.abs(lean));
       }
       continue;
     }
-    if(pos.y<.3) place(pos.x,.026+Math.max(0,pos.y),pos.z,c.h,c.L*1.24,c.W*1.54);
+    if(c.cockpit && c.wheelY && c.type!=='bike') {
+      const v=VT[c.type], co=Math.cos(c.h), si=Math.sin(c.h);
+      for(let i=0;i<4;i++) {
+        const x=v.wx[i>>1], z=(i%2?1:-1)*(c.W/2-.12);
+        place(pos.x+co*x-si*z,c.wheelY[i]+.012,pos.z+si*x+co*z,c.h,2.35*v.R,1.4*v.R);
+      }
+    }
+    if(pos.y<.3) place(pos.x,.026+Math.max(0,c.y||0),pos.z,c.h,c.L*1.24,c.W*1.54);
   }
   for(const c of PARKED) place(c.cx,.041,c.cz,c.h,c.L*1.24,c.W*1.54);
   for(const p of peds) {

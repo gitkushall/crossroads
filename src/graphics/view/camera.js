@@ -71,7 +71,8 @@ const lamps = n => n > .25 ? n : 0;
 function rideLight(driving) { // light inside the cabin, and our own headlamps on the road
   intMat.emissive.setRGB(.011, .009, .007); intMat.emissiveIntensity = sky3.night; for (const m of [clothMat, skinMat]) { const n = sky3.night; m.emissive.setRGB(.045 - .033 * n, .044 - .034 * n, .042 - .034 * n); m.emissiveIntensity = 1; }
   // on with the street lamps, dark when nobody drives: another lamp would mean new shaders for everything
-  beamLight.visible = sky3.night > .05; beamLight.intensity = driving ? 1.5 * lamps(sky3.night) : 0;
+  beamLight.visible = sky3.night > .05;
+  beamLight.intensity = driving?.m.head.visible && !driving.m.parked ? 1.5 * lamps(sky3.night) : 0;
   if (beamLight.visible && driving) { driving.m.grp.updateMatrixWorld(true); const lh = VT[driving.type].lh; beamLight.position.set(driving.L / 2 + .1, lh, 0).applyMatrix4(driving.m.grp.matrixWorld); beamLight.target.position.set(driving.L / 2 + 20, lh - 1.1, 0).applyMatrix4(driving.m.grp.matrixWorld); }
 }
 export function toScreen(x, y, z) { // where a point in the street lands on the screen

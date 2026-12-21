@@ -87,6 +87,13 @@ try {
   await shot('lift');
   await page.waitForFunction(()=>__game.state.player.mode==='drive'&&!__game.state.player.busy);
   assert(await page.evaluate(()=>Math.abs(__game.state.player.car.m.grp.rotation.x)<.3));
+  // Dismount alongside a kerb with the rider's exit on the pavement.
+  // In the live junction passing traffic can block the exit or move the bike.
+  await page.evaluate(()=>{
+    Object.assign(__game.state.player.car,{cx:36,cz:6.98,h:Math.PI,v:0,vx:0,vz:0,twist:0});
+    __game.state.ride.look=Math.PI;
+  });
+  await page.waitForFunction(()=>Math.abs(__game.state.player.car.m.grp.position.x-36)<.1);
   await page.keyboard.press('e');
   await page.waitForFunction(()=>__game.state.player.me.seat?.u<.32);
   await shot('remove');

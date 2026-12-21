@@ -67,13 +67,34 @@ export function drawNight() {
   const on = sky3.night > .25 || sky3.rain > .3; beams.visible = sky3.night > .25; carGlow.visible = on; if (!on) return;
   const P = carGlow.geometry.attributes.position, C = carGlow.geometry.attributes.color, k = .35 + .65 * sky3.night; let n = 0, b = 0;
   for (const c of cars) {
-    const v = VT[c.type], ch = Math.cos(c.h), sh = Math.sin(c.h), vx = camera.position.x - c.cx, vy = camera.position.y, vz = camera.position.z - c.cz, f = (vx * ch + vz * sh) / Math.hypot(vx, vy, vz);
-    for (const sz of [-1, 1]) for (const e of [1, -1]) {
-      if (n >= 840 || c === state.hidden) break;
-      const a = e * (c.L / 2 + .12), w = sz * (c.W / 2 - .32), q = Math.max(0, e * f) * k; P.setXYZ(n, c.cx + ch * a - sh * w, e > 0 ? v.lh : v.lt, c.cz + sh * a + ch * w);
-      if (e > 0) C.setXYZ(n, q, q * .92, q * .78); else { const r = q * (c.brk ? .75 : .22); C.setXYZ(n, r, r * .03, r * .02); } n++;
+    const m=c.m;
+    if(m.parked) continue;
+    const v=VT[c.type], ch=Math.cos(c.h), sh=Math.sin(c.h);
+    const vx=camera.position.x-c.cx, vz=camera.position.z-c.cz;
+    const f=(vx*ch+vz*sh)/Math.max(.1,Math.hypot(vx,camera.position.y,vz));
+    const front=f>0, bike=c.type==='bike';
+    if(c!==state.hidden && (!front || m.head.visible)) {
+      // Use the lamp's local centre and the sprung body transform. A
+      // motorbike has one compact cluster instead of two car-sized flares.
+      const sport=c.type==='kestrel'||c.type==='vortex'||(c.type==='sedan' && c.free && !c.service);
+      const a=bike ? (front ? .92 : -.99) : (front?1:-1)*(c.L/2+.065);
+      const w=bike ? 0 : sport ? .51 : c.W/2-(front ? .32 : .33);
+      const y=sport && c.type==='sedan' ? (front ? .532 : .706) : front?v.lh:v.lt;
+      const q=Math.abs(f)*k*(bike ? .65 : 1), r=q*(c.brk ? .75 : .22);
+      m.grp.updateMatrix();
+      for(let j=0;j<(bike?1:2) && n<840;j++) {
+        V.set(a,y,j?w:-w).applyMatrix4(m.grp.matrix);
+        P.setXYZ(n,V.x,V.y,V.z);
+        if(front) C.setXYZ(n,q,q*.92,q*.78);
+        else C.setXYZ(n,r,r*.03,r*.02);
+        n++;
+      }
     }
-    if (b < 210) { const len = 24; Q.setFromAxisAngle(UP, -c.h); beams.setMatrixAt(b++, M.compose(V.set(c.cx + ch * (c.L / 2 + len / 2), .035, c.cz + sh * (c.L / 2 + len / 2)), Q, S.set(len, 1, 13))); }
+    if (m.head.visible && b<210 && beams.visible) {
+      const len=bike?17:24;
+      Q.setFromAxisAngle(UP,-c.h);
+      beams.setMatrixAt(b++,M.compose(V.set(c.cx+ch*(c.L+len)/2,.035,c.cz+sh*(c.L+len)/2),Q,S.set(len,1,bike?7:13)));
+    }
   }
   carGlow.geometry.setDrawRange(0, n); P.needsUpdate = C.needsUpdate = true; beams.count = b; beams.instanceMatrix.needsUpdate = true;
 }

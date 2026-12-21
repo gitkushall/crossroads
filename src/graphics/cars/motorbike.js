@@ -158,7 +158,7 @@ export function motorbike(paint,withRider=true) {
   const body=add(g.body,paintMat(paint));
   add(g.trim,MAT.car);
   const tail=add(g.tail,TAIL_OFF), il=add(g.signals[0],IND_OFF), ir=add(g.signals[1],IND_OFF);
-  add(g.head,HEAD);
+  const head=add(g.head,HEAD);
   const wheels=g.wheels.map((geo,i)=>{
     const wheel=add(geo,MAT.wheel);
     wheel.position.set(wx[i],R,0);
@@ -171,7 +171,7 @@ export function motorbike(paint,withRider=true) {
     add(g.stripes,body.material,rider);
     hands=add(g.hands,MAT.wheel);
   }
-  return {grp,group:grp,body,tail,il,ir,wheels,rider,hands};
+  return {grp,group:grp,body,head,tail,il,ir,wheels,rider,hands};
 }
 // The same helmet for somebody else's head: its middle at the origin, facing +x.
 let shell;
