@@ -103,7 +103,16 @@ export function aperture(w,h,r) {
 export function wheelTrim(wb,wm,R,sport) {
   const leather=0x202328,thread=sport?0xc95232:0x81858b;
   wb.put(new T.TorusGeometry(R,.017,16,80),0,0,0,Math.PI/2,1,1,1,leather);
-  wb.put(new T.TorusGeometry(R-.012,.0015,6,80),-.012,0,0,Math.PI/2,1,1,1,thread);
+  // Recessed inner seam with short diagonal stitches around the leather wrap.
+  wb.put(new T.TorusGeometry(R-.012,.0014,6,80),-.012,0,0,Math.PI/2,1,1,1,seal);
+  const stitch=new T.CylinderGeometry(.00085,.00085,.006,5,1,true);
+  for(let i=0;i<120;i++){
+    const a=i*Math.PI/60;
+    const m=new T.Matrix4().makeRotationX(a);
+    m.multiply(new T.Matrix4().makeTranslation(-.0126,R-.012,0));
+    m.multiply(new T.Matrix4().makeRotationZ(.76)).multiply(new T.Matrix4().makeRotationX(1.06));
+    wb.add(stitch,m,thread);
+  }
   if(sport) wb.put(new T.TorusGeometry(R,.0178,12,5,.083).rotateZ(Math.PI/2-.0415),
     0,0,0,Math.PI/2,1,1,1,thread);
   // Swept spokes and inset switch pods on each side of the airbag.

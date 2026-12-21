@@ -3,7 +3,7 @@
 // Reads car.cockpit, car.door (0 shut .. 1 open).
 import * as T from 'three';
 import { DOOR_ANGLE, cabinOf } from '../../shared/cabinSpots.js';
-import { clamp } from '../../shared/layout.js';
+import { steerCabin } from '../view/driverHands.js';
 import { cars, sky3, state } from '../../shared/state.js';
 import { camera } from '../core/renderer.js';
 import { drawDial, drawNav, interiorOf, rearRT } from '../view/cabin.js';
@@ -69,10 +69,9 @@ export function drawDoors() {
   for (const l of rig.lining) if (l.d) l.d.material = cut(l.own, 'lining');
   rig.skins[2].d.visible = !close; // the glass clears as the camera goes through it
   const edge = paintMat(c.paint); rig.fill.material = edge; for (const m of frame.children) m.material = edge; // plain paint: these boxes carry no scuffs
-  hinge.rotation.y = -DOOR_ANGLE * (c.door || 0); inner.wheel.rotation.x = clamp(c.steer * 4.5, -1.9, 1.9); inner.drops.visible = sky3.rain > .05; inner.wipers.forEach(w => w.rotation.x = 1.52);
-  if (close) { inner.tilt.updateMatrix(); inner.wheel.updateMatrix(); inner.arms.forEach((m, i) => { grip.copy(inner.grips[i]).applyMatrix4(inner.wheel.matrix).applyMatrix4(inner.tilt.matrix).sub(inner.elbows[i]); const l = grip.length(); m.position.copy(inner.elbows[i]); m.quaternion.setFromUnitVectors(UP, grip.normalize()); m.scale.set(1, l, 1); }); }
+  hinge.rotation.y = -DOOR_ANGLE * (c.door || 0); steerCabin(inner,c.steer,close); inner.drops.visible = sky3.rain > .05; inner.wipers.forEach(w => w.rotation.x = 1.52);
   if (tick++ % 12 === 0 && state.view.eye && near(c, I) < 8) { drawDial(c, sky3.night); drawNav(c, sky3.night); }
 }
-let tick = 0; const grip = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
+let tick = 0;
 const V = new T.Vector3();
 const near = (c, I) => { c.m.grp.updateMatrixWorld(); return V.set(I.ex, I.ey, I.ez).applyMatrix4(c.m.grp.matrixWorld).distanceTo(camera.position); };

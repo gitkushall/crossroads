@@ -1,3 +1,4 @@
+import { driverHands, forearm } from './driverHands.js';
 import { aperture, dashDetail, surround, wheelTrim } from './cockpitTrim.js';
 import { mobile } from '../core/quality.js';
 import { paintRoute } from './islandMap.js';
@@ -20,7 +21,19 @@ const leatherTex = (() => { // pebbled grain used as a bump map, in metres via b
   const t = tex(256, 256, (g, W, H) => { g.fillStyle = '#909090'; g.fillRect(0, 0, W, H); for (let i = 0; i < 2600; i++) { const x = rnd(0, W), y = rnd(0, H), q = rnd(2, 5); g.strokeStyle = `rgba(30,30,30,${rnd(.15, .5)})`; g.lineWidth = rnd(.5, 1.3); g.beginPath(); g.arc(x, y, q, rnd(0, 6), rnd(1, 5)); g.stroke(); } grain(g, W, H, 24); });
   t.encoding = T.LinearEncoding; return t; })();
 const clothTex = (() => { const t = tex(128, 128, (g, W, H) => { g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { g.fillStyle = `rgba(0,0,0,${((x + y) / 4 % 2 ? .05 : .01) + rnd(0, .04)})`; g.fillRect(x, y, 4, 4); } }); return t; })();
-export const intMat = vcMat({ roughness: .62, bumpMap: leatherTex, bumpScale: .0012 }), clothMat = vcMat({ roughness: 1, map: clothTex }), glossMat = vcMat({ roughness: .12 }), trimMat = vcMat({ roughness: .28, metalness: .75 }), skinMat = vcMat({ roughness: .7 }), glossMat2 = new T.MeshStandardMaterial({ color: col(0x0d0e10), roughness: .25 });
+export const intMat = vcMat({ roughness: 1, roughnessMap: leatherTex, bumpMap: leatherTex, bumpScale: .001 }), clothMat = vcMat({ roughness: 1, map: clothTex }), glossMat = vcMat({ roughness: .12 }), trimMat = vcMat({ roughness: .36, metalness: .66 }), skinMat = vcMat({ roughness: .6 }), glossMat2 = new T.MeshStandardMaterial({ color: col(0x0d0e10), roughness: .25 });
+// Deterministic twill with a plain sample for the exposed wrist.
+const weave=tex(128,128,(g,w,h)=>{
+  const image=g.createImageData(w,h), pixels=image.data;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const i=(y*w+x)*4;
+    const v=x<4 && y<4 ? 255 : 217+((x+y*2)%8<4?19:0)+(x%2)*14;
+    pixels[i]=pixels[i+1]=pixels[i+2]=v;
+    pixels[i+3]=255;
+  }
+  g.putImageData(image,0,0);
+});
+export const sleeveMat=vcMat({roughness:.86,map:weave});
 export const rearRT = new T.WebGLRenderTarget(mobile ? 320 : 640, mobile ? 88 : 176, { type: mobile ? T.UnsignedByteType : T.HalfFloatType }), rearCam = new T.PerspectiveCamera(17, 640 / 176, .3, 600);
 rearRT.texture.wrapS = T.RepeatWrapping; rearRT.texture.repeat.x = -1; rearRT.texture.offset.x = 1; // mirrors swap left and right
 const dialC = document.createElement('canvas'); dialC.width = 640; dialC.height = 208; const dialG = dialC.getContext('2d'), dialT = new T.CanvasTexture(dialC); dialT.encoding = T.sRGBEncoding;
@@ -67,7 +80,6 @@ export function drawNav(w, night) { // heading-up map of the island with this ca
 }
 function boxUV(geo, k) { const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) { const a = Math.abs(N.getX(i)), b = Math.abs(N.getY(i)), c = Math.abs(N.getZ(i)); if (b >= a && b >= c) U.setXY(i, P.getX(i) * k, P.getZ(i) * k); else if (a >= c) U.setXY(i, P.getZ(i) * k, P.getY(i) * k); else U.setXY(i, P.getX(i) * k, P.getY(i) * k); } return geo; }
 function flip(g) { const I = g.index, N = g.attributes.normal; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i); I.setX(i, I.getX(i + 1)); I.setX(i + 1, a); } for (let i = 0; i < N.count; i++) N.setZ(i, -N.getZ(i)); return g; } // the same flat shape, facing the other way
-const HAND_GEO = new T.SphereGeometry(1, 12, 8).toNonIndexed();
 const PALETTES = [ // dash, lower trim, seats, seat insert, carpet, strip
   { dash: 0x2a2c30, low: 0x8d8577, seat: 0x9c8f7c, ins: 0xaea18d, carpet: 0x4d483f, strip: 0x7b5533, metal: false },
   { dash: 0x26282b, low: 0x45484d, seat: 0x3b3e43, ins: 0x5a5e64, carpet: 0x2b2c2e, strip: 0xb9bec3, metal: true },
@@ -184,30 +196,49 @@ function interior(type, pal, fleetSaloon=false) { // a hollow cabin in car space
   limb(soft, [wx + .05, wy - .034, ez], [dx + .1, wy - .07, ez], .04, .055, C.dash);
   for (const s of [-1, 1]) { limb(soft, [wx + .07, wy + .005, ez + s * .03], [wx + .05, wy + .03, ez + s * .155], .006, .009, BLACK); }
   // ---- the driver's own body
-  const JEANS = 0x2c3c58, SHIRT = 0x47586b, SKIN = 0xb9835f;
+  const JEANS = 0x2c3c58, SHIRT = 0x415266;
   for (const s of [-1, 1]) { const kx = ex + .33, kz = ez + (s > 0 ? .17 : -.15), axk = Math.min(xf - .2, ex + .72), az = ez + (s > 0 ? .13 : -.14);
-    limb(me, [ex - .18, hip + .06, ez + s * .09], [kx, hip + .13, kz], .088, .064, JEANS); limb(me, [kx, hip + .13, kz], [axk, floor + .1, az], .062, .045, JEANS);
+    limb(me, [ex - .18, hip + .06, ez + s * .09], [kx, hip + .083, kz], .088, .064, JEANS); limb(me, [kx, hip + .083, kz], [axk, floor + .1, az], .062, .045, JEANS);
     me.put(ballG, axk + .05, floor + .055, az, 0, .13, .045, .048, 0x24211f); }
   me.put(ballG, ex - .2, hip + .2, ez, 0, .125, .27, .18, SHIRT); me.box(ex - .085, hip + .08, ez, .03, .03, .26, 0x2a1d14);
-  const shoulder = s => [ex - .17, hip + .42, ez + s * .2], elbow = s => [ex + .1, hip + .2, ez + s * .27];
-  for (const s of [-1, 1]) limb(me, shoulder(s), elbow(s), .058, .046, SHIRT);
+  const shoulder = s => [ex - .17, hip + .42, ez + s * .2], elbow = s => [ex + .1, hip + .225, ez + s * .27];
   { const p = [[ex - .2, hip + .52, ez - .2], [ex - .07, hip + .36, ez - .09], [ex - .065, hip + .2, ez + .03], [ex - .1, hip + .05, ez + .17]]; for (let i = 0; i < 3; i++) limb(me, p[i], p[i + 1], .012, .012, 0x1b1c1e); } // seat belt
   const add = (b, m, k = 5) => { const o = new T.Mesh(boxUV(b.build(), k), m); o.userData.own = m; o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
   add(soft, intMat, 6); add(cloth, clothMat, 14); add(gloss, glossMat); add(metal, trimMat); const driver = [add(me, clothMat, 10)];
   // ---- steering wheel and hands (these turn)
-  const wheel = new T.Group(), wb = new GB(), wm = new GB(), hb = new GB();
+  const wheel = new T.Group(), wb = new GB(), wm = new GB();
   wheelTrim(wb,wm,R,type==='kestrel'||type==='vortex');
-  const grips = [-1, 1].map(s => {
-    const a = s * 1.12, er = [0, Math.cos(a), Math.sin(a)], et = [0, -Math.sin(a) * s, Math.cos(a) * s]; // er: away from the hub, et: along the rim, downwards
-    const P = (x, q, k) => [x, er[1] * (R + q) + et[1] * k, er[2] * (R + q) + et[2] * k];
-    limb(hb, P(-.027, .012, -.026), P(-.029, .014, .024), .0165, .0195, SKIN); limb(hb, P(-.026, .016, -.012), P(-.05, .012, .05), .0185, .0215, SKIN);
-    for (let i = 0; i < 4; i++) { const k = -.034 + i * .0205, q = .0098 - (i === 3 ? .0015 : 0); limb(hb, P(-.022, .03, k), P(.01, .034, k), .011, q, SKIN); limb(hb, P(.01, .034, k), P(.029, .012, k), q, q * .95, SKIN); limb(hb, P(.029, .012, k), P(.024, -.012, k), q * .95, q * .85, SKIN); }
-    limb(hb, P(-.032, .0, .012), P(-.028, -.018, -.016), .0135, .0115, SKIN); limb(hb, P(-.028, -.018, -.016), P(-.02, -.02, -.044), .0112, .0095, SKIN);
-    return new T.Vector3(...P(-.055, .012, .055)); });
-  for (const [b, m] of [[wb, intMat], [wm, trimMat], [hb, skinMat]]) { const o = new T.Mesh(b === wb ? boxUV(b.build(), 8) : b.build(), m); o.castShadow = o.receiveShadow = true; wheel.add(o); if (b === hb) driver.push(o); }
+  wheel.name='Steering wheel';
+  const grips=driverHands();
+  const hands=grips.map(({geometry,centre},i)=>{
+    const hand=new T.Mesh(geometry,skinMat);
+    hand.name=i?'Right hand':'Left hand';
+    hand.position.copy(centre).multiplyScalar(R);
+    hand.castShadow=hand.receiveShadow=true;
+    wheel.add(hand);
+    driver.push(hand);
+    return hand;
+  });
+  for(const [geo,material] of [[boxUV(wb.build(),8),intMat],[wm.build(),trimMat]]){
+    const o=new T.Mesh(geo,material);
+    o.castShadow=o.receiveShadow=true;
+    wheel.add(o);
+  }
   const tilt = new T.Group(); tilt.position.set(wx, wy, ez); tilt.rotation.z = tiltA; tilt.add(wheel); grp.add(tilt);
-  const armG = new GB(), seg = (y0, y1, r0, r1, c) => armG.put(new T.CylinderGeometry(r1, r0, y1 - y0, 22, 1).toNonIndexed(), 0, (y0 + y1) / 2, 0, 0, 1, 1, 1, c); seg(0, .8, .047, .034, SHIRT); seg(.78, .84, .037, .036, 0x3c4b5c); seg(.82, 1.02, .027, .023, SKIN);
-  const arm = armG.build(), arms = [-1, 1].map(() => { const m = new T.Mesh(arm, skinMat); m.castShadow = m.receiveShadow = true; grp.add(m); driver.push(m); return m; });
+  const upper=new GB();
+  limb(upper,[0,0,0],[0,1,0],.058,.048,SHIRT);
+  const upperGeo=boxUV(upper.build(),10);
+  const pair=(geo,material,name)=>[-1,1].map(s=>{
+    const m=new T.Mesh(geo,material);
+    m.name=name+(s<0?' left':' right');
+    m.castShadow=m.receiveShadow=true;
+    grp.add(m);
+    driver.push(m);
+    return m;
+  });
+  const arms=pair(forearm(),sleeveMat,'Forearm');
+  const sleeves=pair(upperGeo,clothMat,'Upper arm');
+  sleeves.forEach((m,i)=>m.position.set(...shoulder(i===0?-1:1)));
   // ---- mirrors
   const mir = new T.Group(); mir.position.set(Math.min(ex + .47, xf - tf + .12), Math.min(roof-.079,ey+.091), ez + .34); mir.rotation.y = Math.atan2(ex - mir.position.x, ez - mir.position.z); mir.visible = !big;
   const shellM = new T.Mesh(rb(.25, .028, .072, .012, .008), glossMat2); shellM.position.set(0, -.036, -.016); mir.add(shellM);
@@ -249,7 +280,7 @@ function interior(type, pal, fleetSaloon=false) { // a hollow cabin in car space
       void main(){ float a = 0.; for (int i = 0; i < 2; i++) { vec2 p = u * sz * (i == 0 ? 38. : 21.) + float(i) * 7.3, c = floor(p); float r = h(c), life = fract(t * .55 + r * 5.); vec2 q = fract(p) - .5 - (vec2(h(c + 3.1), h(c + 8.7)) - .5) * .5; float d = length(q) / (.1 + .16 * r);
         a += smoothstep(1., .55, d) * (.25 + .75 * smoothstep(0., 1., q.y / .2 + .5)) * step(.45, r) * (1. - life); } gl_FragColor = vec4(vec3(lit), min(a, 1.) * .38 * wet); }` }));
   drops.rotation.y = PI / 2; drops.position.set(.01, sh / 2, 0); scr.add(drops); drops.renderOrder = 5;
-  return INT[key] = { grp, driver, wheel, tilt, grips, arms, wipers, drops, eye: new T.Vector3(ex-(big?0:.055), ey-(big?0:.016), ez), mir: mir.position.clone(), elbows: [-1, 1].map(s => new T.Vector3(...elbow(s))),
+  return INT[key] = { grp, driver, wheel, tilt, grips, hands, arms, sleeves, wipers, drops, eye: new T.Vector3(ex-(big?0:.055), ey-(big?0:.016), ez), mir: mir.position.clone(), elbows: [-1, 1].map(s => new T.Vector3(...elbow(s))),
     hole: [[-1, 0, 0, back - .02], [1, 0, 0, -(xf - .005)], [0, -1, 0, floor - .06], [0, 1, 0, -(roof + .3)], [0, 0, 1, -(hw + .004)], [0, 0, -1, -(hw + .004)]].map(([x, y, z, d]) => new T.Plane(new T.Vector3(x, y, z), d)) };
 }
 // the painted body is a solid shape: cut a cabin-sized hole in the one we are sitting in

@@ -1,3 +1,4 @@
+import { steerCabin } from './driverHands.js';
 import { framePedestrian } from './clearance.js';
 import { mobile } from '../core/quality.js';
 import { mirrorTrees } from '../world/trees.js';
@@ -8,7 +9,7 @@ import { peds, sky3, state } from '../../shared/state.js';
 import { VT } from '../../shared/vehicles.js';
 import { UP } from '../core/build.js';
 import { camera, renderer, scene, setResolution } from '../core/renderer.js';
-import { beamLight, clothMat, drawDial, drawNav, holePlanes, intMat, interiorOf, rearCam, rearRT, seat, skinMat } from './cabin.js';
+import { beamLight, clothMat, drawDial, drawNav, holePlanes, intMat, interiorOf, rearCam, rearRT, seat, skinMat, sleeveMat } from './cabin.js';
 import { WET } from '../world/environment.js';
 import { rainMesh } from '../world/weather.js';
 
@@ -63,15 +64,13 @@ function driverView({ car: w, yaw, pitch: p }, dt) {
   I.hole.forEach((p, i) => holePlanes[i].copy(p).applyMatrix4(g.matrixWorld)); camera.position.copy(I.eye).applyMatrix4(g.matrixWorld);
   camera.up.set(0, 1, 0).applyQuaternion(g.quaternion);
   rA.set(Math.cos(p) * Math.cos(yaw), Math.sin(p), Math.cos(p) * Math.sin(yaw)).applyQuaternion(g.quaternion).add(camera.position); camera.lookAt(rA);
-  I.wheel.rotation.x = clamp(w.steer * 4.5, -1.9, 1.9);
-  I.tilt.updateMatrix(); I.wheel.updateMatrix();
-  I.arms.forEach((m, i) => { rA.copy(I.grips[i]).applyMatrix4(I.wheel.matrix).applyMatrix4(I.tilt.matrix); rB.copy(rA).sub(I.elbows[i]); const l = rB.length(); m.position.copy(I.elbows[i]); m.quaternion.setFromUnitVectors(UP, rB.normalize()); m.scale.set(1, l, 1); });
+  steerCabin(I,w.steer);
   const sweep = sky3.rain > .1 ? (.5 - .5 * Math.cos(WET.uTime.value * 4.2)) * 1.45 : 0; I.wipers.forEach(x => x.rotation.x = 1.52 - sweep); I.drops.visible = sky3.rain > .05; I.drops.material.uniforms.lit.value = .2 + .7 * (1 - sky3.night);
   if ((dialT0 += dt) > .07) { dialT0 = 0; drawDial(w, sky3.night); if (driverView.n = !driverView.n) drawNav(w, sky3.night); }
 }
 const lamps = n => n > .25 ? n : 0;
 function rideLight(driving) { // light inside the cabin, and our own headlamps on the road
-  intMat.emissive.setRGB(.011, .009, .007); intMat.emissiveIntensity = sky3.night; for (const m of [clothMat, skinMat]) { const n = sky3.night; m.emissive.setRGB(.045 - .033 * n, .044 - .034 * n, .042 - .034 * n); m.emissiveIntensity = 1; }
+  intMat.emissive.setRGB(.011, .009, .007); intMat.emissiveIntensity = sky3.night; for (const m of [clothMat, skinMat, sleeveMat]) { const n = sky3.night; m.emissive.setRGB(.045 - .033 * n, .044 - .034 * n, .042 - .034 * n); m.emissiveIntensity = 1; }
   // on with the street lamps, dark when nobody drives: another lamp would mean new shaders for everything
   beamLight.visible = sky3.night > .05;
   beamLight.intensity = driving?.m.head.visible && !driving.m.parked ? 1.5 * lamps(sky3.night) : 0;
