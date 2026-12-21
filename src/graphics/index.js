@@ -10,6 +10,7 @@ import { provide } from '../shared/visuals.js';
 import { drawCars, makeCarMesh, removeCarMesh, simplifyTraffic, restoreTraffic } from './cars/carMeshes.js';
 import { IND_ON } from './cars/carModels.js';
 import { drawDamage, forgetDamage } from './cars/damage.js';
+import { drawBikeRecovery } from './cars/bikeRecovery.js';
 import { drawDoors } from './cars/doors.js';
 import { drawServiceLights } from './cars/serviceCars.js';
 import { camera, renderer, scene, setResolution } from './core/renderer.js';
@@ -61,7 +62,7 @@ export function draw(dt, opening) {
   if(!opening) adaptRes(dt * 1000);
   updateSky(Math.min(.1, dt)); updateDistricts(); atmosphere();
   drawCircuit(); drawCars(); drawDamage(dt); drawServiceLights(); applyView(Math.min(.1, dt), opening);
-  drawDoors(); drawPeds(); drawStaff(); drawSignals(); drawNight(); cullTrees(); limitDetail(cars,peds);
+  drawDoors(); drawPeds(); drawBikeRecovery(state.player); drawStaff(); drawSignals(); drawNight(); cullTrees(); limitDetail(cars,peds);
   updateSound(state.ride, sky3);
   try {
     simplifyTraffic();
