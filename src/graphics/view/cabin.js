@@ -1,3 +1,4 @@
+import { aperture, dashDetail, surround, wheelTrim } from './cockpitTrim.js';
 import { mobile } from '../core/quality.js';
 import { paintRoute } from './islandMap.js';
 import { chart } from '../../shared/island.js';
@@ -40,7 +41,7 @@ export function drawDial(w, night) {
   const rpm = kmh < 1 ? .8 : 1.1 + 1.7 * clamp((kmh - lo) / (hi - lo), 0, 1) + Math.max(0, w.a) * .3; drawDial.rpm = (drawDial.rpm || .8) + (rpm - (drawDial.rpm || .8)) * .3;
   g.fillStyle = '#050607'; g.fillRect(0, 0, 640, 208); gauge(g, 122, 106, 96, drawDial.rpm / 8, [0, 1, 2, 3, 4, 5, 6, 7, 8], '', 'x1000 rpm', ink); gauge(g, 518, 106, 96, kmh / 160, [0, 20, 40, 60, 80, 100, 120, 140, 160], '', 'km/h', ink);
   g.fillStyle = ink; g.textAlign = 'center'; g.font = '800 62px Overpass,sans-serif'; g.fillText(Math.round(kmh), 320, 92); g.font = '600 17px Overpass,sans-serif'; g.fillText('km/h', 320, 130);
-  g.font = '800 20px Overpass,sans-serif'; g.fillText(w.v < -.1 ? 'R' : 'D' + gear, 320, 164); g.fillStyle = '#39424a'; g.fillRect(262, 182, 116, 6); g.fillStyle = ink; g.fillRect(262, 182, 78, 6);
+  g.font = '800 20px Overpass,sans-serif'; g.fillText(w.v < -.1 ? 'R' : 'D' + gear, 320, 164); g.fillStyle = '#39424a'; g.fillRect(262, 182, 116, 6); g.fillStyle = ink; g.fillRect(262, 182, 116*clamp(drawDial.rpm/8,0,1), 6);
   const arrow = (x, d, on) => { g.fillStyle = on ? '#2dff7a' : '#14241b'; g.beginPath(); g.moveTo(x + d * 17, 34); g.lineTo(x, 20); g.lineTo(x, 28); g.lineTo(x - d * 13, 28); g.lineTo(x - d * 13, 40); g.lineTo(x, 40); g.lineTo(x, 48); g.fill(); };
   arrow(264, -1, w.m.il.material === IND_ON); arrow(376, 1, w.m.ir.material === IND_ON); dialT.needsUpdate = true;
 }
@@ -78,14 +79,14 @@ function limb(b, p, q, r1, r2, color) { // rounded, tapered segment between two 
   b.put(ballG, ...p, 0, r1, r1, r1, color); b.put(ballG, ...q, 0, r2, r2, r2, color);
 }
 const OWN = { hatch: 1, sedan: 2, suv: 2, taxi: 1, pickup: 0, van: 0, kestrel: 2, vortex: 1 }; // your own car has one interior per model: what the garage shows is what you drive
-export const interiorOf = c => interior(c.type, c.cockpit && OWN[c.type] != null ? OWN[c.type] : c.id % 3);
+export const interiorOf = c => interior(c.type, c.cockpit && OWN[c.type] != null ? OWN[c.type] : c.id % 3, c.type==='sedan' && (!c.free || c.service));
 export function interiorCopy(type) { // the same cabin for the garage: shares the shapes, empty, with the wheels straight
   const inner = interior(type, OWN[type]), grp = inner.grp.clone(), from = [], to = []; inner.grp.traverse(o => from.push(o)); grp.traverse(o => to.push(o));
   from.forEach((o, i) => { to[i].visible = !inner.driver.includes(o) && o !== inner.drops; if (o.userData.own) to[i].material = o.userData.own; if (o === inner.wheel) to[i].rotation.x = 0; if (inner.wipers.includes(o)) to[i].rotation.x = 1.52; });
   return grp;
 }
-function interior(type, pal) { // a hollow cabin in car space: +x forward, -z left, driver on the left
-  const key = type + pal; if (INT[key]) return INT[key];
+function interior(type, pal, fleetSaloon=false) { // a hollow cabin in car space: +x forward, -z left, driver on the left
+  const key = type + pal + (fleetSaloon ? '-fleet' : ''); if (INT[key]) return INT[key];
   const c = VT[type], big = type === 'bus' || type === 'truck', C = PALETTES[big ? 1 : pal], grp = new T.Group();
   const soft = new GB(), cloth = new GB(), gloss = new GB(), metal = new GB(), me = new GB();
   const top = type === 'bus' ? 1.98 : type === 'truck' ? 1.78 : CAR_CL + c.hb, hw = big ? c.W / 2 - .08 : (c.W - .2) / 2, roof = type === 'bus' ? 2.95 : type === 'truck' ? 2.72 : top + c.ch - .045, tw = big ? hw : hw * .86;
@@ -93,7 +94,7 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
   const back = big ? ex - .95 : c.co - c.cl / 2, hip = ey - .7, floor = big ? ey - 1.15 : .3, dx = ex + .64;
   const rb = (L, W, H, q) => pillow(L, H, W, q).translate(0, H / 2, 0), put = (b, g, x, y, z, col, rx = 0, ry = 0, rz = 0) => b.put(g, x, y, z, ry, 1, 1, 1, col, rx, rz);
   const prof = (pts, width, bev = .012) => { const s = new T.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: width - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 3 }); g.translate(0, 0, -width / 2 + bev); return smooth(g, .5); };
-  const DARK = 0x17181b, BLACK = 0x0a0b0c, CHROME = 0xc9ced2, LINER = 0xb4b0a6;
+  const DARK = 0x17181b, BLACK = 0x0a0b0c, CHROME = 0xc9ced2, LINER = big ? 0xb4b0a6 : pal===0 ? 0x736c62 : 0x393c43;
   // ---- floor, firewall
   cloth.box((back + xf) / 2, floor - .02, 0, xf - back, .04, hw * 2, C.carpet); cloth.box(xf + .02, (floor + top) / 2, 0, .04, top - floor, hw * 2, C.carpet); cloth.box(xf - .1, floor + .1, 0, .3, .05, hw * 2 - .1, C.carpet);
   for (const z of [ez, -ez]) put(soft, rb(.6, .42, .016, .05, .006), ex + .42, floor, z, 0x222326);
@@ -108,13 +109,22 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
   vent(top - .04, -hw + .115, .11, .05); vent(top - .04, hw - .115, .11, .05);
   // ---- instrument binnacle
   const arch = new T.Shape(); arch.absellipse(0, 0, .222, .155, 0, PI, false); arch.lineTo(-.206, 0); arch.absellipse(0, 0, .206, .14, PI, 0, true); arch.closePath();
-  const ag0 = new T.ExtrudeGeometry(arch, { depth: .17, bevelEnabled: true, bevelSize: .004, bevelThickness: .004, bevelSegments: 2, curveSegments: 22 }); ag0.rotateY(PI / 2); put(soft, smooth(ag0, .5), dx - .072, top - .045, ez, C.dash);
-  { const h = new T.Shape(); h.absellipse(0, 0, .21, .144, 0, PI, false); h.closePath(); gloss.add(new T.ShapeGeometry(h, 24).rotateY(-PI / 2).toNonIndexed(), TR(dx - .002, top - .045, ez), BLACK); } put(soft, rb(.07, .42, .022, .01), dx - .03, top - .062, ez, C.dash);
-  const dial = new T.Mesh(new T.PlaneGeometry(.31, .1008), new T.MeshBasicMaterial({ map: dialT })); dial.position.set(dx - .006, top + .017, ez); dial.rotation.set(0, -PI / 2, 0); const dg = new T.Group(); dg.add(dial); grp.add(dg);
+  const ag0 = new T.ExtrudeGeometry(arch, { depth: .21, steps: 8, bevelEnabled: true, bevelSize: .004, bevelThickness: .004, bevelSegments: 2, curveSegments: 22 }); ag0.rotateY(PI / 2);
+  // Taper the hood into the dash and pull back the corners of the lip.
+  const ap=ag0.attributes.position;
+  for(let i=0;i<ap.count;i++){
+    const x=ap.getX(i), y=ap.getY(i), z=ap.getZ(i), t=clamp(x/.21,0,1);
+    ap.setXYZ(i,x+.038*(z/.217)**2*(1-t),y*(1-.7*t*t),z*(1+.15*t));
+  }
+  put(soft, smooth(ag0, .5), dx - .072, top - .045, ez, C.dash);
+  { const h = new T.Shape(); h.absellipse(0, 0, .21, .144, 0, PI, false); h.closePath(); gloss.add(new T.ShapeGeometry(h, 24).rotateY(-PI / 2).toNonIndexed(), TR(dx - .032, top - .045, ez), BLACK); } put(soft, rb(.058, .42, .014, .006), dx - .034, top - .066, ez, C.dash);
+  const dial = new T.Mesh(aperture(.302,.098,.044), new T.MeshBasicMaterial({ map: dialT })); dial.position.set(dx - .034, top + .017, ez); dial.rotation.set(0, -PI / 2, 0); const dg = new T.Group(); dg.add(dial); grp.add(dg);
+  if(!big) dashDetail({soft,metal,gloss,dx,xf,top,hw,ez,accent:C.strip});
   // ---- centre stack: navigation screen, vents, climate, console
-  const cz = big ? ez + .52 : .02, sg = new T.Group(); sg.position.set(dx - .022, top + .025, cz); sg.rotation.y = .12; grp.add(sg);
-  const frame = new T.Mesh(rb(.014, .262, .158, .012, .004), glossMat2); frame.position.y = -.079; sg.add(frame);
-  const nav = new T.Mesh(new T.PlaneGeometry(.245, .143), new T.MeshBasicMaterial({ map: navT })); nav.position.x = -.0085; nav.rotation.y = -PI / 2; sg.add(nav);
+  const cz = big ? ez + .52 : .02, sg = new T.Group(); sg.position.set(dx - .045, top + .022, cz); sg.rotation.set(0,-.16,-.15); grp.add(sg);
+  const frame = new T.Mesh(pillow(.039,.165,.269,.016),glossMat2);
+  sg.add(frame);
+  const nav = new T.Mesh(aperture(.245,.143,.009), new T.MeshBasicMaterial({ map: navT })); nav.position.x = -.0205; nav.rotation.y = -PI / 2; sg.add(nav);
   vent(top - .125, cz - .07, .115, .038); vent(top - .125, cz + .07, .115, .038);
   put(gloss, rb(.012, .27, .075, .012, .004), dx + .008, top - .24, cz, 0x111315, 0, 0, -.05);
   for (const [i, z] of [-.095, 0, .095].entries()) { metal.put(UCYL, dx - .002, top - .203, cz + z, 0, .02, .022, .02, CHROME, 0, PI / 2); gloss.put(UCYL, dx - .014, top - .203, cz + z, 0, .0165, .008, .0165, BLACK, 0, PI / 2); }
@@ -151,7 +161,8 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
     // pillars and roof rails
     const bar = (p, q, w, d, tint = LINER) => { const A = new T.Vector3(...p), v = new T.Vector3(...q).sub(A), l = v.length(), ux = v.clone().normalize(), uz = new T.Vector3(0, 0, 1), ax2 = ux.clone().cross(uz).normalize(); uz.copy(ax2).cross(ux).normalize(); cloth.add(UBOX, new T.Matrix4().makeBasis(ax2.multiplyScalar(w), v.clone(), uz.multiplyScalar(d)).setPosition(A.addScaledVector(v, .5)), tint); };
     const hz = s * (hw - .012), tz = s * (tw - .012);
-    bar([xf, top - .03, hz], [xf - tf, roof + .01, tz], .05, .035);
+    if(big) bar([xf, top - .03, hz], [xf - tf, roof + .01, tz], .05, .035);
+    else surround({cloth,soft,xf,tf,top,roof,hw,tw,s,liner:LINER});
     if (!big) { const B = c.co - (type === 'pickup' ? .25 : .1); bar([B, top - .03, hz], [B - .04, roof + .01, tz], .066, .04, DARK); // right behind the black pillars outside
       bar([back, top - .03, hz], [back + c.tr, roof + .01, tz], .1, .04); if (c.cl > 3) bar([B - 1, top - .03, hz], [B - 1.04, roof + .01, tz], .066, .04, DARK);
       for (const wx of c.wx) { // a dark lining where the door panel would show through the wheel arch
@@ -164,13 +175,13 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
     limb(soft, [ex - .04, roof - .045, s * (tw - .07)], [ex + .14, roof - .045, s * (tw - .07)], .009, .009, 0x8f8c84); // grab handle
   }
   { const r0 = big ? back : back + c.tr, r1 = xf - tf; cloth.box((r0 + r1) / 2, roof + .012, 0, r1 - r0 + .02, .024, tw * 2, LINER);
-    for (const z of [ez, -ez]) put(cloth, rb(.17, .37, .018, .03, .007), r1 - .1, roof - .022, z, 0xc4c0b6, 0, 0, -.04);
-    if (!big) { put(soft, rb(.15, .13, .022, .03, .008), r1 - .1, roof - .022, 0, 0xa5a198); gloss.box(r1 - .1, roof - .024, 0, .05, .006, .07, 0xe9e6da); } }
+    for (const z of [ez, -ez]) put(cloth, rb(.17, .37, .018, .03, .007), r1 - .1, roof - .022, z, LINER, 0, 0, -.04);
+    if (!big) { put(soft, rb(.15, .13, .022, .03, .008), r1 - .1, roof - .022, 0, LINER); gloss.box(r1 - .1, roof - .024, 0, .05, .006, .07, 0xe9e6da); } }
   if (big) { soft.box(back, (floor + roof) / 2, 0, .04, roof - floor, hw * 2, C.low); }
   // ---- pedals, column, stalks
   for (const [z, w, h] of [[ez + .16, .05, .13], [ez + .03, .09, .06]]) { const px = Math.min(xf - .12, ex + .86); put(metal, rb(.012, w, h, .008, .004), px, floor + .08, z, 0x7d8388, 0, 0, -.5); limb(soft, [px + .02, floor + .14, z], [px + .08, floor + .34, z], .008, .008, BLACK); }
   const R = big ? .225 : .182, wx = ex + .47, wy = top + (big ? -.05 : -.035), tiltA = big ? -.7 : -.38;
-  limb(soft, [wx + .05, wy - .02, ez], [dx + .1, wy - .07, ez], .04, .055, C.dash);
+  limb(soft, [wx + .05, wy - .034, ez], [dx + .1, wy - .07, ez], .04, .055, C.dash);
   for (const s of [-1, 1]) { limb(soft, [wx + .07, wy + .005, ez + s * .03], [wx + .05, wy + .03, ez + s * .155], .006, .009, BLACK); }
   // ---- the driver's own body
   const JEANS = 0x2c3c58, SHIRT = 0x47586b, SKIN = 0xb9835f;
@@ -185,11 +196,7 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
   add(soft, intMat, 6); add(cloth, clothMat, 14); add(gloss, glossMat); add(metal, trimMat); const driver = [add(me, clothMat, 10)];
   // ---- steering wheel and hands (these turn)
   const wheel = new T.Group(), wb = new GB(), wm = new GB(), hb = new GB();
-  wb.put(new T.TorusGeometry(R, .0155, 14, 56).toNonIndexed(), 0, 0, 0, PI / 2, 1, 1, 1, 0x222326);
-  put(wb, rb(.045, .125, .105, .02, .016), -.004, -.06, 0, 0x2a2c2f); metalDisc(wm, -.028, -.005);
-  function metalDisc(b, x, y) { b.put(new T.TorusGeometry(.017, .0022, 8, 28).toNonIndexed(), x, y, 0, PI / 2, 1, 1, 1, CHROME); b.box(x, y, 0, .002, .003, .03, CHROME); b.box(x, y, 0, .002, .03, .003, CHROME); }
-  for (const s of [-1, 1]) { const q = R - .058; put(wb, rb(.02, q, .04, .008, .006), .004, -.032, s * (.056 + q / 2), 0x232528); put(wm, rb(.005, q * .78, .022, .002, .002), -.01, -.022, s * (.062 + q / 2), 0x9aa0a6); for (let i = 0; i < 2; i++) wb.box(-.016, -.004 - i * .013, s * .078, .006, .008, .02, 0x4b4f55); }
-  put(wb, rb(.018, .05, R - .05, .008, .006), .006, -R, 0, 0x232528); put(wm, rb(.004, .03, R - .09, .002, .0015), -.006, -R + .015, 0, 0x9aa0a6);
+  wheelTrim(wb,wm,R,type==='kestrel'||type==='vortex');
   const grips = [-1, 1].map(s => {
     const a = s * 1.12, er = [0, Math.cos(a), Math.sin(a)], et = [0, -Math.sin(a) * s, Math.cos(a) * s]; // er: away from the hub, et: along the rim, downwards
     const P = (x, q, k) => [x, er[1] * (R + q) + et[1] * k, er[2] * (R + q) + et[2] * k];
@@ -202,11 +209,36 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
   const armG = new GB(), seg = (y0, y1, r0, r1, c) => armG.put(new T.CylinderGeometry(r1, r0, y1 - y0, 22, 1).toNonIndexed(), 0, (y0 + y1) / 2, 0, 0, 1, 1, 1, c); seg(0, .8, .047, .034, SHIRT); seg(.78, .84, .037, .036, 0x3c4b5c); seg(.82, 1.02, .027, .023, SKIN);
   const arm = armG.build(), arms = [-1, 1].map(() => { const m = new T.Mesh(arm, skinMat); m.castShadow = m.receiveShadow = true; grp.add(m); driver.push(m); return m; });
   // ---- mirrors
-  const mir = new T.Group(); mir.position.set(Math.min(ex + .47, xf - tf + .12), roof - .085, ez + .3); mir.rotation.y = Math.atan2(ex - mir.position.x, ez - mir.position.z); mir.visible = !big;
+  const mir = new T.Group(); mir.position.set(Math.min(ex + .47, xf - tf + .12), Math.min(roof-.079,ey+.091), ez + .34); mir.rotation.y = Math.atan2(ex - mir.position.x, ez - mir.position.z); mir.visible = !big;
   const shellM = new T.Mesh(rb(.25, .028, .072, .012, .008), glossMat2); shellM.position.set(0, -.036, -.016); mir.add(shellM);
-  const glass = new T.Mesh(new T.PlaneGeometry(.234, .058), new T.MeshBasicMaterial({ map: rearRT.texture })); glass.position.z = -.0005; mir.add(glass); grp.add(mir);
-  if (!big) { const stalk = new GB(), m = mir.position; limb(stalk, [m.x + .03, m.y + .01, m.z + .02], [m.x + .06, roof + .01, m.z + .02], .006, .008, BLACK); grp.add(new T.Mesh(stalk.build(), glossMat)); 
-    for (const s of [-1, 1]) { const g = new T.PlaneGeometry(.185, .105), U = g.attributes.uv; for (let i = 0; i < 4; i++) U.setXY(i, (s < 0 ? .0 : .62) + U.getX(i) * .38, U.getY(i)); const q = new T.Mesh(g, new T.MeshBasicMaterial({ map: rearRT.texture })); q.position.set(xf - c.tf * .42 - .0562, top + .1025, s * (c.W / 2 + .1)); q.rotation.y = -PI / 2; grp.add(q); } }
+  const glass = new T.Mesh(aperture(.233,.057,.012), new T.MeshBasicMaterial({ map: rearRT.texture })); glass.position.z = .0005; mir.add(glass); grp.add(mir);
+  if (!big) {
+    const stalk=new GB(), m=mir.position;
+    // Route the stalk behind the glass until it clears the top edge.
+    const base=[xf-tf+.022,roof-.012,m.z-.04];
+    const joint=[m.x+.032,m.y+.051,m.z+.016];
+    limb(stalk,[m.x+.026,m.y+.008,m.z+.018],joint,.008,.007,BLACK);
+    limb(stalk,joint,base,.007,.009,BLACK);
+    stalk.put(pillow(.094,.036,.076,.017),...base,0,1,1,1,BLACK,0,-.32);
+    grp.add(new T.Mesh(stalk.build(),glossMat));
+    for(const s of [-1,1]){
+      const sport=type==='kestrel'||type==='vortex'||(type==='sedan'&&!fleetSaloon);
+      const w=sport ? .163 : .198, h=sport ? .061 : .112;
+      const g=aperture(w,h,sport ? .014 : .031), uv=g.attributes.uv;
+      for(let i=0;i<uv.count;i++) uv.setX(i,(s<0?0:.62)+uv.getX(i)*.38);
+      const q=new T.Mesh(g,new T.MeshBasicMaterial({map:rearRT.texture}));
+      const housing=new T.Group();
+      if(sport) {
+        housing.position.set(.585,1.016,s*.988);
+        housing.rotation.y=-s*.18;
+      } else housing.position.set(xf-c.tf*.42-.059,top+.1025,s*(c.W/2+.1));
+      const gasket=new T.Mesh(aperture(w+.014,h+.014,sport ? .019 : .036),glossMat2);
+      gasket.rotation.y=q.rotation.y=-PI/2;
+      q.position.x=-.0015;
+      housing.add(gasket,q);
+      grp.add(housing);
+    }
+  }
   // ---- windscreen: wipers, drops, faint reflection
   const lean = Math.atan2(tf, roof - top), scr = new T.Group(); scr.position.set(xf + .012, top + .015, 0); scr.rotation.z = lean; grp.add(scr);
   const sh = Math.hypot(tf, roof - top), len = Math.min(.6, sh * .88), wipers = [ez - .2, ez + hw * .75].map(z => { const g = new T.Group(); const m = new T.Mesh(new T.BoxGeometry(.01, len, .012), new T.MeshStandardMaterial({ color: 0x0a0a0a })); m.position.y = len / 2; g.add(m); g.position.z = z; scr.add(g); return g; });
@@ -217,7 +249,7 @@ function interior(type, pal) { // a hollow cabin in car space: +x forward, -z le
       void main(){ float a = 0.; for (int i = 0; i < 2; i++) { vec2 p = u * sz * (i == 0 ? 38. : 21.) + float(i) * 7.3, c = floor(p); float r = h(c), life = fract(t * .55 + r * 5.); vec2 q = fract(p) - .5 - (vec2(h(c + 3.1), h(c + 8.7)) - .5) * .5; float d = length(q) / (.1 + .16 * r);
         a += smoothstep(1., .55, d) * (.25 + .75 * smoothstep(0., 1., q.y / .2 + .5)) * step(.45, r) * (1. - life); } gl_FragColor = vec4(vec3(lit), min(a, 1.) * .38 * wet); }` }));
   drops.rotation.y = PI / 2; drops.position.set(.01, sh / 2, 0); scr.add(drops); drops.renderOrder = 5;
-  return INT[key] = { grp, driver, wheel, tilt, grips, arms, wipers, drops, eye: new T.Vector3(ex, ey, ez), mir: mir.position.clone(), elbows: [-1, 1].map(s => new T.Vector3(...elbow(s))),
+  return INT[key] = { grp, driver, wheel, tilt, grips, arms, wipers, drops, eye: new T.Vector3(ex-(big?0:.055), ey-(big?0:.016), ez), mir: mir.position.clone(), elbows: [-1, 1].map(s => new T.Vector3(...elbow(s))),
     hole: [[-1, 0, 0, back - .02], [1, 0, 0, -(xf - .005)], [0, -1, 0, floor - .06], [0, 1, 0, -(roof + .3)], [0, 0, 1, -(hw + .004)], [0, 0, -1, -(hw + .004)]].map(([x, y, z, d]) => new T.Plane(new T.Vector3(x, y, z), d)) };
 }
 // the painted body is a solid shape: cut a cabin-sized hole in the one we are sitting in

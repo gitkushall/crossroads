@@ -57,6 +57,8 @@ function driverView({ car: w, yaw, pitch: p }, dt) {
     camera.lookAt(rA.applyQuaternion(g.quaternion).add(camera.position));
     return;
   }
+  // A slight downward sightline brings the wheel and instruments into view.
+  if(w.type!=='bus' && w.type!=='truck') p-=.066;
   const g = w.m.grp, I = interiorOf(w); g.updateMatrixWorld(true);
   I.hole.forEach((p, i) => holePlanes[i].copy(p).applyMatrix4(g.matrixWorld)); camera.position.copy(I.eye).applyMatrix4(g.matrixWorld);
   camera.up.set(0, 1, 0).applyQuaternion(g.quaternion);

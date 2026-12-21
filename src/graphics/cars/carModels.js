@@ -130,7 +130,10 @@ function makeCarGeo(t) {
       const mid = t === 'pickup' ? [c.co - .25] : [c.co - .1, ...(c.cl > 3 ? [c.co - 1.1] : [])];
       for (const x of mid) rod(det, [x, top - .02, sz * (hw + .004)], [x - .04, yt, sz * (tw + .004)], .07, 0x0c0d0f);
       // mirrors, door seams, handles
-      body.add(pillow(.11, .145, .23, .04), TR(xf - c.tf * .42, top + .1025, sz * (W / 2 + .1))); body.box(xf - c.tf * .42, top + .035, sz * (W / 2 - .03), .05, .035, .14, 0xffffff);
+      body.add(pillow(.11, .145, .23, .04), TR(xf - c.tf * .42, top + .1025, sz * (W / 2 + .1)));
+      const mount=xf-c.tf*.42;
+      det.put(pillow(.064,.045,.225,.02),mount,top+.029,sz*(W/2-.02),0,1,1,1,0x1c2025,-sz*.22);
+      det.put(pillow(.105,.07,.062,.028),mount,top+.013,sz*(hw-.003),0,1,1,1,0x171b21);
       const seams=[xf-.25,mid[0]];
       if(t!=='pickup') seams.push(Math.max(xr+.55,-L/2+1.45));
       for (const x of seams) det.box(x, (top + cl) / 2 + .06, sz * (W / 2 - .001), .012, c.hb * .62, .006, 0x0c0d0f);
