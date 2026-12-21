@@ -275,8 +275,8 @@ export function buildCity(tree, staffShop) {
   const walls = [new GB(), new GB(), new GB()], roof = new GB(), det = new GB();
   const lots = { grass: new GB(), paver: new GB(), lot: new GB(), conc: new GB() };
   const flat = (b, x0, z0, x1, z1, y, c = 0xffffff, sc = 8) => b.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], [[x0 / sc, -z0 / sc], [x0 / sc, -z1 / sc], [x1 / sc, -z1 / sc], [x1 / sc, -z0 / sc]], c);
-  const building = (x0, z0, x1, z1, h) => {
-    WALLS.push([x0, z0, x1, z1]);
+  const building = (x0, z0, x1, z1, h, plinth = 0) => {
+    WALLS.push([x0-plinth, z0-plinth, x1+plinth, z1+plinth]);
     registerBuilding(x0,z0,x1,z1,h);
     const wb = walls[Math.min(Math.abs(x0),Math.abs(x1),Math.abs(z0),Math.abs(z1))<16 ? pick([1,2]) : rint(0,2)], tint = new T.Color().setHSL(0, 0, rnd(.8, 1)).convertSRGBToLinear();
     for (const [[ax, az], [bx, bz]] of [[[x0, z1], [x1, z1]], [[x1, z1], [x1, z0]], [[x1, z0], [x0, z0]], [[x0, z0], [x0, z1]]]) {

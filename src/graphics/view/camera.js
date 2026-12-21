@@ -1,3 +1,4 @@
+import { framePedestrian } from './clearance.js';
 import { mobile } from '../core/quality.js';
 import { mirrorTrees } from '../world/trees.js';
 // Turns state.view (plain numbers written by the gameplay) into the real camera, and brings the car interior to life.
@@ -35,6 +36,7 @@ export function applyView(dt, opening) {
     camera.setViewOffset(innerWidth,innerHeight,shift*innerWidth,innerWidth>innerHeight ? 0 : .19*innerHeight,innerWidth,innerHeight);
   } else if(camera.view?.enabled) camera.clearViewOffset();
   if (driver) driverView(v, dt); else { camera.position.set(...v.eye); camera.up.set(...v.up); camera.lookAt(...v.at); }
+  framePedestrian(camera,opening ? null : state.player,R,v,dt);
   if(!opening && !driver && !still.matches && state.race?.challenge && state.race.countdown>.65)
     gridApproach(state.race);
   camera.updateMatrixWorld(); const e = camera.matrixWorld.elements; Object.assign(state.ears, { x: camera.position.x, z: camera.position.z, rx: e[0], rz: e[2] });

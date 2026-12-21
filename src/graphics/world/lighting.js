@@ -82,6 +82,17 @@ function drawContacts() {
   }
   for(const c of cars) {
     const pos=c.m.grp.position;
+    if(c.type==='bike' && c===state.player?.car) {
+      // Project the shadow under the banked chassis, not the upright axle line.
+      const lean=Math.sin(c.m.grp.rotation.x), dx=-Math.sin(c.h), dz=Math.cos(c.h);
+      const y=(c.y||0)+.01;
+      place(pos.x+.54*lean*dx,y,pos.z+.54*lean*dz,c.h,2.45,.85+Math.abs(lean));
+      for(const wheel of c.m.wheels) {
+        const a=wheel.position.x, b=wheel.position.y*lean;
+        place(pos.x+a*dz+b*dx,y,pos.z-a*dx+b*dz,c.h,.68,.32+.4*Math.abs(lean));
+      }
+      continue;
+    }
     if(pos.y<.3) place(pos.x,.026+Math.max(0,pos.y),pos.z,c.h,c.L*1.24,c.W*1.54);
   }
   for(const c of PARKED) place(c.cx,.041,c.cz,c.h,c.L*1.24,c.W*1.54);

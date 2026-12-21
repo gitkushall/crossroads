@@ -28,6 +28,53 @@ try {
   }));
   await checkDown();
   await shot('up');
+  // Put the downed bike against a real terrace sill, on the side it fell on.
+  const fixture=await page.evaluate(()=>{
+    const {me,car:c}=__game.state.player;
+    const wall=__game.WALLS.find(([x,z,X,Z])=>x>14 && z>190 && z<240 && Math.abs(X-x-2.58)<.001 && Math.abs(Z-z-.62)<.001);
+    const [x,z,X]=wall;
+    const cx=(x+X)/2;
+    const saved={cx:c.cx,cz:c.cz,h:c.h};
+    Object.assign(c,{cx,cz:z-.425,h:c.fell>0?0:Math.PI,v:0,vx:0,vz:0,twist:0});
+    Object.assign(me,{x:cx-1.5,z:z-2.4,h:Math.PI/2,face:Math.PI/2,vx:0,vz:0});
+    Object.assign(__game.state.ride,{look:Math.PI/2,yaw:0,pitch:-.3});
+    return {saved,z,cx};
+  });
+  await page.waitForTimeout(700);
+  const gap=await page.evaluate(({z,cx})=>{
+    const c=__game.state.player.car;
+    const g=c.m.grp;
+    let max=-Infinity, minY=Infinity;
+    for(const mesh of g.children) {
+      if(!mesh.isMesh || !mesh.visible) continue;
+      const pos=mesh.geometry.getAttribute('position'), m=mesh.matrixWorld.elements;
+      for(let i=0;i<pos.count;i++) {
+        max=Math.max(max,m[2]*pos.getX(i)+m[6]*pos.getY(i)+m[10]*pos.getZ(i)+m[14]);
+        minY=Math.min(minY,m[1]*pos.getX(i)+m[5]*pos.getY(i)+m[9]*pos.getZ(i)+m[13]);
+      }
+    }
+    return {gap:z-max,drift:Math.hypot(c.cx-cx,c.cz-z+.425),minY,ground:c.y};
+  },fixture);
+  console.log('Terrace clearance',gap);
+  await shot('sill');
+  assert(gap.drift<.03 && gap.gap>=0 && gap.gap<.13);
+  assert(Math.abs(gap.minY-gap.ground)<.02);
+  await page.evaluate(({z,cx})=>{
+    const {me,car}=__game.state.player;
+    car.cx+=3;
+    Object.assign(me,{x:cx,z:z-.29,h:-Math.PI/2,face:-Math.PI/2});
+    Object.assign(__game.state.ride,{look:-Math.PI/2,yaw:0,pitch:0});
+  },fixture);
+  await page.waitForTimeout(450);
+  await shot('corner');
+  assert(await page.evaluate(z=>{
+    const {x,y,z:depth}=__game.camera.position;
+    return depth<z && y>2 && y<2.5 && Number.isFinite(x);
+  },fixture.z));
+  await page.evaluate(saved=>{
+    Object.assign(__game.state.player.car,saved);
+    __game.state.ride.look=saved.h;
+  },fixture.saved);
   await page.evaluate(()=>{
     const {me,car:c}=__game.state.player;
     Object.assign(me,{x:c.cx-Math.sin(c.h),z:c.cz+Math.cos(c.h),vx:0,vz:0});

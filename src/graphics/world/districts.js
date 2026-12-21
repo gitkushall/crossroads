@@ -149,7 +149,8 @@ export function buildDistricts(building,tree) {
       }
       [x,z]=rot(-k,(x0+x1)/2,(z0+z1)/2);
       [w,d]=k%2?[z1-z0,x1-x0]:[x1-x0,z1-z0];
-      building(x0,z0,x1,z1,h);
+      // The ground-floor stone course wraps 24 cm past the masonry.
+      building(x0,z0,x1,z1,h,.24);
       const face=z+front*d/2;
       const variant=Math.abs(Math.round(x+z*7+3*k))%8;
       art(x,3.62,face+front*.63,5.5,.69,front,0,1024+128*variant,1024,128);
@@ -174,6 +175,7 @@ export function buildDistricts(building,tree) {
           for(let n=-3;n<=3;n++) box(x+u+n*.43,7.58,face+front*.91,.046,.97,.046,iron);
         }
         box(x+u,.72,face+front*.16,2.58,.18,.62,trim);
+        solid(x+u,face+front*.16,2.58,.62);
         box(x+u,3.14,face+front*.5,2.5,.16,1.12,accent);
       }
       if(h<19) {

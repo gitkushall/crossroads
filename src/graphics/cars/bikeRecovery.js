@@ -2,6 +2,7 @@
 // All transient state belongs to the model, never to the physics or save.
 import * as T from 'three';
 import { smooth01 } from '../../shared/layout.js';
+import { settleBike } from './bikeClearance.js';
 import { helmet } from './motorbike.js';
 import { limb } from '../people/sitting.js';
 import { HAND } from '../people/hands.js';
@@ -60,6 +61,7 @@ function lift(bike, p, side, u) {
   const roll = T.MathUtils.lerp(1.25*side, bike.rotation.x, up);
   bike.position.y += .08*(Math.cos(bike.rotation.x)-Math.cos(roll));
   bike.rotation.x = roll;
+  settleBike(p.seat.car,bike);
   const effort = smooth01(0,.075,u)*(1-up);
   if (!effort) return;
   B[1].position.y -= .26*effort;
@@ -133,6 +135,7 @@ export function drawBikeRecovery(player) {
   const u = p.seat?.car === c ? p.seat.u : 0;
   if (c.fell) {
     a.side = c.fell;
+    settleBike(c,bike);
     if (p.fallen && (!p.down || p.tumble > 0 && p.tumble < 1)) getUp(p.m,p);
   } else if (a.side) {
     if (!p.seat || u >= 1) a.side = 0;
